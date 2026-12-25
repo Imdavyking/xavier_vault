@@ -66,6 +66,21 @@ async function terms(domain: number, amount: bigint) {
   return { threshold: 1000, maxFee };
 }
 
+/** One line with the USDC and native balances on the chain being used. */
+async function balancesLine(owner: `0x${string}`, from: typeof CHAINS[number]): Promise<string> {
+  const symbol = from.chain.nativeCurrency.symbol;
+  const reader = createPublicClient({ chain: from.chain, transport: http() });
+  try {
+    const [usdc, native] = await Promise.all([
+      reader.readContract({ address: from.usdc, abi: erc20, functionName: 'balanceOf', args: [owner] }),
+      reader.getBalance({ address: owner }),
+    ]);
+    return `Balances on ${from.chain.name}: ${formatUnits(usdc, 6)} USDC, ${formatEther(native)} ${symbol}.`;
+  } catch {
+    return `Could not read your balances on ${from.chain.name}.`;
+  }
+}
+
 export async function burn(domain: number, text: string, recipient: string): Promise<`0x${string}`> {
   const provider = injected();
   const from = CHAINS.find((c) => c.domain === domain)!;
@@ -81,12 +96,18 @@ export async function burn(domain: number, text: string, recipient: string): Pro
   } catch {
     await wallet.addChain({ chain: from.chain });
   }
+
+  const balances = await balancesLine(account, from);
+  const current = await wallet.getChainId();
+  if (current !== from.chain.id) {
+    throw new Error(`MetaMask is on chain ${current}, but this transfer needs ${from.chain.name} (chain ${from.chain.id}). Switch networks in MetaMask and try again. ${balances}`);
+  }
+  if ((await reader.getBalance({ address: account })) === 0n) {
+    throw new Error(`You have no ${from.chain.nativeCurrency.symbol} on ${from.chain.name} to pay the network fee. ${balances}`);
+  }
+
   const forwarder = `0x${[...StrKey.decodeContract(FORWARDER)].map((b) => b.toString(16).padStart(2, '0')).join('')}` as const;
   const { threshold, maxFee } = await terms(domain, amount);
-
-  if ((await reader.getBalance({ address: account })) === 0n) {
-    throw new Error(`You have no ${from.chain.nativeCurrency.symbol} on ${from.chain.name} to pay the network fee. Get some from a faucet first.`);
-  }
   // Wallets sometimes quote a fee below the current base fee, which their RPC
   // rejects as "Internal JSON-RPC error". Offer double; only the base fee is charged.
   const fees = async () => {
@@ -94,16 +115,15 @@ export async function burn(domain: number, text: string, recipient: string): Pro
     return { maxFeePerGas: quote.maxFeePerGas * 2n, maxPriorityFeePerGas: quote.maxPriorityFeePerGas };
   };
 
-  // Fixed gas limits mean the wallet never has to estimate gas itself. Wallets whose
-  // RPC fails during estimation reject the request with "Internal JSON-RPC error".
-  let step = 'approve';
+  // Fixed gas limits mean the wallet never has to estimate gas itself.
+  let step = 'approval';
   try {
     const approval = await wallet.writeContract({
       account, address: from.usdc, abi: erc20, functionName: 'approve', args: [TOKEN_MESSENGER, amount],
       gas: 150_000n, ...(await fees()),
     });
     const approved = await reader.waitForTransactionReceipt({ hash: approval });
-    if (approved.status !== 'success') throw new Error('The approval failed on chain. Try again.');
+    if (approved.status !== 'success') throw new Error('The approval reverted on chain.');
     step = 'transfer';
 
     // Both mint recipient and caller must be the forwarder, or the funds are lost.
@@ -114,7 +134,7 @@ export async function burn(domain: number, text: string, recipient: string): Pro
     });
     return hash;
   } catch (e) {
-    throw new Error(`Your ${step} failed. ${readable(e, from.chain.name)}`);
+    throw new Error(`The ${step} failed on ${from.chain.name}. ${readable(e, from.chain.name)} ${balances}`);
   }
 }
 
