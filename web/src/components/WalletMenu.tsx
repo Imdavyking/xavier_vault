@@ -59,8 +59,10 @@ export function WalletMenu({ holdings }: { holdings?: Holdings }) {
     };
   }, [open]);
 
+  // On phones the panel is positioned against the sticky header and spans the
+  // screen; from `sm` up it hangs from the button.
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="sm:relative">
       <button
         type="button"
         aria-expanded={open}
@@ -86,7 +88,7 @@ export function WalletMenu({ holdings }: { holdings?: Holdings }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-20 mt-2 w-72 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_40px_-12px_rgba(15,36,56,0.25)]">
+        <div className="absolute inset-x-4 top-full z-20 mt-2 max-h-[70vh] overflow-y-auto sm:inset-x-auto sm:right-0 sm:w-72 rounded-2xl border border-line bg-white shadow-[0_18px_40px_-12px_rgba(15,36,56,0.25)]">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="text-xs font-semibold tracking-wide text-soft uppercase">
               Your balances
