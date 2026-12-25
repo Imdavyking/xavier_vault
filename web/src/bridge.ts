@@ -73,7 +73,8 @@ export async function burn(domain: number, text: string, recipient: string): Pro
   if (amount <= 0n) throw new Error('Enter an amount.');
 
   const wallet = createWalletClient({ chain: from.chain, transport: custom(provider) });
-  const reader = createPublicClient({ chain: from.chain, transport: custom(provider) });
+  // Reads, fee quotes and receipts use the public RPC: the wallet's own can be flaky.
+  const reader = createPublicClient({ chain: from.chain, transport: http() });
   const [account] = await wallet.requestAddresses();
   try {
     await wallet.switchChain({ id: from.chain.id });
@@ -83,14 +84,42 @@ export async function burn(domain: number, text: string, recipient: string): Pro
   const forwarder = `0x${[...StrKey.decodeContract(FORWARDER)].map((b) => b.toString(16).padStart(2, '0')).join('')}` as const;
   const { threshold, maxFee } = await terms(domain, amount);
 
-  const approval = await wallet.writeContract({
-    account, address: from.usdc, abi: erc20, functionName: 'approve', args: [TOKEN_MESSENGER, amount],
-  });
-  await reader.waitForTransactionReceipt({ hash: approval });
-  // Both mint recipient and caller must be the forwarder, or the funds are lost.
-  const hash = await wallet.writeContract({
-    account, address: TOKEN_MESSENGER, abi: messenger, functionName: 'depositForBurnWithHook',
-    args: [amount, STELLAR_DOMAIN, forwarder, from.usdc, forwarder, maxFee, threshold, forwarderHookData(recipient)],
-  });
-  return hash;
+  if ((await reader.getBalance({ address: account })) === 0n) {
+    throw new Error(`You have no ${from.chain.nativeCurrency.symbol} on ${from.chain.name} to pay the network fee. Get some from a faucet first.`);
+  }
+  // Wallets sometimes quote a fee below the current base fee, which their RPC
+  // rejects as "Internal JSON-RPC error". Offer double; only the base fee is charged.
+  const fees = async () => {
+    const quote = await reader.estimateFeesPerGas();
+    return { maxFeePerGas: quote.maxFeePerGas * 2n, maxPriorityFeePerGas: quote.maxPriorityFeePerGas };
+  };
+
+  try {
+    const approval = await wallet.writeContract({
+      account, address: from.usdc, abi: erc20, functionName: 'approve', args: [TOKEN_MESSENGER, amount], ...(await fees()),
+    });
+    const approved = await reader.waitForTransactionReceipt({ hash: approval });
+    if (approved.status !== 'success') throw new Error('The approval failed on chain. Try again.');
+
+    // Both mint recipient and caller must be the forwarder, or the funds are lost.
+    const hash = await wallet.writeContract({
+      account, address: TOKEN_MESSENGER, abi: messenger, functionName: 'depositForBurnWithHook',
+      args: [amount, STELLAR_DOMAIN, forwarder, from.usdc, forwarder, maxFee, threshold, forwarderHookData(recipient)],
+      ...(await fees()),
+    });
+    return hash;
+  } catch (e) {
+    throw new Error(readable(e, from.chain.name));
+  }
+}
+
+/** viem's full messages are a wall of call data; keep the part a person can act on. */
+function readable(e: unknown, chain: string): string {
+  const { shortMessage, details, message } = e as { shortMessage?: string; details?: string; message: string };
+  const all = `${shortMessage ?? message} ${details ?? ''}`;
+  if (/user (rejected|denied)/i.test(all)) return 'You cancelled the request in your wallet.';
+  if (/internal json-rpc error/i.test(all)) {
+    return `Your wallet could not send the transaction on ${chain}. Check you have gas there, then try again.`;
+  }
+  return shortMessage ?? message;
 }
