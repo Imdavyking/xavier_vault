@@ -18,13 +18,21 @@ export interface SentinelCheck {
 
 const file = `${root}data/debug/sentinel.json`;
 
+/** Never throws: a failed debug write must not stop the Sentinel from approving or vetoing. */
 export function recordCheck(check: SentinelCheck) {
-  mkdirSync(dirname(file), { recursive: true });
-  const previous: SentinelCheck[] = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
-  const next = [check, ...previous.filter((c) => c.proposal !== check.proposal)].slice(0, 20);
-  writeFileSync(file, JSON.stringify(next, null, 2));
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    const next = [check, ...readChecks().filter((c) => c.proposal !== check.proposal)].slice(0, 20);
+    writeFileSync(file, JSON.stringify(next, null, 2));
+  } catch (error) {
+    console.warn('[debug] could not record the check:', (error as Error).message);
+  }
 }
 
 export function readChecks(): SentinelCheck[] {
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  try {
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  } catch {
+    return [];
+  }
 }
