@@ -1,13 +1,13 @@
 // Decides when to sync a market with the rules. The contract decides the size.
-import { Keypair } from '@stellar/stellar-sdk';
 import { bytes, invoke, sym, u64 } from './chain.ts';
-import { deployments, env, secret } from './config.ts';
+import { deployments, env } from './config.ts';
+import { loadRole } from './roles.ts';
 import { explain } from './llm.ts';
 import { loop } from './loop.ts';
 import { saveNote } from './notes.ts';
 import { Status, getRules, getState, num, price, recentProposals } from './vault.ts';
 
-const key = Keypair.fromSecret(secret('STRATEGIST_SECRET'));
+const role = loadRole('strategist');
 /** After a veto, wait before asking again for the same market. */
 const COOLDOWN = 600_000;
 const vetoed = new Map<string, number>();
@@ -31,7 +31,7 @@ loop('strategist', env.loopSeconds, async () => {
     if (p.adds_risk ? live.target <= live.units : live.units <= p.target) continue;
     if (p.adds_risk && p.status !== Status.Approved) return; // waiting for the Sentinel
     const facts = `Strategist executed proposal ${p.id}: ${p.symbol} hedge moves towards ${num(p.target)} units, long spot and short perp in equal size.`;
-    const { hash } = await invoke(key, d.vault, 'execute', [u64(p.id), await note(facts)]);
+    const { hash } = await invoke(role.signer, d.vault, 'execute', [u64(p.id), await note(facts)]);
     console.log(`[strategist] executed #${p.id} in ${hash}`);
     return;
   }
@@ -56,7 +56,7 @@ loop('strategist', env.loopSeconds, async () => {
       `Funding is ${Number(m.rate_bps) / 100}% a year (positive pays our short).`,
       `Held ${num(m.units)} units, rules call for ${num(m.target)} units at $${price(m.price).toFixed(2)}.`,
     ].join(' ');
-    const { value: id, hash } = await invoke(key, d.vault, 'propose', [sym(m.symbol), await note(facts)]);
+    const { value: id, hash } = await invoke(role.signer, d.vault, 'propose', [sym(m.symbol), await note(facts)]);
     console.log(`[strategist] proposed #${id} for ${m.symbol} in ${hash}`);
     return; // one trade at a time keeps sizing against fresh balances
   }

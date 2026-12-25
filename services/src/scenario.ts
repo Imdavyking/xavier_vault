@@ -5,6 +5,7 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { addr, bool, i128, invoke, otherAsset, read, sym } from './chain.ts';
 import { deployments, secret } from './config.ts';
+import { loadRole } from './roles.ts';
 import { toFeed } from './prices.ts';
 
 const d = deployments();
@@ -25,7 +26,7 @@ if (mode === 'bears') {
   if (p.size === 0n) throw new Error('no shorts to close');
   console.log('shorts closed', (await invoke(crowd, d.perp, 'close', [me, sym('XAU'), bool(false), i128(p.size)])).hash);
 } else if (mode === 'spike') {
-  const publisher = Keypair.fromSecret(secret('PUBLISHER_SECRET'));
+  const publisher = loadRole('publisher').signer;
   const last = await read(d.priceFeed, 'lastprice', [otherAsset('SPY')]);
   const next = (Number(last.price) / 1e14) * 1.2;
   console.log('price set', (await invoke(publisher, d.priceFeed, 'set_price', [otherAsset('SPY'), i128(toFeed(next))])).hash);

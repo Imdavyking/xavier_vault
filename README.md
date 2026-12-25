@@ -25,6 +25,17 @@ Testnet only. Unaudited. Funding can turn negative and returns are not guarantee
 
 Trades that reduce risk need no approval. Anyone can call `protect` to top up or shrink a short whose margin has thinned.
 
+## Post-quantum signatures
+
+The admin, strategist, Sentinel and price publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own random ML-DSA seed.
+
+```bash
+cargo test --manifest-path pq-account/Cargo.toml
+./scripts/build-pq.sh && (cd services && npm run pq:smoke)   # testnet, Friendbot only
+```
+
+What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30+. The ML-DSA code is unaudited, like the rest of the project.
+
 ## Sizing rules
 
 | Rule | Value |
@@ -82,7 +93,7 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 - Node 22.12 or later
 - Rust through rustup (the toolchain file selects the version and wasm target)
-- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 25.2 or later
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30 or later
 - A browser with passkey support
 
 ## How to run

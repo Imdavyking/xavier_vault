@@ -1,8 +1,8 @@
 // Independent reviewer with its own key and its own price source. It can only
 // approve, veto or pause. It cannot move funds.
-import { Keypair } from '@stellar/stellar-sdk';
 import { addr, bytes, invoke, u64 } from './chain.ts';
-import { deployments, env, secret } from './config.ts';
+import { deployments, env } from './config.ts';
+import { loadRole } from './roles.ts';
 import { complete, explain } from './llm.ts';
 import { loop } from './loop.ts';
 import { saveNote } from './notes.ts';
@@ -11,7 +11,7 @@ import { lastQuotes, referencePrice } from './prices.ts';
 import { recordCheck } from './debug.ts';
 import { Status, getRules, getState, marketInfo, num, price, recentProposals } from './vault.ts';
 
-const key = Keypair.fromSecret(secret('SENTINEL_SECRET'));
+const role = loadRole('sentinel');
 let peak = 0n;
 
 /** A model may add a veto. It can never turn a veto into an approval. */
@@ -33,7 +33,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
   const state = await getState();
   if (state.share_price > peak) peak = state.share_price;
   if (!state.paused && peak > 0n && ((peak - state.share_price) * 10_000n) / peak > 2n * BigInt(LIMITS.drawdownBps)) {
-    await invoke(key, d.vault, 'pause', [addr(key.publicKey())]);
+    await invoke(role.signer, d.vault, 'pause', [addr(role.address)]);
     console.log('[sentinel] paused the vault after a large drawdown');
   }
 
@@ -66,7 +66,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
       ? `Sentinel vetoed proposal ${p.id} on ${p.symbol}. ${reasons.join(' ')}`
       : `Sentinel approved proposal ${p.id} on ${p.symbol}: size is within limits, the price held steady and funding still pays after our trade.${checked}`;
     const note = bytes(saveNote(await explain(facts)));
-    const { hash } = await invoke(key, d.vault, reasons.length ? 'veto' : 'sign_off', [u64(p.id), note]);
+    const { hash } = await invoke(role.signer, d.vault, reasons.length ? 'veto' : 'sign_off', [u64(p.id), note]);
     console.log(`[sentinel] ${reasons.length ? 'vetoed' : 'approved'} #${p.id} in ${hash}`);
   }
 });

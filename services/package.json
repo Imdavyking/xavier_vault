@@ -15,10 +15,13 @@
     "mcp": "tsx src/mcp.ts",
     "agent": "tsx src/agent.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pq:keys": "tsx src/pq-keys.ts",
+    "pq:smoke": "tsx src/pq-smoke.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@noble/post-quantum": "^0.8.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "@x402/core": "^2.35.0",
     "@x402/fetch": "^2.35.0",

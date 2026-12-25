@@ -45,6 +45,8 @@ export interface Deployments {
   /** Upstream oracle gold is read from, or null if this project publishes it. */
   goldSource: string | null;
   webauthnVerifier: string;
+  /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
+  accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;
 }
 
 export function deployments(): Deployments {

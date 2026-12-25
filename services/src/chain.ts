@@ -2,6 +2,7 @@ import {
   Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from '@stellar/stellar-sdk';
 import { env } from './config.ts';
+import { signAuth, type HybridSigner } from './pq.ts';
 
 export const server = new rpc.Server(env.rpcUrl, { allowHttp: env.rpcUrl.startsWith('http://') });
 
@@ -45,11 +46,35 @@ export async function read<T = any>(contract: string, fn: string, args: xdr.ScVa
   return scValToNative(await readRaw(contract, fn, args)) as T;
 }
 
-export async function send(signer: Keypair, op: xdr.Operation) {
-  const account = await server.getAccount(signer.publicKey());
-  const prepared = await server.prepareTransaction(build(account, op));
-  prepared.sign(signer);
+export type Signer = Keypair | HybridSigner;
+
+export async function send(signer: Signer, op: xdr.Operation) {
+  const key = signer instanceof Keypair ? signer : signer.key;
+  const fresh = async (operation: xdr.Operation) => build(await server.getAccount(key.publicKey()), operation);
+  let tx = await fresh(op);
+  if (!(signer instanceof Keypair)) tx = await fresh(await authorize(tx, signer));
+  const prepared = await server.prepareTransaction(tx);
+  prepared.sign(key);
   return submit(prepared);
+}
+
+/**
+ * Signs the role's authorization entries. The caller then simulates again with
+ * them attached, so the cost of verifying both signatures is in the footprint and fee.
+ */
+async function authorize(tx: ReturnType<typeof build>, signer: HybridSigner) {
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+  const validUntil = sim.latestLedger + 60;
+  const auth = await Promise.all(
+    (sim.result?.auth ?? []).map((entry) =>
+      entry.credentials.type === 'sorobanCredentialsSourceAccount'
+        ? entry
+        : signAuth(entry, signer, validUntil, env.passphrase),
+    ),
+  );
+  const { func } = tx.operations[0] as Operation.InvokeHostFunction;
+  return Operation.invokeHostFunction({ func, auth });
 }
 
 export async function submit(tx: Parameters<typeof server.sendTransaction>[0]) {
@@ -65,7 +90,7 @@ export async function submit(tx: Parameters<typeof server.sendTransaction>[0]) {
   };
 }
 
-export const invoke = (signer: Keypair, contract: string, fn: string, args: xdr.ScVal[] = []) =>
+export const invoke = (signer: Signer, contract: string, fn: string, args: xdr.ScVal[] = []) =>
   send(signer, Operation.invokeContractFunction({ contract, function: fn, args }));
 
 /** Unsigned, simulated transaction for the account holder to sign. */
