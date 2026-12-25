@@ -14,5 +14,7 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      - key: COINGECKO_API_KEY
+        sync: false
       - key: WEB_URL
         sync: false

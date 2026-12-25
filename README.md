@@ -60,6 +60,7 @@ Trades that reduce risk need no approval. Anyone can call `protect` to top up or
 | Leveraged longs | **Seeded** by the deploy script so funding starts positive |
 | Gold price | Read on chain from Reflector's testnet fiat oracle, fixed at deployment |
 | Stock prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
+| Sentinel reference | CoinGecko: Tether Gold (XAUT) and the Ondo tokenized SPY and Apple tokens |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
 ## Deposit from another chain

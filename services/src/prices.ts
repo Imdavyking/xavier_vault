@@ -3,9 +3,9 @@
 import { env } from './config.ts';
 
 export const MARKETS = [
-  { symbol: 'XAU', name: 'Gold', seed: 4000, yahoo: 'GC=F', stooq: 'gc.f', weightBps: 4000 },
-  { symbol: 'SPY', name: 'S&P 500 ETF', seed: 650, yahoo: 'SPY', stooq: 'spy.us', weightBps: 3000 },
-  { symbol: 'AAPL', name: 'Apple', seed: 250, yahoo: 'AAPL', stooq: 'aapl.us', weightBps: 3000 },
+  { symbol: 'XAU', name: 'Gold', seed: 4000, yahoo: 'GC=F', coingecko: 'tether-gold', weightBps: 4000 },
+  { symbol: 'SPY', name: 'S&P 500 ETF', seed: 650, yahoo: 'SPY', coingecko: 'spdr-s-p-500-etf-ondo-tokenized-etf', weightBps: 3000 },
+  { symbol: 'AAPL', name: 'Apple', seed: 250, yahoo: 'AAPL', coingecko: 'apple-ondo-tokenized-stock', weightBps: 3000 },
 ];
 
 const find = (symbol: string) => {
@@ -14,8 +14,8 @@ const find = (symbol: string) => {
   return market;
 };
 
-async function getText(url: string) {
-  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(8_000) });
+async function getText(url: string, headers: Record<string, string> = {}) {
+  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0', ...headers }, signal: AbortSignal.timeout(8_000) });
   if (!res.ok) throw new Error(`${url} returned ${res.status}`);
   return res.text();
 }
@@ -36,13 +36,37 @@ export async function keeperPrice(symbol: string, last: number | null): Promise<
   }
 }
 
+/** CoinGecko quotes older than this do not count as a check. */
+const MAX_AGE_SECONDS = 15 * 60;
+const CACHE_MS = 60_000;
+
+type Quotes = Record<string, { usd?: number; last_updated_at?: number }>;
+let cache: { at: number; quotes: Promise<Quotes> } | null = null;
+
+/** One request covers every market, which keeps us inside CoinGecko's rate limit. */
+function quotes(): Promise<Quotes> {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache.quotes;
+  const ids = MARKETS.map((m) => m.coingecko).join(',');
+  const key = process.env.COINGECKO_API_KEY;
+  const request = getText(
+    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_last_updated_at=true`,
+    key ? { 'x-cg-demo-api-key': key } : {},
+  ).then((body) => JSON.parse(body) as Quotes);
+  cache = { at: Date.now(), quotes: request };
+  request.catch(() => (cache = null));
+  return request;
+}
+
+/** The Sentinel's source: the price of a token backed by the same asset. */
 export async function referencePrice(symbol: string): Promise<number | null> {
   if (env.priceMode === 'sim') return null;
   try {
-    const csv = await getText(`https://stooq.com/q/l/?s=${find(symbol).stooq}&f=sd2t2ohlcv&h&e=csv`);
-    const value = Number(csv.trim().split('\n')[1].split(',')[6]);
-    return Number.isFinite(value) && value > 0 ? value : null;
-  } catch {
+    const quote = (await quotes())[find(symbol).coingecko];
+    const value = Number(quote?.usd);
+    const age = Date.now() / 1000 - Number(quote?.last_updated_at);
+    return Number.isFinite(value) && value > 0 && age <= MAX_AGE_SECONDS ? value : null;
+  } catch (error) {
+    console.warn(`reference price for ${symbol} unavailable:`, (error as Error).message);
     return null;
   }
 }
