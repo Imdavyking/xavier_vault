@@ -42,10 +42,33 @@ async function terms(amount: bigint) {
   return { threshold: fast ? 1000 : 2000, maxFee };
 }
 
-export async function burnSolana(text: string, recipient: string): Promise<string> {
+function injected(): Wallet {
   const w = window as { phantom?: { solana?: Wallet }; solana?: Wallet };
   const wallet = w.phantom?.solana ?? w.solana;
   if (!wallet) throw new Error('No Solana wallet found. On a phone, open this page inside the Phantom app browser.');
+  return wallet;
+}
+
+const usdcAccount = (owner: PublicKey) => PublicKey.findProgramAddressSync(
+  [owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), USDC.toBuffer()], ATA_PROGRAM,
+)[0];
+
+export async function connectSolana(): Promise<string> {
+  return (await injected().connect()).publicKey.toBase58();
+}
+
+export async function solanaBalances(account: string) {
+  const connection = new Connection(RPC, 'confirmed');
+  const owner = new PublicKey(account);
+  const token = usdcAccount(owner);
+  const [lamports, info] = await Promise.all([connection.getBalance(owner), connection.getAccountInfo(token)]);
+  // No token account yet just means the wallet has never held devnet USDC.
+  const usdc = info ? (await connection.getTokenAccountBalance(token)).value.uiAmountString ?? '0' : '0';
+  return { usdc, native: String(lamports / 1e9), symbol: 'SOL' };
+}
+
+export async function burnSolana(text: string, recipient: string): Promise<string> {
+  const wallet = injected();
   const amount = units(text);
   if (amount <= 0n) throw new Error('Enter an amount.');
 
@@ -64,9 +87,7 @@ export async function burnSolana(text: string, recipient: string): Promise<strin
   ]);
 
   const message = Keypair.generate(); // account that stores the sent message
-  const tokenAccount = PublicKey.findProgramAddressSync(
-    [owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), USDC.toBuffer()], ATA_PROGRAM,
-  )[0];
+  const tokenAccount = usdcAccount(owner);
   const read = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
   const write = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: true });
   // Order follows DepositForBurnContext in Circle's program.

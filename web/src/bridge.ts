@@ -1,7 +1,7 @@
 // The source-chain half of a CCTP transfer: approve USDC, then burn it with
 // Stellar as the destination. Loaded only when someone uses it.
 import { StrKey } from '@stellar/stellar-sdk';
-import { createPublicClient, createWalletClient, custom, parseAbi, parseUnits, type EIP1193Provider } from 'viem';
+import { createPublicClient, createWalletClient, custom, formatEther, formatUnits, http, parseAbi, parseUnits, type EIP1193Provider } from 'viem';
 import { arbitrumSepolia, baseSepolia, sepolia } from 'viem/chains';
 import { api } from './api.ts';
 import { forwarderHookData } from './cctp-encoding.ts';
@@ -16,10 +16,45 @@ export const CHAINS = [
   { domain: 3, chain: arbitrumSepolia, usdc: '0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d' },
 ] as const;
 
-const erc20 = parseAbi(['function approve(address spender, uint256 amount) returns (bool)']);
+const erc20 = parseAbi([
+  'function approve(address spender, uint256 amount) returns (bool)',
+  'function balanceOf(address owner) view returns (uint256)',
+]);
 const messenger = parseAbi([
   'function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)',
 ]);
+
+function injected(): EIP1193Provider {
+  const provider = (window as { ethereum?: EIP1193Provider }).ethereum;
+  if (!provider) throw new Error('No EVM wallet found. Open this page in a browser with one installed.');
+  return provider;
+}
+
+export async function connectEvm(): Promise<string> {
+  const [account] = await createWalletClient({ transport: custom(injected()) }).requestAddresses();
+  if (!account) throw new Error('No account was shared by your wallet.');
+  return account;
+}
+
+/** Tells the caller when the user switches account inside the wallet. Returns an unsubscribe. */
+export function watchEvmAccount(onChange: (account: string | null) => void): () => void {
+  const provider = injected();
+  const listener = (accounts: string[]) => onChange(accounts[0] ?? null);
+  provider.on?.('accountsChanged', listener);
+  return () => provider.removeListener?.('accountsChanged', listener);
+}
+
+/** Read over the chain's public RPC, so the wallet doesn't have to switch network. */
+export async function evmBalances(domain: number, account: string) {
+  const from = CHAINS.find((c) => c.domain === domain)!;
+  const reader = createPublicClient({ chain: from.chain, transport: http() });
+  const owner = account as `0x${string}`;
+  const [usdc, native] = await Promise.all([
+    reader.readContract({ address: from.usdc, abi: erc20, functionName: 'balanceOf', args: [owner] }),
+    reader.getBalance({ address: owner }),
+  ]);
+  return { usdc: formatUnits(usdc, 6), native: formatEther(native), symbol: from.chain.nativeCurrency.symbol };
+}
 
 /** Fast transfer if Circle quotes it, otherwise standard with no fee. */
 async function terms(domain: number, amount: bigint) {
@@ -32,8 +67,7 @@ async function terms(domain: number, amount: bigint) {
 }
 
 export async function burn(domain: number, text: string, recipient: string): Promise<`0x${string}`> {
-  const provider = (window as { ethereum?: EIP1193Provider }).ethereum;
-  if (!provider) throw new Error('No EVM wallet found. Open this page in a browser with one installed.');
+  const provider = injected();
   const from = CHAINS.find((c) => c.domain === domain)!;
   const amount = parseUnits(text, 6);
   if (amount <= 0n) throw new Error('Enter an amount.');

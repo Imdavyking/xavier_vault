@@ -68,7 +68,7 @@ Trades that reduce risk need no approval. Anyone can call `protect` to top up or
 USDC on Solana Devnet, Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia can reach a passkey wallet through Circle CCTP.
 
 1. Get test USDC from https://faucet.circle.com and gas on the source chain: test ETH, or devnet SOL from https://faucet.solana.com.
-2. In the app, sign in with your passkey, then use **Bring USDC from another chain** with an EVM wallet in the same browser. For Solana, choose **Solana Devnet** and use a Solana wallet such as Phantom (on a phone, open the site inside its browser).
+2. In the app, sign in with your passkey (or, inside a wallet browser where passkeys don't work, paste your Stellar address), then use **Bring USDC from another chain** with an EVM wallet in the same browser. For Solana, choose **Solana Devnet** and use a Solana wallet such as Phantom (on a phone, open the site inside its browser).
 3. The app's backend waits for Circle's attestation and completes the transfer on Stellar.
 4. Deposit the USDC.
 
