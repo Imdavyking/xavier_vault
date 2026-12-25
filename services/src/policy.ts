@@ -16,7 +16,7 @@ export interface Evidence {
   market: { long_size: bigint; short_size: bigint; base_bps: bigint; slope_bps: bigint; cap_bps: bigint };
 }
 
-export const LIMITS = { referenceGapBps: 150, moveSinceProposalBps: 75, drawdownBps: 300 };
+export const LIMITS = { referenceGapBps: 600, moveSinceProposalBps: 75, drawdownBps: 300 };
 
 export function rateAfter(m: Evidence['market'], addShort: bigint): bigint {
   const long = m.long_size;
