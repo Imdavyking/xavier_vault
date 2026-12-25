@@ -18,7 +18,7 @@ jobs:
         run: |
           test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
           test ! -f deployments.json || { echo "Already deployed. Delete deployments.json to deploy again."; exit 1; }
-      - run: ./scripts/build.sh
+      - run: bash ./scripts/build.sh
       - run: npm ci && npm run deploy
         working-directory: services
       - name: Save the contract IDs
