@@ -36,6 +36,9 @@ export async function keeperPrice(symbol: string, last: number | null): Promise<
   }
 }
 
+/** TEMPORARY: last CoinGecko result per market, shown in the debug view. */
+export const lastQuotes = new Map<string, { usd: number | null; ageSeconds: number | null; error: string | null }>();
+
 /** CoinGecko quotes older than this do not count as a check. */
 const MAX_AGE_SECONDS = 15 * 60;
 const CACHE_MS = 60_000;
@@ -64,9 +67,12 @@ export async function referencePrice(symbol: string): Promise<number | null> {
     const quote = (await quotes())[find(symbol).coingecko];
     const value = Number(quote?.usd);
     const age = Date.now() / 1000 - Number(quote?.last_updated_at);
+    console.log(`[debug] CoinGecko ${symbol} (${find(symbol).coingecko}): usd=${quote?.usd} age=${Math.round(age)}s`);
+    lastQuotes.set(symbol, { usd: Number.isFinite(value) ? value : null, ageSeconds: Math.round(age), error: null });
     return Number.isFinite(value) && value > 0 && age <= MAX_AGE_SECONDS ? value : null;
   } catch (error) {
     console.warn(`reference price for ${symbol} unavailable:`, (error as Error).message);
+    lastQuotes.set(symbol, { usd: null, ageSeconds: null, error: (error as Error).message });
     return null;
   }
 }

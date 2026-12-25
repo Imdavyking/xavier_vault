@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { api, type Config, type Decision, type Vault } from "./api.ts";
+import { api, type Config, type Decision, type SentinelCheck, type Vault } from "./api.ts";
 import { Ask } from "./components/Ask.tsx";
 import { Balance } from "./components/Balance.tsx";
 import { Bridge } from "./components/Bridge.tsx";
 import { Header } from "./components/Header.tsx";
 import { Ledger } from "./components/Ledger.tsx";
+import { SentinelDebug } from "./components/SentinelDebug.tsx";
 import { Money } from "./components/Money.tsx";
 import { Stats } from "./components/Stats.tsx";
 import { explorer } from "./format.ts";
@@ -24,6 +25,7 @@ export function App() {
   const [status, setStatus] = useState<Status>();
   const vault = usePolled<Vault>("vault");
   const decisions = usePolled<Decision[]>("decisions", 15);
+  const sentinelChecks = usePolled<SentinelCheck[]>("debug/sentinel", 10); // TEMPORARY
   const balances = usePolled<{ usdc: number; xlm: number; xvUsd: number }>(
     address ? `balances?address=${address}` : null,
   );
@@ -109,6 +111,7 @@ export function App() {
           <div className="order-2 min-w-0 space-y-6 lg:order-1">
             <Balance vault={vault.data} />
             <Ledger decisions={decisions.data} error={decisions.error} />
+            <SentinelDebug checks={sentinelChecks.data} error={sentinelChecks.error} />
           </div>
           <div className="order-1 min-w-0 space-y-6 lg:order-2">
             <Money
