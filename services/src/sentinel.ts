@@ -9,7 +9,7 @@ import { saveNote } from './notes.ts';
 import { LIMITS, review } from './policy.ts';
 import { lastQuotes, referencePrice } from './prices.ts';
 import { recordCheck } from './debug.ts';
-import { Status, getRules, getState, marketInfo, recentProposals } from './vault.ts';
+import { Status, getRules, getState, marketInfo, num, price, recentProposals } from './vault.ts';
 
 const key = Keypair.fromSecret(secret('SENTINEL_SECRET'));
 let peak = 0n;
@@ -19,7 +19,7 @@ async function secondOpinion(facts: string): Promise<string | null> {
   if (!env.llmKey) return null;
   try {
     const answer = await complete(
-      'You are a risk reviewer for a delta-neutral vault. All hard limits already passed. Reply "OK" unless the facts show a concrete reason to stop, in which case reply "VETO: <one sentence>".',
+      'You are a risk reviewer for a delta-neutral vault. All hard limits already passed, including the price checks. The figures are live: never judge a price against what you remember it to be. Reply "OK" unless the facts show a concrete reason to stop, in which case reply "VETO: <one sentence>".',
       facts,
     );
     return answer.startsWith('VETO:') ? answer.slice(5).trim() : null;
@@ -50,7 +50,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
     });
     if (reasons.length === 0) {
       const opinion = await secondOpinion(
-        `Market ${p.symbol}. Funding ${Number(m.rate_bps) / 100}% a year. Target ${p.target} units, held ${p.current}. Price ${m.price}.`,
+        `Market ${p.symbol}. Funding ${Number(m.rate_bps) / 100}% a year. Target ${num(p.target)} units, held ${num(p.current)}. Price $${price(m.price).toFixed(2)}.${reference === null ? '' : ` Independent source: $${reference.toFixed(2)}.`}`,
       );
       if (opinion) reasons.push(opinion);
     }
