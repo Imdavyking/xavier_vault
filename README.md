@@ -1,0 +1,182 @@
+# Xavier
+
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds tokenized gold and equities, shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay.
+
+## The problem
+
+Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leveraged exposure to assets like gold and equities pay funding to keep those positions open. In principle anyone can collect that payment by holding the asset and shorting the same amount. In practice it means managing two positions, watching margin, rebalancing as prices move and knowing when the trade has stopped paying. Handing that job to a bot or a fund usually means trusting decisions you cannot check.
+
+## The solution
+
+Xavier does the two-sided trade inside a vault. Position sizes come from fixed on-chain rules, a separate Sentinel can veto new risk, and every decision is sealed on chain with a plain-English explanation.
+
+**Who it is for:** people who want a dollar position that earns from leverage demand without betting on the price of the asset, and who want to see why every trade happened.
+
+Testnet only. Unaudited. Funding can turn negative and returns are not guaranteed.
+
+## How it works
+
+1. You deposit USDC and receive xvUSD at the current value per share.
+2. The **Strategist** asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
+3. Any trade that adds risk waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
+4. Execution buys the asset and opens a short of exactly the same size.
+5. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
+6. Withdrawing unwinds your share of every position in one transaction.
+
+Trades that reduce risk need no approval. Anyone can call `protect` to top up or shrink a short whose margin has thinned.
+
+## Sizing rules
+
+| Rule | Value |
+| --- | --- |
+| Dollar buffer | 5% |
+| Short margin | 33.33% (about 3x) |
+| Protect below | 15% margin |
+| Open or add when funding is at least | 5% a year |
+| Close when funding is below | 0% |
+| Smallest trade | 1% of the vault |
+| Price move allowed before execution | 1% |
+| Weights | Gold 40%, S&P 500 30%, Apple 30% |
+
+## The web app
+
+| Page | What it is |
+| --- | --- |
+| `/` | Homepage: the idea, how money moves, an earnings illustration and the risks |
+| `/app` | Passkey wallet, deposit and withdraw, CCTP transfers, vault view, chat, decision ledger |
+| `/docs` | User guide and developer access |
+
+## What is real and what is a stand-in
+
+| Part | Status |
+| --- | --- |
+| Vault, xvUSD (SEP-41), sizing, veto, decision seal | Real Soroban contracts |
+| Passkey smart wallet | OpenZeppelin smart account through `smart-account-kit` |
+| Gasless deposits | A sponsor account in the API pays fees for wallet creation and vault actions only |
+| USDC | Circle's testnet USDC |
+| XAU, SPY, AAPL | **Test assets** issued by the deploy script |
+| Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
+| Perp market | **Own testnet market.** Stellar has no gold or equity perps to hedge on today. The vault reaches it through a small interface, so another venue can be added with an adapter |
+| Leveraged longs | **Seeded** by the deploy script so funding starts positive |
+| Gold price | Read on chain from Reflector's testnet fiat oracle, fixed at deployment |
+| Stock prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
+| USDC from other chains | Real Circle CCTP testnet transfers |
+
+## Deposit from another chain
+
+USDC on Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia can reach a passkey wallet through Circle CCTP.
+
+1. Get test USDC from https://faucet.circle.com and some test ETH for gas on the source chain.
+2. In the app, sign in with your passkey, then use **Bring USDC from another chain** with an EVM wallet in the same browser.
+3. The app's backend waits for Circle's attestation and completes the transfer on Stellar.
+4. Deposit the USDC.
+
+The burn names Circle's `CctpForwarder` as recipient and caller, with your Stellar address in the hook data, so the backend can finish the transfer but cannot redirect it. There is no route back to the source chain.
+
+## Deploy it online
+
+See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow and the app runs on Render.
+
+## Requirements
+
+- Node 22.12 or later
+- Rust through rustup (the toolchain file selects the version and wasm target)
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 25.2 or later
+- A browser with passkey support
+
+## How to run
+
+Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 14 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards. The markets are seeded small to match: keep total deposits under about 20 USDC so funding stays positive.
+
+```sh
+./run.sh
+```
+
+This builds the contracts, deploys to testnet on the first run, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
+
+Then: **Create passkey wallet**, **Bring USDC from another chain**, **Deposit**. Within a few loops the agents hedge the deposit.
+
+Optional settings are listed in `.env.example`. Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
+
+### See the guard rails
+
+```sh
+cd services
+npm run scenario -- bears   # shorts crowd in, funding turns negative, the vault unwinds
+npm run scenario -- calm    # closes those shorts
+npm run scenario -- spike   # the S&P 500 jumps 20% and the short gets protected
+```
+
+## Paid access for agents (x402)
+
+Other agents can buy data with a signed token transfer, with no account or API key.
+
+| Route | Price (USDC) | Returns |
+| --- | --- | --- |
+| `GET /api/x402/report` | 0.01 | Vault state, rules and recent decisions |
+| `GET /api/x402/ask?q=` | 0.05 | An answer from Ask Xavier |
+
+An unpaid request gets `402` with the price. This service verifies and submits the payment itself, and nothing is charged if the request fails. **Fees go into the vault, so they raise the value of xvUSD.** The same vault data is also free on the routes the web app uses; the paid routes show how an agent pays for it.
+
+With the app running, try the sample buyer (it creates and funds its own testnet key):
+
+```sh
+cd services
+npm run agent
+npm run agent -- "What did the Sentinel last decide?"
+```
+
+The first deposit must happen before paid access opens.
+
+## Stellar Registry
+
+After deploying, give the contracts names:
+
+```sh
+cargo install --locked stellar-registry-cli --version 0.3.3
+./scripts/registry.sh
+```
+
+They are registered as `unverified/xavier-vault`, `-price-feed`, `-spot-desk` and `-perp`. Set `REGISTRY_PREFIX` if a name is taken.
+
+## MCP server
+
+```json
+{
+  "mcpServers": {
+    "xavier": { "command": "npm", "args": ["run", "--silent", "mcp", "--prefix", "/path/to/xavier/services"] }
+  }
+}
+```
+
+Tools: `get_vault`, `get_rules`, `get_decisions`, `get_balances`, `prepare_deposit`, `prepare_withdraw`. No tool can sign or submit. For a passkey wallet the prepare tools return a link that opens the approval screen. For a classic account they return unsigned XDR; the account needs a USDC trustline.
+
+## Tests
+
+```sh
+cargo test                                                  # contracts
+./scripts/build.sh && cargo test -p xavier-vault --features wasm-tests --test wasm
+cd services && npm test && npm run typecheck
+```
+
+The wasm test deploys the built contracts and runs a three-market cycle. The interface test checks that every call the services encode matches the compiled contracts.
+
+## Trust and limitations
+
+- The admin key can change the rules, add markets and unpause. It should be a multisig before real funds.
+- Stock prices have one publisher. A production deployment needs a decentralised oracle for them.
+- If the gold oracle goes more than 30 minutes without an update, calls that price the vault fail until it resumes, withdrawals included.
+- The perp pool is the counterparty. If it runs short, closes fail.
+- Deposits are priced at current value. The cost of hedging new money is shared by all holders.
+- Deposits sit as dollars until the agents hedge them.
+- When an exchange is closed, the last quote is re-published and counts as fresh.
+- In live mode, if the Sentinel cannot reach its price source, it vetoes new risk.
+
+## Layout
+
+```
+contracts/   common, price-feed, spot-desk, perp, vault
+services/    deploy, keeper, strategist, sentinel, API, sponsor, x402, MCP
+web/         passkey wallet, vault view, chat, decision ledger
+scripts/     build, registry
+```

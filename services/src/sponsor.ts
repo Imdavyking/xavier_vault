@@ -1,0 +1,60 @@
+// Pays fees so passkey users need no XLM. It signs only the envelope, and only
+// for wallet creation and the vault's user actions.
+import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
+import { server, submit } from './chain.ts';
+import { env } from './config.ts';
+
+export interface Allowed { vault: string; accountWasmHash: string }
+const USER_ACTIONS = new Set(['deposit', 'withdraw', 'transfer']);
+const MAX_FEE = 30_000_000n; // 3 XLM
+
+export function validate(funcXdr: string, authXdr: string[], allowed: Allowed) {
+  const func = xdr.HostFunction.fromXdr(funcXdr, 'base64') as any;
+  const auth = authXdr.map((a) => xdr.SorobanAuthorizationEntry.fromXdr(a, 'base64'));
+  // Source-account credentials would lend the sponsor's own authority to the caller.
+  if (auth.some((a) => (a.credentials as any).type === 'sorobanCredentialsSourceAccount')) {
+    throw new Error('source-account authorisation is not sponsored');
+  }
+  if (auth.length > 2) throw new Error('too many authorisation entries');
+
+  if (func.type === 'hostFunctionTypeInvokeContract') {
+    const call = func.invokeContract;
+    const target = Address.fromScAddress(call.contractAddress).toString();
+    if (target !== allowed.vault || !USER_ACTIONS.has(String(call.functionName))) {
+      throw new Error('only vault deposits, withdrawals and transfers are sponsored');
+    }
+  } else if (func.type === 'hostFunctionTypeCreateContractV2') {
+    const executable = func.createContractV2.executable;
+    const hash = executable.type === 'contractExecutableWasm' ? Buffer.from(executable.wasmHash).toString('hex') : '';
+    if (hash !== allowed.accountWasmHash) throw new Error('only the passkey wallet contract can be created');
+  } else {
+    throw new Error('this operation is not sponsored');
+  }
+  return { func, auth };
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Runs jobs that spend the sponsor's sequence number one at a time. */
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const job = queue.then(work);
+  queue = job.catch(() => undefined);
+  return job;
+}
+
+export function sponsor(key: Keypair, funcXdr: string, authXdr: string[], allowed: Allowed) {
+  const { func, auth } = validate(funcXdr, authXdr, allowed);
+  return inTurn(async () => {
+    const account = await server.getAccount(key.publicKey());
+    const tx = new TransactionBuilder(account, { fee: '100000', networkPassphrase: env.passphrase })
+      .addOperation(Operation.invokeHostFunction({ func, auth }))
+      .setTimeout(120)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(`simulation failed: ${sim.error}`);
+    const prepared = rpc.assembleTransaction(tx, sim).build();
+    if (BigInt(prepared.fee) > MAX_FEE) throw new Error('fee above the sponsor limit');
+    prepared.sign(key);
+    return submit(prepared);
+  });
+}

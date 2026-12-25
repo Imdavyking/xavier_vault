@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #eef2f2;
+  --color-ink: #0f2438;
+  --color-soft: #53667a;
+  --color-line: #d5dee2;
+  --color-held: #0d7169;
+  --color-short: #6d2e5f;
+  --color-alert: #a6341b;
+  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-paper font-sans text-ink antialiased tabular-nums; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-held; }
+  button:not(:disabled) { cursor: pointer; }
+}

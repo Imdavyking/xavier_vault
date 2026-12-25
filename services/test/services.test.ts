@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Address, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { rateAfter, review, type Evidence } from '../src/policy.ts';
+import { validate } from '../src/sponsor.ts';
+import { parseAmount } from '../src/vault.ts';
+import { toFeed } from '../src/prices.ts';
+
+const U = 10_000_000n;
+const base = (): Evidence => ({
+  proposal: { id: 1n, symbol: 'XAU', current: 0n, target: U, price: toFeed(4000), rate_bps: 3000n, expires: 0n, adds_risk: true, status: 0 },
+  rules: { exit_rate_bps: 0n } as Evidence['rules'],
+  nav: 10_000n * U, peakSharePrice: U, sharePrice: U, weightBps: 4000,
+  livePrice: toFeed(4000), referencePrice: 4001, requireReference: true,
+  market: { long_size: 100n * U, short_size: 0n, base_bps: 300n, slope_bps: 3000n, cap_bps: 5000n },
+});
+
+test('a sound proposal passes', () => assert.deepEqual(review(base()), []));
+
+test('each hazard produces a veto', () => {
+  const cases: Partial<Evidence>[] = [
+    { referencePrice: 4200 },
+    { referencePrice: null },
+    { livePrice: toFeed(4100), referencePrice: 4100 },
+    { sharePrice: (U * 9n) / 10n },
+    { nav: 100n * U },
+    { market: { ...base().market, long_size: 0n, short_size: 10n * U } },
+  ];
+  for (const change of cases) assert.ok(review({ ...base(), ...change }).length > 0, Object.keys(change).join());
+});
+
+test('our own short lowers the funding rate', () => {
+  const m = base().market;
+  assert.ok(rateAfter(m, 100n * U) < rateAfter(m, 0n));
+});
+
+test('amounts parse exactly', () => {
+  assert.equal(parseAmount('12.5'), 125_000_000n);
+  for (const bad of ['-1', '0', '1e5', 'abc', '1.00000001']) assert.throws(() => parseAmount(bad));
+});
+
+const vault = StrKey.encodeContract(Buffer.alloc(32, 1));
+const other = StrKey.encodeContract(Buffer.alloc(32, 2));
+const allowed = { vault, accountWasmHash: 'ab'.repeat(32) };
+const call = (contract: string, fn: string) =>
+  xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args: [nativeToScVal(1)] }),
+  ).toXdr('base64');
+
+test('the sponsor pays only for user actions on the vault', () => {
+  assert.ok(validate(call(vault, 'deposit'), [], allowed));
+  assert.throws(() => validate(call(vault, 'unpause'), [], allowed));
+  assert.throws(() => validate(call(other, 'deposit'), [], allowed));
+});
+
+test('the sponsor refuses to lend its own authority', () => {
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(vault).toScAddress(), functionName: 'deposit', args: [] }),
+      ),
+      subInvocations: [],
+    }),
+  });
+  assert.throws(() => validate(call(vault, 'deposit'), [entry.toXdr('base64')], allowed), /source-account/);
+});

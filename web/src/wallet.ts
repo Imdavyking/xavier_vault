@@ -1,0 +1,55 @@
+// Passkey smart wallet. The sponsor pays fees, so the wallet never needs XLM.
+import { contract } from '@stellar/stellar-sdk';
+import { IndexedDBStorage, SmartAccountKit } from 'smart-account-kit';
+import type { Config } from './api.ts';
+
+let kit: SmartAccountKit | undefined;
+
+function getKit(c: Config) {
+  kit ??= new SmartAccountKit({
+    rpcUrl: c.rpcUrl,
+    networkPassphrase: c.passphrase,
+    accountWasmHash: c.accountWasmHash,
+    webauthnVerifierAddress: c.webauthnVerifier,
+    relayerUrl: `${location.origin}/api/sponsor`,
+    storage: new IndexedDBStorage(),
+    rpName: 'Xavier',
+  });
+  return kit;
+}
+
+export async function restore(c: Config): Promise<string | null> {
+  return (await getKit(c).connectWallet())?.contractId ?? null;
+}
+
+export async function signIn(c: Config): Promise<string> {
+  const found = await getKit(c).connectWallet({ prompt: true });
+  if (!found) throw new Error('No wallet found for that passkey. Create one instead.');
+  return found.contractId;
+}
+
+export async function create(c: Config): Promise<string> {
+  const made = await getKit(c).createWallet('Xavier', 'Depositor', { autoSubmit: true });
+  if (made.submitResult && !made.submitResult.success) throw new Error(made.submitResult.error.message);
+  return made.contractId;
+}
+
+export async function signOut(c: Config) {
+  await getKit(c).disconnect();
+}
+
+/** Builds the vault call, asks for the passkey once, and submits it. */
+export async function vaultCall(c: Config, method: 'deposit' | 'withdraw', args: Record<string, unknown>) {
+  const client = await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
+  const tx = await (client as any)[method](args);
+  const result = await getKit(c).signAndSubmit(tx);
+  if (!result.success) throw new Error(result.error.message);
+  return result.hash;
+}
+
+/** Decimal string to 7-decimal integer, without floating point. */
+export function toUnits(text: string): bigint {
+  const match = /^(\d{1,12})(?:\.(\d{1,7}))?$/.exec(text.trim());
+  if (!match) throw new Error('Enter an amount like 100 or 25.5.');
+  return BigInt(match[1]) * 10_000_000n + BigInt((match[2] ?? '').padEnd(7, '0'));
+}

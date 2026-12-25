@@ -1,0 +1,28 @@
+[package]
+name = "xavier-vault"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+xavier-common = { path = "../common" }
+stellar-tokens = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+xavier-price-feed = { path = "../price-feed" }
+xavier-spot-desk = { path = "../spot-desk" }
+xavier-perp = { path = "../perp" }
+
+[features]
+# Runs the optimised wasm under network resource limits. Build the wasm first.
+wasm-tests = []
+
+[[test]]
+name = "wasm"
+required-features = ["wasm-tests"]

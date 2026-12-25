@@ -1,0 +1,30 @@
+name: Deploy contracts to testnet
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: stellar/stellar-cli@v25.2.0
+      - run: rustup show
+      - name: Check settings
+        run: |
+          test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
+          test ! -f deployments.json || { echo "Already deployed. Delete deployments.json to deploy again."; exit 1; }
+      - run: ./scripts/build.sh
+      - run: npm ci && npm run deploy
+        working-directory: services
+      - name: Save the contract IDs
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add deployments.json DEPLOYMENTS.md
+          git commit -m "Add testnet deployment"
+          git push

@@ -1,0 +1,129 @@
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { extname, join, normalize } from 'node:path';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { ask } from './ask.ts';
+import { complete, feeFor } from './cctp.ts';
+import { CCTP, deployments, env, root, secret } from './config.ts';
+import { sponsor } from './sponsor.ts';
+import { json, runTool } from './tools.ts';
+import { localFacilitator, paywall } from './x402.ts';
+import { decisions, getState, shareBalance, usdBalance, num } from './vault.ts';
+
+const sponsorKey = Keypair.fromSecret(secret('SPONSOR_SECRET'));
+const dist = join(root, 'web/dist');
+let paid: ReturnType<typeof paywall> | undefined;
+const getPaywall = () => (paid ??= paywall({
+  facilitator: localFacilitator(secret('FACILITATOR_SECRET'), env.rpcUrl),
+  asset: deployments().usd.contract,
+  payTo: deployments().vault,
+  publicUrl: env.webUrl,
+}));
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+};
+
+const hits = new Map<string, number[]>();
+function limit(key: string, max: number, windowMs: number) {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) throw Object.assign(new Error('Too many requests. Wait a few minutes.'), { status: 429 });
+  hits.set(key, [...recent, now]);
+}
+
+async function body(req: IncomingMessage): Promise<any> {
+  if (!req.headers['content-type']?.startsWith('application/json')) throw new Error('send JSON');
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 100_000) throw new Error('request too large');
+  }
+  return JSON.parse(text || '{}');
+}
+
+function reply(res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(json(data));
+}
+
+const requireAddress = (a: unknown): string => {
+  if (typeof a !== 'string' || !(StrKey.isValidContract(a) || StrKey.isValidEd25519PublicKey(a))) {
+    throw new Error('a valid Stellar address is required');
+  }
+  return a;
+};
+
+async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
+  const ip = req.socket.remoteAddress ?? '';
+  const route = `${req.method} ${url.pathname}`;
+  if (route === 'GET /api/config') {
+    return reply(res, 200, { ...deployments(), rpcUrl: env.rpcUrl, passphrase: env.passphrase, priceMode: env.priceMode });
+  }
+  if (route === 'GET /api/vault') return reply(res, 200, await runTool('get_vault', {}));
+  if (route === 'GET /api/rules') return reply(res, 200, await runTool('get_rules', {}));
+  if (route === 'GET /api/decisions') return reply(res, 200, await decisions());
+  if (route === 'GET /api/balances') {
+    const who = requireAddress(url.searchParams.get('address'));
+    return reply(res, 200, { usdc: num(await usdBalance(who)), xvUsd: num(await shareBalance(who)) });
+  }
+  if (route === 'GET /api/cctp/fee' || route === 'POST /api/cctp/complete') {
+    limit(`cctp:${ip}`, 300, 600_000);
+    const input = req.method === 'GET' ? { domain: url.searchParams.get('domain') } : await body(req);
+    const domain = Number(input.domain);
+    if (input.domain === null || !CCTP.sourceDomains.includes(domain)) throw new Error('unsupported source chain');
+    if (req.method === 'GET') return reply(res, 200, await feeFor(domain));
+    if (typeof input.txHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(input.txHash)) throw new Error('a transaction hash is required');
+    return reply(res, 200, await complete(sponsorKey, domain, input.txHash));
+  }
+  if (route === 'POST /api/ask') {
+    limit(`ask:${ip}`, 20, 600_000);
+    const { question, address } = await body(req);
+    if (typeof question !== 'string' || !question.trim() || question.length > 1000) throw new Error('ask a question');
+    return reply(res, 200, { answer: await ask(question, address ? requireAddress(address) : undefined) });
+  }
+  if (route === 'GET /api/x402/report' || route === 'GET /api/x402/ask') {
+    limit(`x402:${ip}`, 60, 600_000);
+    const question = url.searchParams.get('q')?.trim() ?? '';
+    const asking = url.pathname === '/api/x402/ask';
+    if (asking && (!question || question.length > 1000)) throw new Error('pass a question in ?q=');
+    // Fees go to holders, so there must be some.
+    if ((await getState()).supply === 0n) {
+      return reply(res, 503, { error: 'Paid access opens after the first deposit.' });
+    }
+    return getPaywall()(req, res, url.pathname as '/api/x402/report' | '/api/x402/ask', async () =>
+      asking
+        ? { answer: await ask(question) }
+        : {
+            vault: await runTool('get_vault', {}),
+            rules: await runTool('get_rules', {}),
+            decisions: await decisions(),
+          });
+  }
+  if (route === 'POST /api/sponsor') {
+    limit(`sponsor:${ip}`, 30, 600_000);
+    try {
+      const { func, auth } = await body(req);
+      if (typeof func !== 'string' || !Array.isArray(auth)) throw new Error('func and auth are required');
+      const { vault, accountWasmHash } = deployments();
+      const { hash } = await sponsor(sponsorKey, func, auth, { vault, accountWasmHash });
+      return reply(res, 200, { success: true, data: { hash, status: 'confirmed' } });
+    } catch (error) {
+      return reply(res, 400, { success: false, error: (error as Error).message });
+    }
+  }
+  reply(res, 404, { error: 'not found' });
+}
+
+createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    let file = join(dist, normalize(url.pathname));
+    if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) file = join(dist, 'index.html');
+    if (!existsSync(file)) return reply(res, 404, { error: 'Web app not built. Run "npm run build" in web/.' });
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    createReadStream(file).pipe(res);
+  } catch (error) {
+    reply(res, (error as { status?: number }).status ?? 400, { error: (error as Error).message });
+  }
+}).listen(env.port, () => console.log(`[api] http://localhost:${env.port}`));

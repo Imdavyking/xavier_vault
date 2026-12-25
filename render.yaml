@@ -1,0 +1,18 @@
+# One service: it serves the website and API and runs the agents.
+services:
+  - type: web
+    name: xavier
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix services && npm ci --include=dev --prefix web && npm run build --prefix web
+    startCommand: npm start --prefix services
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MASTER_SECRET
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: WEB_URL
+        sync: false
