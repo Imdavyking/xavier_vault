@@ -30,7 +30,7 @@ export const CCTP = {
   issuer: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
   usdc: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
   irisUrl: 'https://iris-api-sandbox.circle.com',
-  sourceDomains: [0, 3, 6],
+  sourceDomains: [0, 3, 5, 6],
 };
 
 export interface Deployments {

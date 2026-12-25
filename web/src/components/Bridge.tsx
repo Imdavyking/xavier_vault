@@ -6,6 +6,7 @@ const SOURCES = [
   { domain: 6, name: 'Base Sepolia' },
   { domain: 0, name: 'Ethereum Sepolia' },
   { domain: 3, name: 'Arbitrum Sepolia' },
+  { domain: 5, name: 'Solana Devnet' },
 ];
 const KEY = 'xavier:transfer';
 interface Pending { domain: number; txHash: string }
@@ -53,10 +54,12 @@ export function Bridge({ address, onArrived }: { address: string | null; onArriv
   async function send(event: FormEvent) {
     event.preventDefault();
     setSending(true);
-    setNote('Approve both requests in your wallet.');
+    setNote(domain === 5 ? 'Approve the request in your Solana wallet.' : 'Approve both requests in your wallet.');
     try {
-      const { burn } = await import('../bridge.ts');
-      const next = { domain, txHash: await burn(domain, text, address!) };
+      const txHash = domain === 5
+        ? await (await import('../bridge-solana.ts')).burnSolana(text, address!)
+        : await (await import('../bridge.ts')).burn(domain, text, address!);
+      const next = { domain, txHash };
       save(next);
       setPending(next);
       setText('');
@@ -93,7 +96,7 @@ export function Bridge({ address, onArrived }: { address: string | null; onArriv
         </Button>
       </form>
       {note && <p role="status" className="mt-3 break-words text-sm text-soft">{note}</p>}
-      <p className="mt-3 text-sm text-soft">Testnet only. Circle CCTP moves native USDC to your passkey wallet.</p>
+      <p className="mt-3 text-sm text-soft">Testnet only. Circle CCTP moves native USDC from Ethereum, Base, Arbitrum or Solana to your passkey wallet.</p>
     </Card>
   );
 }

@@ -15,7 +15,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <P>Xavier is a vault. You put USDC in and get xvUSD, which stands for your share of everything the vault holds. It runs on Stellar testnet, so the money is test money.</P>
-        <P>You need a browser that supports passkeys. To bring USDC from another chain you also need an EVM wallet in the same browser.</P>
+        <P>You need a browser that supports passkeys. To bring USDC from another chain you also need an EVM or Solana wallet in the same browser.</P>
       </>
     ),
   },
@@ -38,8 +38,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <>
         <P>Xavier uses Circle’s CCTP, which removes USDC on one chain and issues the same amount on Stellar.</P>
         <List items={[
-          <>Get test USDC from <a className="underline" href="https://faucet.circle.com" target="_blank" rel="noreferrer">Circle’s faucet</a> on Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia, plus a little test ETH for gas.</>,
-          <>In the app, sign in, pick the chain, enter an amount and approve both requests in your EVM wallet.</>,
+          <>Get test USDC from <a className="underline" href="https://faucet.circle.com" target="_blank" rel="noreferrer">Circle’s faucet</a> on Solana Devnet, Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia, plus a little test ETH or devnet SOL for gas.</>,
+          <>In the app, sign in, pick the chain, enter an amount and approve the requests in your wallet. Solana asks once. On a phone, open the site inside your wallet’s browser.</>,
           <>Wait for Circle to confirm. This can take from seconds to many minutes. If you reload, the app picks the transfer up again.</>,
         ]} />
         <P>The app brings USDC to Stellar. It does not send it back to another chain.</P>
