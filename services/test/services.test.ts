@@ -19,7 +19,7 @@ test('a sound proposal passes', () => assert.deepEqual(review(base()), []));
 
 test('each hazard produces a veto', () => {
   const cases: Partial<Evidence>[] = [
-    { referencePrice: 4200 },
+    { referencePrice: 4300 },
     { referencePrice: null },
     { livePrice: toFeed(4100), referencePrice: 4100 },
     { sharePrice: (U * 9n) / 10n },
