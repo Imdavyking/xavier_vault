@@ -1,13 +1,14 @@
 // Publishes prices, checkpoints funding and calls the safety net when a short thins.
-import { Keypair } from "@stellar/stellar-sdk";
 import { i128, invoke, otherAsset, read, sym } from "./chain.ts";
-import { deployments, env, secret } from "./config.ts";
+import { deployments, env } from "./config.ts";
+import { loadRole } from "./roles.ts";
 import { ensureFunded } from "./fund.ts";
 import { loop } from "./loop.ts";
 import { MARKETS, keeperPrice, toFeed } from "./prices.ts";
 import { getRules, getState } from "./vault.ts";
 
-const key = Keypair.fromSecret(secret("PUBLISHER_SECRET"));
+const publisher = loadRole("publisher");
+const { key } = publisher;
 
 loop("keeper", env.loopSeconds * 2, async () => {
   if ((await ensureFunded(key)) === "funded")
@@ -28,7 +29,7 @@ loop("keeper", env.loopSeconds * 2, async () => {
       m.symbol,
       last ? Number(last.price) / 1e14 : null,
     );
-    await invoke(key, d.priceFeed, "set_price", [
+    await invoke(publisher.signer, d.priceFeed, "set_price", [
       otherAsset(m.symbol),
       i128(toFeed(next)),
     ]);

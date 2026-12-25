@@ -7,6 +7,7 @@ import {
 import { addr, i128, invoke, otherAsset, read, send, sourceMap, server, struct, submit, sym, u32, u64 } from './chain.ts';
 import { CCTP, deploymentsPath, derivedSecret, env, root } from './config.ts';
 import { MARKETS, toFeed } from './prices.ts';
+import { bytesPair, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
 
 /** Published stellar-accounts v0.8.0 testnet build and WebAuthn verifier. */
 const ACCOUNT_WASM_HASH = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
@@ -15,7 +16,7 @@ const WEBAUTHN_VERIFIER = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIO
 if (env.passphrase !== 'Test SDF Network ; September 2015') {
   throw new Error('This script creates test assets and is for testnet only.');
 }
-for (const name of ['price_feed', 'spot_desk', 'perp', 'vault']) {
+for (const name of ['price_feed', 'spot_desk', 'perp', 'vault', 'pq_account']) {
   if (!existsSync(`${root}target/${name}.opt.wasm`)) throw new Error('Contracts not built. Run scripts/build.sh first.');
 }
 
@@ -32,6 +33,20 @@ function key(name: string): Keypair {
   const pair = Keypair.random();
   appendFileSync(envPath, `${name}=${pair.secret()}\n`, { mode: 0o600 });
   return pair;
+}
+
+/**
+ * ML-DSA seeds are random, never derived. With MASTER_SECRET the server cannot
+ * read a CI runner's .env, so the seeds must be set as secrets beforehand.
+ */
+function pqSeed(role: RoleName): string {
+  const name = seedVar(role);
+  const existing = process.env[name];
+  if (existing) return existing;
+  if (process.env.MASTER_SECRET) throw new Error(`${name} is missing. Run "npm run pq:keys" and store the four seeds as secrets.`);
+  const seed = randomBytes(32).toString('hex');
+  appendFileSync(envPath, `${name}=${seed}\n`, { mode: 0o600 });
+  return seed;
 }
 
 async function friendbot(pair: Keypair) {
@@ -87,6 +102,8 @@ const publisher = key('PUBLISHER_SECRET');
 const sponsor = key('SPONSOR_SECRET');
 const crowd = key('CROWD_SECRET');
 const facilitator = key('FACILITATOR_SECRET');
+// Read every seed before spending anything, so a missing one fails early.
+const pq = Object.fromEntries(ROLES.map((r) => [r, pqKeys(pqSeed(r))])) as Record<RoleName, ReturnType<typeof pqKeys>>;
 
 console.log('Funding accounts');
 for (const pair of [admin, strategist, sentinel, publisher, sponsor, crowd, facilitator]) await friendbot(pair);
@@ -105,6 +122,14 @@ console.log('Issuing test assets');
 const assets = [];
 for (const m of MARKETS) assets.push({ ...m, ...(await assetContract(admin, m.symbol)) });
 
+console.log('Deploying role accounts');
+const roleKeys: Record<RoleName, Keypair> = { admin, strategist, sentinel, publisher };
+const roles = {} as Record<RoleName, HybridSigner>;
+for (const r of ROLES) {
+  const address = await deploy(admin, 'pq_account', [bytesPair(roleKeys[r].rawPublicKey(), pq[r].publicKey)]);
+  roles[r] = { key: roleKeys[r], address, pqSecret: pq[r].secretKey };
+}
+
 console.log('Deploying contracts');
 // Use the upstream gold price only if it answers with a fresh, plausible value.
 let goldSource: string | null = null;
@@ -122,16 +147,16 @@ if (env.goldSource !== 'off') {
   console.log(`  gold read from ${goldSource}: $${price.toFixed(2)}, ${age}s old`);
 }
 const feed = await deploy(admin, 'price_feed', [
-  addr(publisher.publicKey()),
+  addr(roles.publisher.address),
   sourceMap(goldSource ? [['XAU', goldSource]] : []),
 ]);
-const desk = await deploy(admin, 'spot_desk', [addr(admin.publicKey()), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
+const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
 const perp = await deploy(admin, 'perp', [
-  addr(admin.publicKey()), addr(CCTP.usdc), addr(feed), u32(5), u32(500), u32(10), u64(1800),
+  addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u32(500), u32(10), u64(1800),
 ]);
 const vault = await deploy(admin, 'vault', [
   struct({
-    admin: addr(admin.publicKey()), strategist: addr(strategist.publicKey()), sentinel: addr(sentinel.publicKey()),
+    admin: addr(roles.admin.address), strategist: addr(roles.strategist.address), sentinel: addr(roles.sentinel.address),
     usd: addr(CCTP.usdc), oracle: addr(feed), desk: addr(desk), perp: addr(perp),
   }),
   struct({
@@ -147,14 +172,14 @@ for (const [to, amount] of [[desk, SEED.desk], [perp, SEED.pool]] as const) {
 }
 for (const a of assets) {
   if (!(a.symbol === 'XAU' && goldSource)) {
-    await invoke(publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(a.seed))]);
+    await invoke(roles.publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(a.seed))]);
   }
   const current = await read<{ price: bigint }>(feed, 'lastprice', [otherAsset(a.symbol)]);
   const price = Number(current.price) / 1e14;
   await invoke(admin, a.id, 'mint', [addr(desk), i128(100_000n * 10_000_000n)]);
-  await invoke(admin, desk, 'list', [sym(a.symbol), addr(a.id)]);
-  await invoke(admin, perp, 'add_market', [sym(a.symbol), i128(300n), i128(3000n), i128(5000n)]);
-  await invoke(admin, vault, 'add_market', [sym(a.symbol), u32(a.weightBps)]);
+  await invoke(roles.admin, desk, 'list', [sym(a.symbol), addr(a.id)]);
+  await invoke(roles.admin, perp, 'add_market', [sym(a.symbol), i128(300n), i128(3000n), i128(5000n)]);
+  await invoke(roles.admin, vault, 'add_market', [sym(a.symbol), u32(a.weightBps)]);
   // Leveraged longs, so funding starts out paying the short side.
   const size = BigInt(Math.floor((SEED.longNotional / price) * 1e7));
   await invoke(crowd, perp, 'open', [
@@ -171,6 +196,7 @@ writeFileSync(
       usd: { contract: CCTP.usdc, code: 'USDC', issuer: CCTP.issuer },
       assets: assets.map((a) => ({ symbol: a.symbol, contract: a.id })),
       accountWasmHash: ACCOUNT_WASM_HASH, webauthnVerifier: WEBAUTHN_VERIFIER, goldSource,
+      accounts: Object.fromEntries(ROLES.map((r) => [r, roles[r].address])),
     },
     null, 2,
   ),

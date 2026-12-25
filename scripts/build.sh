@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 stellar contract build
+./scripts/build-pq.sh
 OUT=target/wasm32v1-none/release
 for name in price_feed spot_desk perp vault; do
   npx --yes -p binaryen@134.0.0 wasm-opt -Oz --mvp-features --enable-mutable-globals --enable-sign-ext \
