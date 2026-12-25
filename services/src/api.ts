@@ -10,6 +10,7 @@ import { ask } from "./ask.ts";
 import { complete, feeFor } from "./cctp.ts";
 import { CCTP, deployments, env, root, secret } from "./config.ts";
 import { sponsor } from "./sponsor.ts";
+import { readChecks } from "./debug.ts";
 import { json, runTool } from "./tools.ts";
 import { localFacilitator, paywall } from "./x402.ts";
 import {
@@ -91,6 +92,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   if (route === "GET /api/rules")
     return reply(res, 200, await runTool("get_rules", {}));
   if (route === "GET /api/decisions") return reply(res, 200, await decisions());
+  if (route === "GET /api/debug/sentinel") return reply(res, 200, readChecks());
   if (route === "GET /api/balances") {
     const who = requireAddress(url.searchParams.get("address"));
     return reply(res, 200, {

@@ -8,6 +8,12 @@ export interface Market {
 export interface Vault {
   totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; markets: Market[];
 }
+/** TEMPORARY debug type: one Sentinel price check. */
+export interface SentinelCheck {
+  proposal: number; symbol: string; onchainUsd: number; coingeckoUsd: number | null;
+  coingeckoAgeSeconds: number | null; coingeckoError: string | null; decision: 'veto' | 'approve';
+  reasons: string[]; checkedAt: string;
+}
 export interface Decision {
   seq: number; kind: string; symbol: string; proposal: number; at: number; note: string;
   text: string | null; sealed: boolean; textMatches: boolean;

@@ -7,7 +7,8 @@ import { complete, explain } from './llm.ts';
 import { loop } from './loop.ts';
 import { saveNote } from './notes.ts';
 import { LIMITS, review } from './policy.ts';
-import { referencePrice } from './prices.ts';
+import { lastQuotes, referencePrice } from './prices.ts';
+import { recordCheck } from './debug.ts';
 import { Status, getRules, getState, marketInfo, recentProposals } from './vault.ts';
 
 const key = Keypair.fromSecret(secret('SENTINEL_SECRET'));
@@ -53,6 +54,13 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
       );
       if (opinion) reasons.push(opinion);
     }
+    const quote = lastQuotes.get(p.symbol);
+    recordCheck({
+      proposal: Number(p.id), symbol: p.symbol, onchainUsd: Number(m.price) / 1e14,
+      coingeckoUsd: quote?.usd ?? null, coingeckoAgeSeconds: quote?.ageSeconds ?? null,
+      coingeckoError: quote?.error ?? null, decision: reasons.length ? 'veto' : 'approve',
+      reasons, checkedAt: new Date().toISOString(),
+    });
     const checked = reference === null ? ' Price source check skipped (no independent source in sim mode).' : ` Price checked against $${reference}.`;
     const facts = reasons.length
       ? `Sentinel vetoed proposal ${p.id} on ${p.symbol}. ${reasons.join(' ')}`
