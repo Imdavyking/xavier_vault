@@ -94,22 +94,27 @@ export async function burn(domain: number, text: string, recipient: string): Pro
     return { maxFeePerGas: quote.maxFeePerGas * 2n, maxPriorityFeePerGas: quote.maxPriorityFeePerGas };
   };
 
+  // Fixed gas limits mean the wallet never has to estimate gas itself. Wallets whose
+  // RPC fails during estimation reject the request with "Internal JSON-RPC error".
+  let step = 'approve';
   try {
     const approval = await wallet.writeContract({
-      account, address: from.usdc, abi: erc20, functionName: 'approve', args: [TOKEN_MESSENGER, amount], ...(await fees()),
+      account, address: from.usdc, abi: erc20, functionName: 'approve', args: [TOKEN_MESSENGER, amount],
+      gas: 150_000n, ...(await fees()),
     });
     const approved = await reader.waitForTransactionReceipt({ hash: approval });
     if (approved.status !== 'success') throw new Error('The approval failed on chain. Try again.');
+    step = 'transfer';
 
     // Both mint recipient and caller must be the forwarder, or the funds are lost.
     const hash = await wallet.writeContract({
       account, address: TOKEN_MESSENGER, abi: messenger, functionName: 'depositForBurnWithHook',
       args: [amount, STELLAR_DOMAIN, forwarder, from.usdc, forwarder, maxFee, threshold, forwarderHookData(recipient)],
-      ...(await fees()),
+      gas: 500_000n, ...(await fees()),
     });
     return hash;
   } catch (e) {
-    throw new Error(readable(e, from.chain.name));
+    throw new Error(`Your ${step} failed. ${readable(e, from.chain.name)}`);
   }
 }
 
