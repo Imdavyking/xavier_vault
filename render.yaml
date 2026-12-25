@@ -12,14 +12,6 @@ services:
         value: "22"
       - key: MASTER_SECRET
         sync: false
-      - key: ADMIN_PQ_SEED
-        sync: false
-      - key: STRATEGIST_PQ_SEED
-        sync: false
-      - key: SENTINEL_PQ_SEED
-        sync: false
-      - key: PUBLISHER_PQ_SEED
-        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: COINGECKO_API_KEY

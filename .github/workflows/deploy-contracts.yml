@@ -7,10 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
-      ADMIN_PQ_SEED: ${{ secrets.ADMIN_PQ_SEED }}
-      STRATEGIST_PQ_SEED: ${{ secrets.STRATEGIST_PQ_SEED }}
-      SENTINEL_PQ_SEED: ${{ secrets.SENTINEL_PQ_SEED }}
-      PUBLISHER_PQ_SEED: ${{ secrets.PUBLISHER_PQ_SEED }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
