@@ -2,7 +2,8 @@ name: Post-quantum testnet check
 on:
   workflow_dispatch:
   push:
-    branches: [post-quantum-roles]
+    branches: [main]
+    paths: ['pq-account/**', 'services/src/pq*.ts', 'services/src/chain.ts']
 jobs:
   smoke:
     runs-on: ubuntu-latest

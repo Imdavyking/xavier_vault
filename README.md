@@ -27,7 +27,7 @@ Trades that reduce risk need no approval. Anyone can call `protect` to top up or
 
 ## Post-quantum signatures
 
-The admin, strategist, Sentinel and price publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own random ML-DSA seed.
+The admin, strategist, Sentinel and price publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
 
 ```bash
 cargo test --manifest-path pq-account/Cargo.toml

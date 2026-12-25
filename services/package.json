@@ -16,7 +16,6 @@
     "agent": "tsx src/agent.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "pq:keys": "tsx src/pq-keys.ts",
     "pq:smoke": "tsx src/pq-smoke.ts"
   },
   "dependencies": {

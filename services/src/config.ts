@@ -67,6 +67,18 @@ export function derivedSecret(name: string): string | undefined {
   return Keypair.fromRawEd25519Seed(createHash('sha256').update(`xavier:${name}:${master}`).digest()).secret();
 }
 
+/**
+ * ML-DSA seed for a role: its own variable if set, otherwise derived from
+ * MASTER_SECRET under a label distinct from the Ed25519 key's.
+ */
+export function pqSeedFor(name: string): string | undefined {
+  if (process.env[name]) return process.env[name];
+  const master = process.env.MASTER_SECRET;
+  if (!master) return undefined;
+  if (master.length < 32) throw new Error('MASTER_SECRET must be at least 32 characters.');
+  return createHash('sha256').update(`xavier:pq:${name}:${master}`).digest('hex');
+}
+
 export function secret(name: string): string {
   const value = process.env[name] || derivedSecret(name);
   if (!value) throw new Error(`${name} is missing from .env. Run "npm run deploy" first.`);

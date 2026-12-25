@@ -5,7 +5,7 @@ import {
   Address, Asset, Keypair, Operation, TransactionBuilder, xdr,
 } from '@stellar/stellar-sdk';
 import { addr, i128, invoke, otherAsset, read, send, sourceMap, server, struct, submit, sym, u32, u64 } from './chain.ts';
-import { CCTP, deploymentsPath, derivedSecret, env, root } from './config.ts';
+import { CCTP, deploymentsPath, derivedSecret, env, pqSeedFor, root } from './config.ts';
 import { MARKETS, toFeed } from './prices.ts';
 import { bytesPair, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
 
@@ -35,15 +35,11 @@ function key(name: string): Keypair {
   return pair;
 }
 
-/**
- * ML-DSA seeds are random, never derived. With MASTER_SECRET the server cannot
- * read a CI runner's .env, so the seeds must be set as secrets beforehand.
- */
+/** Derived from MASTER_SECRET when set; otherwise generated once and kept in .env. */
 function pqSeed(role: RoleName): string {
   const name = seedVar(role);
-  const existing = process.env[name];
+  const existing = pqSeedFor(name);
   if (existing) return existing;
-  if (process.env.MASTER_SECRET) throw new Error(`${name} is missing. Run "npm run pq:keys" and store the four seeds as secrets.`);
   const seed = randomBytes(32).toString('hex');
   appendFileSync(envPath, `${name}=${seed}\n`, { mode: 0o600 });
   return seed;
