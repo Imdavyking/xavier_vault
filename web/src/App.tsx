@@ -48,12 +48,11 @@ export function App() {
     return () => clearTimeout(id);
   }, [status]);
 
-  async function copyAddress() {
-    if (!address) return;
+  async function copyAddress(value: string) {
     setStatus(
-      (await copy(address))
+      (await copy(value))
         ? { ok: true, text: "Address copied.", brief: true }
-        : { ok: false, text: `Could not copy. Press and hold to copy it: ${address}` },
+        : { ok: false, text: `Could not copy. Press and hold to copy it: ${value}` },
     );
   }
 
@@ -89,7 +88,7 @@ export function App() {
         ready={!!config}
         busy={busy}
         balances={balances.data}
-        onCopy={() => void copyAddress()}
+        onCopy={() => address && void copyAddress(address)}
         onSignIn={() =>
           void run("in", "Signed in.", async () =>
             setAddress(await wallet.signIn(config!)),
@@ -158,6 +157,7 @@ export function App() {
             <Bridge
               address={address}
               onArrived={() => void balances.reload()}
+              onCopy={(value) => void copyAddress(value)}
             />
             <Ask address={address} />
           </div>

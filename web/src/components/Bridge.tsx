@@ -29,7 +29,9 @@ const solana = () => import('../bridge-solana.ts');
 
 const shown = (value: string) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 6 });
 
-export function Bridge({ address, onArrived }: { address: string | null; onArrived: () => void }) {
+export function Bridge({ address, onArrived, onCopy }: {
+  address: string | null; onArrived: () => void; onCopy: (value: string) => void;
+}) {
   const [domain, setDomain] = useState(6);
   const [text, setText] = useState('');
   const [pending, setPending] = useState<Pending | null>(load);
@@ -177,7 +179,14 @@ export function Bridge({ address, onArrived }: { address: string | null; onArriv
         {account ? (
           <div className="rounded-lg bg-paper p-3 text-sm">
             <div className="flex justify-between gap-2 text-soft">
-              <span className="break-all">{short(account)}</span>
+              <button
+                type="button"
+                className="font-mono"
+                title="Copy wallet address"
+                onClick={() => onCopy(account)}
+              >
+                {short(account)} <span className="font-sans underline">Copy</span>
+              </button>
               <button type="button" className="underline" onClick={() => void refresh()}>Refresh</button>
             </div>
             <dl className="mt-2 space-y-1">
@@ -190,6 +199,17 @@ export function Bridge({ address, onArrived }: { address: string | null; onArriv
                 <dd className="font-semibold">{balance ? shown(balance.native) : '…'}</dd>
               </div>
             </dl>
+            <p className="mt-2 text-soft">
+              To fund it, copy the address and get test{' '}
+              <a className="underline" href="https://faucet.circle.com" target="_blank" rel="noreferrer">USDC</a>
+              {isSolana && (
+                <>
+                  {' '}and{' '}
+                  <a className="underline" href="https://faucet.solana.com" target="_blank" rel="noreferrer">SOL</a>
+                </>
+              )}
+              {!isSolana && ', plus test ETH for fees'}.
+            </p>
             {noGas && <p className="mt-2 text-alert">You need some {balance.symbol} to pay the network fee.</p>}
             {balanceError && <p className="mt-2 text-alert">{balanceError}</p>}
           </div>
