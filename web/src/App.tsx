@@ -8,6 +8,7 @@ import { Ledger } from "./components/Ledger.tsx";
 import { SentinelDebug } from "./components/SentinelDebug.tsx";
 import { Money } from "./components/Money.tsx";
 import { Stats } from "./components/Stats.tsx";
+import { copy } from "./clipboard.ts";
 import { explorer } from "./format.ts";
 import { usePolled } from "./usePolled.ts";
 import * as wallet from "./wallet.ts";
@@ -16,6 +17,7 @@ interface Status {
   ok: boolean;
   text: string;
   hash?: string;
+  brief?: boolean;
 }
 
 export function App() {
@@ -38,6 +40,22 @@ export function App() {
       })
       .catch((e) => setStatus({ ok: false, text: e.message }));
   }, []);
+
+  // A successful copy needs no action, so its toast closes itself.
+  useEffect(() => {
+    if (!status?.brief) return;
+    const id = window.setTimeout(() => setStatus(undefined), 3000);
+    return () => clearTimeout(id);
+  }, [status]);
+
+  async function copyAddress() {
+    if (!address) return;
+    setStatus(
+      (await copy(address))
+        ? { ok: true, text: "Address copied.", brief: true }
+        : { ok: false, text: `Could not copy. Press and hold to copy it: ${address}` },
+    );
+  }
 
   /** Runs one wallet action at a time and reports the outcome. */
   async function run(
@@ -71,6 +89,7 @@ export function App() {
         ready={!!config}
         busy={busy}
         balances={balances.data}
+        onCopy={() => void copyAddress()}
         onSignIn={() =>
           void run("in", "Signed in.", async () =>
             setAddress(await wallet.signIn(config!)),

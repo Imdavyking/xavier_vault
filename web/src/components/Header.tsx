@@ -10,6 +10,7 @@ export function Header({
   onSignIn,
   onCreate,
   onSignOut,
+  onCopy,
 }: {
   address: string | null;
   ready: boolean;
@@ -18,6 +19,7 @@ export function Header({
   onSignIn: () => void;
   onCreate: () => void;
   onSignOut: () => void;
+  onCopy: () => void;
 }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
@@ -42,7 +44,7 @@ export function Header({
             <button
               className="rounded-lg bg-paper px-3 py-2 text-sm"
               title="Copy wallet address"
-              onClick={() => void navigator.clipboard.writeText(address)}
+              onClick={onCopy}
             >
               {short(address)}
             </button>
