@@ -111,10 +111,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (input.domain === null || !CCTP.sourceDomains.includes(domain))
       throw new Error("unsupported source chain");
     if (req.method === "GET") return reply(res, 200, await feeFor(domain));
-    if (
-      typeof input.txHash !== "string" ||
-      !/^0x[0-9a-fA-F]{64}$/.test(input.txHash)
-    )
+    // Solana (domain 5) signatures are base58; EVM hashes are hex.
+    const pattern =
+      domain === 5 ? /^[1-9A-HJ-NP-Za-km-z]{64,88}$/ : /^0x[0-9a-fA-F]{64}$/;
+    if (typeof input.txHash !== "string" || !pattern.test(input.txHash))
       throw new Error("a transaction hash is required");
     return reply(res, 200, await complete(sponsorKey, domain, input.txHash));
   }
