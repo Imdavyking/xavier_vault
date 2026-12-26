@@ -65,3 +65,19 @@ export function toUnits(text: string): bigint {
   if (!match) throw new Error('Enter an amount like 100 or 25.5.');
   return BigInt(match[1]) * 10_000_000n + BigInt((match[2] ?? '').padEnd(7, '0'));
 }
+
+/** The signed-in wallet and the passkey that controls it. */
+export async function session(c: Config) {
+  const found = await getKit(c).connectWallet();
+  if (!found) throw new Error('Sign in first.');
+  return { account: found.contractId, credentialId: found.credentialId };
+}
+
+/** Asks for the passkey once and submits a call to a confidential token. */
+export async function tokenCall(c: Config, token: string, method: string, args: Record<string, unknown>) {
+  const client = await contract.Client.from({ contractId: token, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
+  const tx = await (client as any)[method](args);
+  const result = await getKit(c).signAndSubmit(tx);
+  if (!result.success) throw new Error(result.error.message);
+  return result.hash;
+}

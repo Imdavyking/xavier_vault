@@ -99,3 +99,31 @@ test('the sponsor refuses to lend its own authority', () => {
   });
   assert.throws(() => validate(call(vault, 'deposit'), [entry.toXdr('base64')], allowed), /source-account/);
 });
+
+test('the sponsor pays for confidential actions only by a smart wallet', () => {
+  const private_ = StrKey.encodeContract(Buffer.alloc(32, 4));
+  const rules = { ...allowed, confidential: [private_] };
+  const invoke = (fn: string, account: string) =>
+    xdr.HostFunction.hostFunctionTypeInvokeContract(
+      new xdr.InvokeContractArgs({ contractAddress: new Address(private_).toScAddress(), functionName: fn, args: [new Address(account).toScVal()] }),
+    ).toXdr('base64');
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(other).toScAddress(), nonce: 1n, signatureExpirationLedger: 1, signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(private_).toScAddress(), functionName: 'merge', args: [] }),
+      ),
+      subInvocations: [],
+    }),
+  }).toXdr('base64');
+
+  assert.ok(validate(invoke('confidential_transfer', other), [entry], rules));
+  assert.throws(() => validate(invoke('set_spender', other), [entry], rules));
+  assert.throws(() => validate(invoke('merge', Keypair.random().publicKey()), [entry], rules));
+  assert.throws(() => validate(invoke('merge', other), [], rules));
+  assert.throws(() => validate(invoke('merge', other), [entry], allowed));
+});
