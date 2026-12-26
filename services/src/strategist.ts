@@ -12,7 +12,7 @@ const role = loadRole('strategist');
 const COOLDOWN = 600_000;
 const vetoed = new Map<string, number>();
 
-const note = async (facts: string) => bytes(saveNote(await explain(facts)));
+const note = async (facts: string) => bytes(await saveNote(await explain(facts)));
 
 loop('strategist', env.loopSeconds, async () => {
   const d = deployments();

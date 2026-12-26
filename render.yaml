@@ -18,3 +18,7 @@ services:
         sync: false
       - key: WEB_URL
         sync: false
+      - key: PINATA_JWT
+        sync: false
+      - key: PINATA_GATEWAY
+        sync: false

@@ -65,7 +65,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
     const facts = reasons.length
       ? `Sentinel vetoed proposal ${p.id} on ${p.symbol}. ${reasons.join(' ')}`
       : `Sentinel approved proposal ${p.id} on ${p.symbol}: size is within limits, the price held steady and funding still pays after our trade.${checked}`;
-    const note = bytes(saveNote(await explain(facts)));
+    const note = bytes(await saveNote(await explain(facts)));
     const { hash } = await invoke(role.signer, d.vault, reasons.length ? 'veto' : 'sign_off', [u64(p.id), note]);
     console.log(`[sentinel] ${reasons.length ? 'vetoed' : 'approved'} #${p.id} in ${hash}`);
   }

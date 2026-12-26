@@ -118,6 +118,7 @@ export async function decisions(limit = 20) {
     hash: createHash("sha256").update(raw.toXdr()).digest("hex"),
     data: scValToNative(raw),
   }));
+  const texts = await Promise.all(records.map((r) => getNote(Buffer.from(r.data.note).toString("hex"))));
   return records
     .map((r, i) => {
       const note = Buffer.from(r.data.note).toString("hex");
@@ -125,7 +126,7 @@ export async function decisions(limit = 20) {
       const expected = next
         ? Buffer.from(next.data.prev).toString("hex")
         : head;
-      const text = getNote(note);
+      const text = texts[i]!;
       return {
         seq: Number(r.data.seq),
         kind: String(r.data.kind),
