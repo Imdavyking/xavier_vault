@@ -34,7 +34,7 @@ cargo test --manifest-path pq-account/Cargo.toml
 ./scripts/build-pq.sh && (cd services && npm run pq:smoke)   # testnet, Friendbot only
 ```
 
-What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30+. The ML-DSA code is unaudited, like the rest of the project.
+What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30.0.1. The ML-DSA code is unaudited, like the rest of the project.
 
 ## Sizing rules
 
@@ -93,7 +93,7 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 - Node 22.12 or later
 - Rust through rustup (the toolchain file selects the version and wasm target)
-- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30 or later
+- [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1
 - A browser with passkey support
 
 ## How to run

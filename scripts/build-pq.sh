@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the post-quantum role account. Needs Stellar CLI 30+.
+# Builds the post-quantum role account. Needs Stellar CLI 30.0.1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 stellar contract build --manifest-path pq-account/Cargo.toml

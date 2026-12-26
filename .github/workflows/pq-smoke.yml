@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: stellar/stellar-cli@v30.1.0
+      - uses: stellar/stellar-cli@v30.0.1
       - run: rustup show
       - run: cargo test --locked --manifest-path pq-account/Cargo.toml
       - run: bash ./scripts/build-pq.sh
