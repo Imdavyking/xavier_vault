@@ -2,6 +2,28 @@
 
 A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds tokenized gold and equities, shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay.
 
+## Testnet contracts
+
+Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
+
+| Contract | Address |
+| --- | --- |
+| Vault and xvUSD token | [`CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW`](https://stellar.expert/explorer/testnet/contract/CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW) |
+| Price feed | [`CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM`](https://stellar.expert/explorer/testnet/contract/CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM) |
+| Spot desk | [`CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH`](https://stellar.expert/explorer/testnet/contract/CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH) |
+| Perp | [`CA7OYORZHYTNJLGH2KCHQQBGQJGZYESAQEVIA7EUKZEYY7RWW6FTMRX4`](https://stellar.expert/explorer/testnet/contract/CA7OYORZHYTNJLGH2KCHQQBGQJGZYESAQEVIA7EUKZEYY7RWW6FTMRX4) |
+| Confidential xvUSD | [`CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD`](https://stellar.expert/explorer/testnet/contract/CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD) |
+| Confidential verifier | [`CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4`](https://stellar.expert/explorer/testnet/contract/CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4) |
+| Confidential auditor | [`CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC`](https://stellar.expert/explorer/testnet/contract/CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC) |
+| Admin account (post-quantum) | [`CDOSWDOXO6ZLS5O2IEPERIQIQGRFTZ5445ZRNZRLNK7S52OSWRZTYUPW`](https://stellar.expert/explorer/testnet/contract/CDOSWDOXO6ZLS5O2IEPERIQIQGRFTZ5445ZRNZRLNK7S52OSWRZTYUPW) |
+| Strategist account | [`CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4`](https://stellar.expert/explorer/testnet/contract/CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4) |
+| Sentinel account | [`CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM`](https://stellar.expert/explorer/testnet/contract/CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM) |
+| Publisher account | [`CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ`](https://stellar.expert/explorer/testnet/contract/CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ) |
+| XAU test asset | [`CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE`](https://stellar.expert/explorer/testnet/contract/CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE) |
+| SPY test asset | [`CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X`](https://stellar.expert/explorer/testnet/contract/CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X) |
+| AAPL test asset | [`CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2`](https://stellar.expert/explorer/testnet/contract/CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2) |
+| USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
 ## The problem
 
 Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leveraged exposure to assets like gold and equities pay funding to keep those positions open. In principle anyone can collect that payment by holding the asset and shorting the same amount. In practice it means managing two positions, watching margin, rebalancing as prices move and knowing when the trade has stopped paying. Handing that job to a bot or a fund usually means trusting decisions you cannot check.
