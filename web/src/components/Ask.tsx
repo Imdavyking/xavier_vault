@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api } from "../api.ts";
+import { perform } from "../actions.ts";
+import type { Config, Vault } from "../api.ts";
+import { streamChat, type Action, type Outcome } from "../chat.ts";
+import { ActionCard } from "./ActionCard.tsx";
 import { Button, Card } from "./ui.tsx";
 
 const SUGGESTIONS = [
   "Why did the vault last trade?",
   "How is the vault doing?",
 ];
+// Offered to a signed-in wallet.
+const ACTION_SUGGESTIONS = ["Deposit 10 USDC", "Send xvUSD privately"];
 
 // No raw HTML is enabled, so model output can only produce these elements.
 const markdownParts: Components = {
@@ -64,42 +69,90 @@ const markdownParts: Components = {
   ),
 };
 
-export function Ask({ address }: { address: string | null }) {
+export function Ask({ address, config, vault, busy, run }: {
+  address: string | null; config?: Config; vault?: Vault; busy: string;
+  run: (done: string, action: () => Promise<string | void>) => Promise<boolean>;
+}) {
   const [question, setQuestion] = useState("");
   const [log, setLog] = useState<{ me: boolean; text: string }[]>([]);
   const [waiting, setWaiting] = useState(false);
+  const [pending, setPending] = useState<Action>();
+  const [working, setWorking] = useState(false);
+  const thread = useRef<string>(undefined);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [log, waiting]);
+  }, [log, waiting, pending]);
 
-  async function send(q: string) {
-    if (!q.trim() || waiting) return;
+  /** Sends a question or an action's result, and writes the reply as it arrives. */
+  async function reply(input: { message: string } | { result: Outcome }) {
+    setWaiting(true);
+    let started = false;
+    const write = (text: string) => {
+      const first = !started;
+      started = true;
+      setLog((l) =>
+        first
+          ? [...l, { me: false, text }]
+          : [...l.slice(0, -1), { me: false, text: l[l.length - 1]!.text + text }],
+      );
+    };
+    try {
+      await streamChat(
+        { threadId: thread.current, address: address ?? undefined, ...input },
+        (event) => {
+          if (event.type === "thread") thread.current = event.id;
+          else if (event.type === "token") write(event.text);
+          else if (event.type === "action") setPending(event.action);
+          else write(`\n\n${event.message}`);
+        },
+      );
+    } catch (e) {
+      write(`\n\n${(e as Error).message}`);
+    }
+    setWaiting(false);
+  }
+
+  function send(q: string) {
+    if (!q.trim() || waiting || pending) return;
     setLog((l) => [...l, { me: true, text: q }]);
     setQuestion("");
-    setWaiting(true);
-    let text: string;
-    try {
-      text = (await api<{ answer: string }>("ask", { question: q, address }))
-        .answer;
-    } catch (e) {
-      text = (e as Error).message;
-    }
-    setLog((l) => [...l, { me: false, text }]);
-    setWaiting(false);
+    void reply({ message: q });
+  }
+
+  async function confirm(action: Action) {
+    if (!config || !address) return;
+    setWorking(true);
+    let error = "";
+    const ok = await run("Done.", async () => {
+      try {
+        return await perform(config, address, vault, action);
+      } catch (e) {
+        error = (e as Error).message;
+        throw e;
+      }
+    });
+    setWorking(false);
+    setPending(undefined);
+    void reply({ result: ok ? { status: "done" } : { status: "failed", error: action.action.includes("private") || action.action === "move_to_public" ? undefined : error.slice(0, 200) } });
+  }
+
+  function cancel() {
+    setPending(undefined);
+    void reply({ result: { status: "cancelled" } });
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void send(question.trim());
+    send(question.trim());
   }
 
   return (
     <Card title="Ask Xavier">
       <div
         ref={box}
-        className="mb-3 max-h-72 space-y-2 overflow-y-auto"
+        className="mb-3 max-h-96 space-y-2 overflow-y-auto"
         aria-live="polite"
       >
         {log.map((m, i) =>
@@ -124,7 +177,10 @@ export function Ask({ address }: { address: string | null }) {
             </div>
           ),
         )}
-        {waiting && (
+        {pending && !waiting && (
+          <ActionCard action={pending} disabled={!!busy || !config} working={working} onConfirm={(a) => void confirm(a)} onCancel={cancel} />
+        )}
+        {waiting && log.at(-1)?.me !== false && (
           <p className="w-fit rounded-xl bg-paper px-3 py-2 text-sm text-soft">
             Thinking
           </p>
@@ -132,11 +188,11 @@ export function Ask({ address }: { address: string | null }) {
       </div>
       {log.length === 0 && (
         <div className="mb-3 flex flex-wrap gap-2">
-          {SUGGESTIONS.map((s) => (
+          {[...SUGGESTIONS, ...(address ? ACTION_SUGGESTIONS : [])].map((s) => (
             <button
               key={s}
               className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink"
-              onClick={() => void send(s)}
+              onClick={() => send(s)}
             >
               {s}
             </button>
@@ -146,13 +202,13 @@ export function Ask({ address }: { address: string | null }) {
       <form onSubmit={submit} className="flex gap-2">
         <input
           aria-label="Your question"
-          placeholder="Ask about the vault"
+          placeholder={pending ? "Confirm or cancel first" : "Ask, deposit, send…"}
           maxLength={1000}
           className="min-h-11 w-full min-w-0 rounded-lg border border-line px-3 text-sm"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
-        <Button disabled={waiting || !question.trim()}>Ask</Button>
+        <Button disabled={waiting || !!pending || !question.trim()}>Ask</Button>
       </form>
     </Card>
   );

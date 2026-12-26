@@ -74,6 +74,12 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Sentinel reference | CoinGecko: Tether Gold (XAUT) and the Ondo tokenized SPY and Apple tokens |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
+## Ask Xavier
+
+The chat is a [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) agent that streams its replies. It reads the vault and balances, and can propose a deposit, withdrawal, send, or any private xvUSD step. It cannot sign or send: the graph pauses, the site shows a confirmation card, and nothing moves until you confirm and sign with your passkey. For a private send you type the recipient and amount into the card, so the model never sees them (anything typed into the chat box does reach it).
+
+It needs `OPENROUTER_API_KEY`; without it the chat only gives fixed answers. Actions need a passkey wallet. Conversations are held in memory and cleared on restart.
+
 ## Private transfers
 
 xvUSD can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). It has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.

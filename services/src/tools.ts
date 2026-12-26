@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { prepareUnsigned } from './chain.ts';
 import { deployments, env } from './config.ts';
 import {
-  decisions, depositArgs, getRules, getState, num, parseAmount, price, shareBalance, usdBalance, withdrawArgs,
+  decisions, depositArgs, getRules, getState, num, parseAmount, price, shareBalance, usdBalance, withdrawArgs, xlmBalance,
 } from './vault.ts';
 
 const address = z.string().refine((a) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a), 'not a Stellar address');
@@ -63,10 +63,10 @@ export const tools = {
     run: () => decisions(12),
   },
   get_balances: {
-    description: 'USDC and xvUSD balances of an address.',
+    description: 'USDC, XLM and public xvUSD balances of an address.',
     schema: { address },
     run: async ({ address }: { address: string }) => ({
-      usdc: num(await usdBalance(address)), xvUsd: num(await shareBalance(address)),
+      usdc: num(await usdBalance(address)), xlm: num(await xlmBalance(address)), xvUsd: num(await shareBalance(address)),
     }),
   },
   prepare_deposit: {
