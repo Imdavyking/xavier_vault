@@ -1,6 +1,6 @@
 # Xavier
 
-A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds tokenized gold and equities, shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay.
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds tokenized gold and equities, shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay. You can also send your vault shares with the amount hidden.
 
 ## Testnet contracts
 
