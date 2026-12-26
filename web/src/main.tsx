@@ -17,6 +17,19 @@ const page = path === '/app' ? <App /> : path === '/docs' ? <Docs /> : <Home />;
 if (path === '/app') document.title = 'Xavier app';
 if (path === '/docs') document.title = 'How Xavier works';
 
+// Public pages only. The app page holds wallet details and changes as you use it,
+// which translation would send to Google and can break.
+if (path !== '/app') {
+  const box = document.body.appendChild(document.createElement('div'));
+  box.id = 'translate';
+  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:20;background:#fff;padding:4px 8px;border-radius:8px';
+  const w = window as unknown as { google?: any; startTranslate?: () => void };
+  w.startTranslate = () => new w.google.translate.TranslateElement({ pageLanguage: 'en' }, box.id);
+  const script = document.createElement('script');
+  script.src = 'https://translate.google.com/translate_a/element.js?cb=startTranslate';
+  document.head.appendChild(script);
+}
+
 createRoot(document.getElementById('root')!).render(
   <Suspense fallback={<p className="p-6 text-soft">Loading the vault…</p>}>{page}</Suspense>,
 );

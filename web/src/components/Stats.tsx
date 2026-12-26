@@ -21,7 +21,7 @@ export function Stats({ vault }: { vault?: Vault }) {
       {items.map(([label, value]) => (
         <div key={label} className="bg-white p-4 sm:p-5">
           <dt className="text-sm text-soft">{label}</dt>
-          <dd className="mt-1 font-display text-2xl font-bold sm:text-3xl">{value ?? <Skeleton className="h-8 w-24" />}</dd>
+          <dd translate="no" className="mt-1 font-display text-2xl font-bold sm:text-3xl">{value ?? <Skeleton className="h-8 w-24" />}</dd>
         </div>
       ))}
     </dl>
