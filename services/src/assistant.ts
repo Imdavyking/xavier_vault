@@ -139,7 +139,10 @@ export type ChatEvent =
   | { type: 'action'; action: Action }
   | { type: 'error'; message: string };
 
-export type ChatInput = { threadId?: string; address?: string } & ({ message: string } | { result: Outcome });
+export type ChatInput = { threadId?: string; address?: string } & (
+  | { message: string; history?: { me: boolean; text: string }[] }
+  | { result: Outcome }
+);
 
 const MAX_THREADS = 200;
 const MAX_MESSAGES = 40;
@@ -173,6 +176,8 @@ export function createAssistant(model: BaseChatModel) {
       thread = undefined;
     }
 
+    // A new server thread for a saved chat starts from the turns the browser kept.
+    const earlier = !thread && 'history' in input ? input.history ?? [] : [];
     if (!thread) {
       id = randomUUID();
       thread = { address: input.address, running: false };
@@ -190,7 +195,7 @@ export function createAssistant(model: BaseChatModel) {
       yield { type: 'thread', id: id! };
       const config = { configurable: { thread_id: id, address: input.address } };
       const stream = await graph.stream(
-        'result' in input ? new Command({ resume: input.result }) : { messages: [{ role: 'user', content: input.message }] },
+        'result' in input ? new Command({ resume: input.result }) : { messages: [...earlier.map((t) => ({ role: t.me ? 'user' : 'assistant', content: t.text })), { role: 'user', content: input.message }] },
         { ...config, streamMode: 'messages', recursionLimit: 12, signal },
       );
       let current: string | undefined;

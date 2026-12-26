@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { perform } from "../actions.ts";
 import type { Config, Vault } from "../api.ts";
 import { streamChat, type Action, type Outcome } from "../chat.ts";
+import { loadChats, saveChat, title } from "../history.ts";
 import { ActionCard } from "./ActionCard.tsx";
 import { Button, Card } from "./ui.tsx";
 
@@ -74,16 +75,35 @@ export function Ask({ address, config, vault, busy, run }: {
   run: (done: string, action: () => Promise<string | void>) => Promise<boolean>;
 }) {
   const [question, setQuestion] = useState("");
-  const [log, setLog] = useState<{ me: boolean; text: string }[]>([]);
+  const [chats, setChats] = useState(() => loadChats(address));
+  const [id, setId] = useState<string>(() => chats[0]?.id ?? crypto.randomUUID());
+  const [log, setLog] = useState(() => chats[0]?.log ?? []);
+  const [quote, setQuote] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [pending, setPending] = useState<Action>();
   const [working, setWorking] = useState(false);
-  const thread = useRef<string>(undefined);
+  const thread = useRef<string | undefined>(chats[0]?.thread);
+  const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [log, waiting, pending]);
+
+  // Saved once a reply has finished, not on every streamed word.
+  useEffect(() => {
+    if (waiting || !log.length || chats.find((c) => c.id === id)?.log === log) return;
+    setChats(saveChat(address, { id, thread: thread.current, log }));
+  }, [log, waiting]);
+
+  function open(next: string) {
+    const chat = chats.find((c) => c.id === next);
+    setId(next);
+    setLog(chat?.log ?? []);
+    thread.current = chat?.thread;
+    setQuote("");
+    setQuestion("");
+  }
 
   /** Sends a question or an action's result, and writes the reply as it arrives. */
   async function reply(input: { message: string } | { result: Outcome }) {
@@ -100,7 +120,8 @@ export function Ask({ address, config, vault, busy, run }: {
     };
     try {
       await streamChat(
-        { threadId: thread.current, address: address ?? undefined, ...input },
+        // The server uses the earlier turns if it no longer holds this chat.
+        { threadId: thread.current, address: address ?? undefined, history: log.slice(-20), ...input },
         (event) => {
           if (event.type === "thread") thread.current = event.id;
           else if (event.type === "token") write(event.text);
@@ -116,9 +137,12 @@ export function Ask({ address, config, vault, busy, run }: {
 
   function send(q: string) {
     if (!q.trim() || waiting || pending) return;
-    setLog((l) => [...l, { me: true, text: q }]);
+    // Quoting tells the agent which of its replies is being answered.
+    const message = quote ? `> ${quote}\n\n${q}` : q;
+    setLog((l) => [...l, { me: true, text: message }]);
     setQuestion("");
-    void reply({ message: q });
+    setQuote("");
+    void reply({ message });
   }
 
   async function confirm(action: Action) {
@@ -150,6 +174,23 @@ export function Ask({ address, config, vault, busy, run }: {
 
   return (
     <Card title="Ask Xavier">
+      {chats.length > 0 && (
+        <div className="mb-3 flex gap-2">
+          <select
+            aria-label="Saved chats"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 text-sm"
+            value={id}
+            disabled={waiting || !!pending}
+            onChange={(e) => open(e.target.value)}
+          >
+            {!chats.some((c) => c.id === id) && <option value={id}>New chat</option>}
+            {chats.map((c) => <option key={c.id} value={c.id}>{title(c)}</option>)}
+          </select>
+          <Button type="button" variant="outline" className="shrink-0" disabled={waiting || !!pending || !log.length} onClick={() => open(crypto.randomUUID())}>
+            New chat
+          </Button>
+        </div>
+      )}
       <div
         ref={box}
         className="mb-3 max-h-96 space-y-2 overflow-y-auto"
@@ -174,6 +215,16 @@ export function Ask({ address, config, vault, busy, run }: {
               >
                 {m.text}
               </ReactMarkdown>
+              <button
+                type="button"
+                className="mt-1 text-xs text-soft underline underline-offset-2"
+                onClick={() => {
+                  setQuote(m.text.replace(/\s+/g, " ").slice(0, 160));
+                  input.current?.focus();
+                }}
+              >
+                Reply
+              </button>
             </div>
           ),
         )}
@@ -199,11 +250,18 @@ export function Ask({ address, config, vault, busy, run }: {
           ))}
         </div>
       )}
+      {quote && (
+        <div className="mb-2 flex items-center gap-2 border-l-2 border-line pl-3 text-xs text-soft">
+          <span className="min-w-0 flex-1 truncate">{quote}</span>
+          <button type="button" className="min-h-11 px-2 underline" onClick={() => setQuote("")}>Cancel reply</button>
+        </div>
+      )}
       <form onSubmit={submit} className="flex gap-2">
         <input
+          ref={input}
           aria-label="Your question"
           placeholder={pending ? "Confirm or cancel first" : "Ask, deposit, send…"}
-          maxLength={1000}
+          maxLength={800}
           className="min-h-11 w-full min-w-0 rounded-lg border border-line px-3 text-sm"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

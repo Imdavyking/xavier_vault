@@ -15,7 +15,7 @@ export type ChatEvent =
   | { type: 'error'; message: string };
 
 export async function streamChat(
-  body: { threadId?: string; address?: string } & ({ message: string } | { result: Outcome }),
+  body: { threadId?: string; address?: string; history?: { me: boolean; text: string }[] } & ({ message: string } | { result: Outcome }),
   onEvent: (event: ChatEvent) => void,
 ) {
   const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
