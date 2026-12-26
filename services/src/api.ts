@@ -88,7 +88,10 @@ function chatInput(input: any): ChatInput {
   const { message } = input;
   if (typeof message !== "string" || !message.trim() || message.length > 1000)
     throw new Error("ask a question");
-  return { ...base, message };
+  const history = (Array.isArray(input.history) ? input.history.slice(-20) : [])
+    .filter((t: any) => typeof t?.text === "string" && t.text)
+    .map((t: any) => ({ me: t.me === true, text: t.text.slice(0, 2000) }));
+  return { ...base, message, history };
 }
 
 /** Sends the agent's reply as server-sent events, as it is written. */

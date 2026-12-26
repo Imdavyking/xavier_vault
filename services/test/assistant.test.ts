@@ -98,3 +98,9 @@ test('no action is offered without a passkey wallet or with a bad recipient', as
 test('refuses sending to your own wallet', () => {
   assert.throws(() => toAction({ action: 'send', amount: '1', asset: 'XLM', to: wallet }, wallet), /own wallet/);
 });
+
+test('continues a saved chat the server no longer holds', async () => {
+  const { chat, seen } = scripted([new AIMessage('Yes.')]);
+  await collect(chat({ address: wallet, threadId: 'gone', message: 'and now?', history: [{ me: true, text: 'hi' }, { me: false, text: 'hello' }] }));
+  assert.deepEqual(seen[0]!.slice(1).map((m) => [m.role, m.content]), [['user', 'hi'], ['assistant', 'hello'], ['user', 'and now?']]);
+});
