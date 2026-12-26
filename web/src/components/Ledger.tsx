@@ -39,7 +39,7 @@ export function Ledger({ decisions, error }: { decisions?: Decision[]; error: st
                   </h3>
                   <time className="text-xs text-soft">{new Date(d.at * 1000).toLocaleString()}</time>
                 </div>
-                <p className="mt-1 text-sm">{d.text ?? 'Automatic safety action. No written note.'}</p>
+                <p className="mt-1 text-sm">{d.text ?? (/^0+$/.test(d.note) ? 'Automatic safety action. No written note.' : 'Note unavailable.')}</p>
                 <details className="mt-1 text-xs text-soft">
                   <summary className={ok ? 'text-held' : 'text-alert'}>{ok ? 'Seal verified' : 'Seal does not match'}</summary>
                   <p className="mt-1 break-all">Record {d.seq}, note hash {d.note}</p>
