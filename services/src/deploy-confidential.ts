@@ -1,8 +1,8 @@
-// Adds confidential wrappers for xvUSD and XLM to an existing testnet deployment.
+// Adds confidential wrapper for xvUSD to an existing testnet deployment.
 // The vault and markets are left as they are.
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { Address, Asset, Keypair, Operation, xdr } from '@stellar/stellar-sdk';
+import { Address, Keypair, Operation, xdr } from '@stellar/stellar-sdk';
 import { H, pointToBytes, scalarMul } from 'stellar-confidential-token-sdk';
 import { addr, bytes, invoke, send, server, u32 } from './chain.ts';
 import { auditorScalar, deploymentsPath, deployments, env, pqSeedFor, root, secret } from './config.ts';
@@ -74,7 +74,6 @@ const wrap = (name: string, underlying: string) =>
   deploy(name, 'token', [addr(underlying), addr(verifier), addr(auditor)]);
 const tokens = {
   xvUSD: await wrap('confidential_xvUSD', current.vault),
-  XLM: await wrap('confidential_XLM', Asset.native().contractId(env.passphrase)),
 };
 
 writeFileSync(

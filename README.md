@@ -76,9 +76,9 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 
 ## Private transfers
 
-xvUSD and XLM can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). Each has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.
+xvUSD can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). It has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.
 
-Turn on **Private** under **Send to another address** in the app. To add the wrappers to an existing deployment, run the **Deploy confidential tokens** workflow, or locally `./scripts/build-confidential.sh && (cd services && npm run deploy:confidential)`, then redeploy the site.
+Turn on **Private** under **Send to another address** in the app. To add the wrapper to an existing deployment, run the **Deploy confidential tokens** workflow, or locally `./scripts/build-confidential.sh && (cd services && npm run deploy:confidential)`, then redeploy the site.
 
 - **Hidden:** private balances and the amounts of private sends. **Public:** both addresses, the timing, and amounts moved in or out.
 - The operator's auditor key (derived from `MASTER_SECRET` or `AUDITOR_SEED`) can read every private amount.

@@ -47,13 +47,13 @@ export interface Deployments {
   webauthnVerifier: string;
   /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
   accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;
-  /** Confidential wrappers, added by "npm run deploy:confidential". */
+  /** Confidential wrapper for xvUSD, added by "npm run deploy:confidential". */
   confidential?: {
     verifier: string;
     auditor: string;
     /** Ledger the tokens were deployed at, where wallets start reading events. */
     fromLedger: number;
-    tokens: { xvUSD: string; XLM: string };
+    tokens: { xvUSD: string };
   };
 }
 

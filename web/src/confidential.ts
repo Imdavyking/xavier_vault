@@ -29,7 +29,7 @@ import type { Config } from './api.ts';
 import { addressProblem } from './recipient.ts';
 import * as wallet from './wallet.ts';
 
-export type PrivateAsset = 'XLM' | 'xvUSD';
+export type PrivateAsset = 'xvUSD';
 
 /** Amounts in 7-decimal units. `pending` has arrived but is not yet merged. */
 export type PrivateBalance = { registered: false } | { registered: true; spendable: bigint; pending: bigint };
