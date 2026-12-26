@@ -1,5 +1,5 @@
 // Pays fees so passkey users need no XLM. It signs only the envelope, and only
-// for wallet creation and the vault's user actions.
+// for wallet creation, the vault's user actions and token sends from smart wallets.
 import {
   Address,
   Keypair,
@@ -14,6 +14,8 @@ import { env } from "./config.ts";
 export interface Allowed {
   vault: string;
   accountWasmHash: string;
+  /** Token contracts whose transfers out of a smart wallet are sponsored. */
+  tokens: string[];
 }
 const USER_ACTIONS = new Set(["deposit", "withdraw", "transfer"]);
 const MAX_FEE = 30_000_000n; // 3 XLM
@@ -36,12 +38,19 @@ export function validate(funcXdr: string, authXdr: string[], allowed: Allowed) {
   if (func.type === "hostFunctionTypeInvokeContract") {
     const call = func.invokeContract;
     const target = Address.fromScAddress(call.contractAddress).toString();
-    if (
-      target !== allowed.vault ||
-      !USER_ACTIONS.has(String(call.functionName))
-    ) {
+    const fn = String(call.functionName);
+    const vaultAction = target === allowed.vault && USER_ACTIONS.has(fn);
+    // Token sends: only out of a contract wallet, signed by one authorisation.
+    const walletSend =
+      allowed.tokens.includes(target) &&
+      fn === "transfer" &&
+      auth.length === 1 &&
+      call.args.length === 3 &&
+      call.args[0].type === "scvAddress" &&
+      Address.fromScVal(call.args[0]).toString().startsWith("C");
+    if (!vaultAction && !walletSend) {
       throw new Error(
-        "only vault deposits, withdrawals and transfers are sponsored",
+        "only vault actions and token sends from a smart wallet are sponsored",
       );
     }
   } else if (func.type === "hostFunctionTypeCreateContractV2") {

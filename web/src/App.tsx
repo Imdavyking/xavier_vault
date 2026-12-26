@@ -5,6 +5,7 @@ import { Balance } from "./components/Balance.tsx";
 import { Bridge } from "./components/Bridge.tsx";
 import { Header } from "./components/Header.tsx";
 import { Ledger } from "./components/Ledger.tsx";
+import { Send } from "./components/Send.tsx";
 import { SentinelDebug } from "./components/SentinelDebug.tsx";
 import { Money } from "./components/Money.tsx";
 import { Stats } from "./components/Stats.tsx";
@@ -151,6 +152,16 @@ export function App() {
                         ? { from: address, amount: value, min_shares: minimum }
                         : { from: address, shares: value, min_amount: minimum },
                     ),
+                )
+              }
+            />
+            <Send
+              address={address}
+              balances={balances.data}
+              busy={busy}
+              onSend={(asset, to, value) =>
+                run("send", `${asset} sent.`, () =>
+                  wallet.send(config!, asset, to, value),
                 )
               }
             />

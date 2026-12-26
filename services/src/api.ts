@@ -5,7 +5,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname, join, normalize } from "node:path";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Asset, Keypair, StrKey } from "@stellar/stellar-sdk";
 import { ask } from "./ask.ts";
 import { complete, feeFor } from "./cctp.ts";
 import { CCTP, deployments, env, root, secret } from "./config.ts";
@@ -166,10 +166,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const { func, auth } = await body(req);
       if (typeof func !== "string" || !Array.isArray(auth))
         throw new Error("func and auth are required");
-      const { vault, accountWasmHash } = deployments();
+      const { vault, accountWasmHash, usd } = deployments();
       const { hash } = await sponsor(sponsorKey, func, auth, {
         vault,
         accountWasmHash,
+        tokens: [usd.contract, Asset.native().contractId(env.passphrase)],
       });
       return reply(res, 200, {
         success: true,

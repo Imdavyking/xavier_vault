@@ -1,6 +1,7 @@
 // Checks a hand-typed Stellar recipient before USDC is burned for it. A burn
 // can't be undone, so reject anything that could not receive the funds.
-import { StrKey } from '@stellar/stellar-sdk';
+import { Asset, StrKey } from '@stellar/stellar-sdk';
+import type { Config } from './api.ts';
 
 const HORIZON = 'https://horizon-testnet.stellar.org';
 const USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
@@ -36,4 +37,25 @@ export async function assertCanReceive(value: string): Promise<void> {
   if (!balances.some((b) => b.asset_code === 'USDC' && b.asset_issuer === USDC_ISSUER)) {
     throw new Error('That account has no USDC trustline. Add Circle testnet USDC to it, then try again.');
   }
+}
+
+export type SendAsset = 'XLM' | 'USDC' | 'xvUSD';
+
+export const tokenOf = (c: Config, asset: SendAsset) =>
+  asset === 'xvUSD' ? c.vault : asset === 'USDC' ? c.usd.contract : Asset.native().contractId(c.passphrase);
+
+/** Stops a send that would fail or strand the money. */
+export async function assertCanSend(c: Config, asset: SendAsset, from: string, to: string): Promise<void> {
+  const problem = addressProblem(to);
+  if (problem) throw new Error(problem);
+  if (to.startsWith('M')) throw new Error('Use a G or C address. Addresses starting with M are not supported.');
+  if (to === from) throw new Error('That is this wallet. Enter another address.');
+  const system = [c.vault, c.desk, c.perp, c.priceFeed, tokenOf(c, 'USDC'), tokenOf(c, 'XLM')];
+  if (system.includes(to)) throw new Error('That is a system contract, not a wallet.');
+  // Contracts need no setup, and neither does xvUSD, which is a contract token.
+  if (to.startsWith('C') || asset === 'xvUSD') return;
+  if (asset === 'USDC') return assertCanReceive(to);
+  const res = await fetch(`${HORIZON}/accounts/${to}`);
+  if (res.status === 404) throw new Error('That account does not exist on Stellar testnet yet.');
+  if (!res.ok) throw new Error('Could not check that account on Stellar. Try again.');
 }
