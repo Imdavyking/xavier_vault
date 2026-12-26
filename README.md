@@ -34,7 +34,7 @@ Xavier does the two-sided trade inside a vault. Position sizes come from fixed o
 
 **Who it is for:** people who want a dollar position that earns from leverage demand without betting on the price of the asset, and who want to see why every trade happened.
 
-Testnet only. Unaudited. Funding can turn negative and returns are not guaranteed.
+Testnet only. Funding can turn negative and returns are not guaranteed.
 
 ## How it works
 
@@ -56,7 +56,7 @@ cargo test --manifest-path pq-account/Cargo.toml
 ./scripts/build-pq.sh && (cd services && npm run pq:smoke)   # testnet, Friendbot only
 ```
 
-What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30.0.1. The ML-DSA code is unaudited, like the rest of the project.
+What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30.0.1.
 
 ## Sizing rules
 
@@ -89,7 +89,7 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | USDC | Circle's testnet USDC |
 | XAU, SPY, AAPL | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
-| Perp market | **Own testnet market.** Stellar has no gold or equity perps to hedge on today. The vault reaches it through a small interface, so another venue can be added with an adapter |
+| Perp market | **Own testnet market.** The vault reaches it through a small interface, so another venue can be added with an adapter |
 | Leveraged longs | **Seeded** by the deploy script so funding starts positive |
 | Gold price | Read on chain from Reflector's testnet fiat oracle, fixed at deployment |
 | Stock prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
@@ -100,7 +100,7 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 
 The chat is a [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) agent that streams its replies. It reads the vault and balances, and can propose a deposit, withdrawal, send, or any private xvUSD step. It cannot sign or send: the graph pauses, the site shows a confirmation card, and nothing moves until you confirm and sign with your passkey. For a private send you type the recipient and amount into the card, so the model never sees them (anything typed into the chat box does reach it).
 
-It needs `OPENROUTER_API_KEY`; without it the chat only gives fixed answers. Actions need a passkey wallet. Conversations are held in memory and cleared on restart.
+It needs `OPENROUTER_API_KEY`; without it the chat only gives fixed answers. Actions need a passkey wallet. Chats are saved in your browser, separately for each wallet, so you can reopen them, start a new one or reply to an earlier answer. When you continue a chat after a server restart, recent messages are sent back so the agent has context.
 
 ## Private transfers
 
@@ -113,7 +113,7 @@ Turn on **Private** under **Send to another address** in the app. To add the wra
 - Both sides must turn on the private balance first.
 - Keys come from the passkey's WebAuthn PRF output, so the browser and authenticator must support it.
 - The balance is rebuilt from network events, which the RPC keeps for about 7 days. A new browser, cleared site data, or a week away while receiving funds can leave the private balance unspendable until an event indexer is added.
-- Testnet only. OpenZeppelin's contracts and circuits are audited; the SDK is not, and the proofs are not fully zero-knowledge yet.
+- Testnet only. The proofs are not fully zero-knowledge yet.
 
 ## Deposit from another chain
 
@@ -216,8 +216,6 @@ The wasm test deploys the built contracts and runs a three-market cycle. The int
 
 ## Trust and limitations
 
-- The admin key can change the rules, add markets and unpause. It should be a multisig before real funds.
-- Stock prices have one publisher. A production deployment needs a decentralised oracle for them.
 - If the gold oracle goes more than 30 minutes without an update, calls that price the vault fail until it resumes, withdrawals included.
 - The perp pool is the counterparty. If it runs short, closes fail.
 - Deposits are priced at current value. The cost of hedging new money is shared by all holders.

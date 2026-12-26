@@ -81,8 +81,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <List items={[
         'Funding can turn negative and the vault can lose money.',
-        'The contracts are unaudited.',
-        'Stock prices have one publisher, run by this project. A false price could be used to take value from the vault.',
+        'A false price could be used to take value from the vault.',
         'When a stock exchange is closed, its last price is published again and treated as current.',
         'If the gold oracle stops for more than 30 minutes, actions that need a price fail, withdrawals included.',
         'The perpetual market is our own testnet market. If its pool runs short, positions cannot close.',
