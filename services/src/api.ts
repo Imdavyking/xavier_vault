@@ -7,6 +7,7 @@ import {
 import { extname, join, normalize } from "node:path";
 import { Asset, Keypair, StrKey } from "@stellar/stellar-sdk";
 import { ask } from "./ask.ts";
+import { chat, outcome, type ChatInput } from "./assistant.ts";
 import { complete, feeFor } from "./cctp.ts";
 import { CCTP, deployments, env, root, secret } from "./config.ts";
 import { sponsor } from "./sponsor.ts";
@@ -77,6 +78,39 @@ const requireAddress = (a: unknown): string => {
   return a;
 };
 
+function chatInput(input: any): ChatInput {
+  const base = {
+    threadId: typeof input.threadId === "string" ? input.threadId : undefined,
+    address: input.address ? requireAddress(input.address) : undefined,
+  };
+  if (input.result !== undefined)
+    return { ...base, result: outcome.parse(input.result) };
+  const { message } = input;
+  if (typeof message !== "string" || !message.trim() || message.length > 1000)
+    throw new Error("ask a question");
+  return { ...base, message };
+}
+
+/** Sends the agent's reply as server-sent events, as it is written. */
+async function streamChat(res: ServerResponse, input: ChatInput) {
+  const stop = new AbortController();
+  res.on("close", () => stop.abort());
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache, no-transform",
+    "x-accel-buffering": "no",
+  });
+  const send = (event: unknown) => res.write(`data: ${JSON.stringify(event)}\n\n`);
+  try {
+    for await (const event of chat(input, stop.signal)) send(event);
+  } catch (error) {
+    // The headers are gone, so the failure travels as an event.
+    console.warn("[chat]", (error as Error).message);
+    send({ type: "error", message: "I could not finish that. Try again." });
+  }
+  res.end();
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   const ip = req.socket.remoteAddress ?? "";
   const route = `${req.method} ${url.pathname}`;
@@ -118,6 +152,10 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (typeof input.txHash !== "string" || !pattern.test(input.txHash))
       throw new Error("a transaction hash is required");
     return reply(res, 200, await complete(sponsorKey, domain, input.txHash));
+  }
+  if (route === "POST /api/chat") {
+    limit(`chat:${ip}`, 40, 600_000);
+    return streamChat(res, chatInput(await body(req)));
   }
   if (route === "POST /api/ask") {
     limit(`ask:${ip}`, 20, 600_000);

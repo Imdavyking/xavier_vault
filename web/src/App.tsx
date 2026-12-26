@@ -172,7 +172,14 @@ export function App() {
               onArrived={() => void balances.reload()}
               onCopy={(value) => void copyAddress(value)}
             />
-            <Ask address={address} />
+            <Ask
+              key={address}
+              address={address}
+              config={config}
+              vault={vault.data}
+              busy={busy}
+              run={(done, action) => run("chat", done, action)}
+            />
           </div>
         </div>
       </main>
