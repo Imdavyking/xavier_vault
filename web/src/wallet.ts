@@ -2,6 +2,7 @@
 import { contract } from '@stellar/stellar-sdk';
 import { IndexedDBStorage, SmartAccountKit } from 'smart-account-kit';
 import type { Config } from './api.ts';
+import { assertCanSend, tokenOf, type SendAsset } from './recipient.ts';
 
 let kit: SmartAccountKit | undefined;
 
@@ -43,6 +44,17 @@ export async function vaultCall(c: Config, method: 'deposit' | 'withdraw', args:
   const client = await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
   const tx = await (client as any)[method](args);
   const result = await getKit(c).signAndSubmit(tx);
+  if (!result.success) throw new Error(result.error.message);
+  return result.hash;
+}
+
+/** Sends XLM, USDC or xvUSD from the passkey wallet to another address. */
+export async function send(c: Config, asset: SendAsset, to: string, amount: string) {
+  const smart = getKit(c);
+  const from = (await smart.connectWallet())?.contractId;
+  if (!from) throw new Error('Sign in first.');
+  await assertCanSend(c, asset, from, to);
+  const result = await smart.transfer(tokenOf(c, asset), to, Number(amount));
   if (!result.success) throw new Error(result.error.message);
   return result.hash;
 }

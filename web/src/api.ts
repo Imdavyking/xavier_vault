@@ -1,5 +1,5 @@
 export interface Config {
-  vault: string; rpcUrl: string; passphrase: string; accountWasmHash: string; webauthnVerifier: string; priceMode: string; goldSource: string | null;
+  vault: string; desk: string; perp: string; priceFeed: string; usd: { contract: string }; rpcUrl: string; passphrase: string; accountWasmHash: string; webauthnVerifier: string; priceMode: string; goldSource: string | null;
 }
 export interface Market {
   market: string; spotUnits: number; shortUnits: number; priceUsd: number; spotValueUsd: number;

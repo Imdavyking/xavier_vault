@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Address, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Address, StrKey, nativeToScVal, xdr, Keypair } from '@stellar/stellar-sdk';
 import { rateAfter, review, type Evidence } from '../src/policy.ts';
 import { validate } from '../src/sponsor.ts';
 import { parseAmount } from '../src/vault.ts';
@@ -41,7 +41,8 @@ test('amounts parse exactly', () => {
 
 const vault = StrKey.encodeContract(Buffer.alloc(32, 1));
 const other = StrKey.encodeContract(Buffer.alloc(32, 2));
-const allowed = { vault, accountWasmHash: 'ab'.repeat(32) };
+const token = StrKey.encodeContract(Buffer.alloc(32, 3));
+const allowed = { vault, accountWasmHash: 'ab'.repeat(32), tokens: [token] };
 const call = (contract: string, fn: string) =>
   xdr.HostFunction.hostFunctionTypeInvokeContract(
     new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args: [nativeToScVal(1)] }),
@@ -51,6 +52,39 @@ test('the sponsor pays only for user actions on the vault', () => {
   assert.ok(validate(call(vault, 'deposit'), [], allowed));
   assert.throws(() => validate(call(vault, 'unpause'), [], allowed));
   assert.throws(() => validate(call(other, 'deposit'), [], allowed));
+});
+
+test('the sponsor pays for token sends only out of a smart wallet', () => {
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(other).toScAddress(),
+        nonce: 1n,
+        signatureExpirationLedger: 1,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(token).toScAddress(), functionName: 'transfer', args: [] }),
+      ),
+      subInvocations: [],
+    }),
+  }).toXdr('base64');
+  const send = (contract: string, from: string, fn = 'transfer') =>
+    xdr.HostFunction.hostFunctionTypeInvokeContract(
+      new xdr.InvokeContractArgs({
+        contractAddress: new Address(contract).toScAddress(),
+        functionName: fn,
+        args: [new Address(from).toScVal(), new Address(vault).toScVal(), nativeToScVal(1n, { type: 'i128' })],
+      }),
+    ).toXdr('base64');
+  const classic = Keypair.random().publicKey();
+  assert.ok(validate(send(token, other), [entry], allowed));
+  assert.throws(() => validate(send(token, classic), [entry], allowed));
+  assert.throws(() => validate(send(token, other), [], allowed));
+  assert.throws(() => validate(send(token, other, 'approve'), [entry], allowed));
+  assert.throws(() => validate(send(StrKey.encodeContract(Buffer.alloc(32, 4)), other), [entry], allowed));
 });
 
 test('the sponsor refuses to lend its own authority', () => {
