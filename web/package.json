@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/vendor-bb.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/vendor-bb.mjs",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@aztec/bb.js": "0.87.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/public-sans": "^5.3.1",
+    "@noir-lang/acvm_js": "1.0.0-beta.11",
+    "@noir-lang/noir_js": "1.0.0-beta.11",
+    "@noir-lang/noirc_abi": "1.0.0-beta.11",
     "@solana/web3.js": "1.98.4",
     "@stellar/stellar-sdk": "17.4.0",
     "buffer": "^6.0.3",
@@ -17,6 +23,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "smart-account-kit": "^0.11.1",
+    "stellar-confidential-token-sdk": "github:brozorec/stellar-confidential-token-sdk#341a5b9",
     "viem": "^2.58.15"
   },
   "devDependencies": {
@@ -32,6 +39,9 @@
     "node": ">=22.12"
   },
   "overrides": {
-    "@stellar/stellar-sdk": "17.4.0"
+    "@stellar/stellar-sdk": "17.4.0",
+    "stellar-confidential-token-sdk": {
+      "@stellar/stellar-sdk": "14.6.1"
+    }
   }
 }

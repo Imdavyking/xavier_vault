@@ -74,6 +74,19 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Sentinel reference | CoinGecko: Tether Gold (XAUT) and the Ondo tokenized SPY and Apple tokens |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
+## Private transfers
+
+xvUSD and XLM can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). Each has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.
+
+Turn on **Private** under **Send to another address** in the app. To add the wrappers to an existing deployment, run the **Deploy confidential tokens** workflow, or locally `./scripts/build-confidential.sh && (cd services && npm run deploy:confidential)`, then redeploy the site.
+
+- **Hidden:** private balances and the amounts of private sends. **Public:** both addresses, the timing, and amounts moved in or out.
+- The operator's auditor key (derived from `MASTER_SECRET` or `AUDITOR_SEED`) can read every private amount.
+- Both sides must turn on the private balance first.
+- Keys come from the passkey's WebAuthn PRF output, so the browser and authenticator must support it.
+- The balance is rebuilt from network events, which the RPC keeps for about 7 days. A new browser, cleared site data, or a week away while receiving funds can leave the private balance unspendable until an event indexer is added.
+- Testnet only. OpenZeppelin's contracts and circuits are audited; the SDK is not, and the proofs are not fully zero-knowledge yet.
+
 ## Deposit from another chain
 
 USDC on Solana Devnet, Base Sepolia, Ethereum Sepolia or Arbitrum Sepolia can reach a passkey wallet through Circle CCTP.

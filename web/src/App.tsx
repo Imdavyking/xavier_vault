@@ -156,6 +156,8 @@ export function App() {
               }
             />
             <Send
+              config={config}
+              onPrivate={(done, action) => run("send", done, action)}
               address={address}
               balances={balances.data}
               busy={busy}

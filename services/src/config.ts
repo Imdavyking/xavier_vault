@@ -47,6 +47,14 @@ export interface Deployments {
   webauthnVerifier: string;
   /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
   accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;
+  /** Confidential wrappers, added by "npm run deploy:confidential". */
+  confidential?: {
+    verifier: string;
+    auditor: string;
+    /** Ledger the tokens were deployed at, where wallets start reading events. */
+    fromLedger: number;
+    tokens: { xvUSD: string; XLM: string };
+  };
 }
 
 export function deployments(): Deployments {
@@ -83,4 +91,16 @@ export function secret(name: string): string {
   const value = process.env[name] || derivedSecret(name);
   if (!value) throw new Error(`${name} is missing from .env. Run "npm run deploy" first.`);
   return value;
+}
+
+/**
+ * Private key of the confidential token auditor: whoever holds it can read every
+ * private amount. Derived from AUDITOR_SEED or MASTER_SECRET.
+ */
+export function auditorScalar(seed = process.env.AUDITOR_SEED ?? process.env.MASTER_SECRET): bigint | undefined {
+  if (!seed) return undefined;
+  if (seed.length < 32) throw new Error('The auditor seed must be at least 32 characters.');
+  const hash = createHash('sha256').update(`xavier:auditor:${seed}`).digest();
+  hash[0] &= 0x1f; // Keeps it below the curve order.
+  return BigInt(`0x${hash.toString('hex')}`);
 }

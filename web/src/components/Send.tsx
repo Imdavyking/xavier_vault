@@ -1,18 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { amount as show } from '../format.ts';
+import type { Config } from '../api.ts';
 import type { SendAsset } from '../recipient.ts';
 import type { Holdings } from './WalletMenu.tsx';
+import { PrivateSend } from './PrivateSend.tsx';
 import { Button, Card } from './ui.tsx';
 
 const ASSETS = { XLM: 'xlm', USDC: 'usdc', xvUSD: 'xvUsd' } as const;
 
-export function Send({ address, balances, busy, onSend }: {
-  address: string | null; balances?: Holdings; busy: string;
+export function Send({ config, address, balances, busy, onSend, onPrivate }: {
+  config?: Config; address: string | null; balances?: Holdings; busy: string;
+  onPrivate: (done: string, action: () => Promise<string | void>) => Promise<boolean>;
   onSend: (asset: SendAsset, to: string, amount: string) => Promise<boolean>;
 }) {
   const [asset, setAsset] = useState<SendAsset>('USDC');
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
+  const [hidden, setHidden] = useState(false);
+  // USDC has no confidential wrapper.
+  const canHide = !!config?.confidential && !!address && asset !== 'USDC';
+  const privately = hidden && canHide;
   const available = balances?.[ASSETS[asset]];
   const valid = /^\d{1,12}(\.\d{1,7})?$/.test(text) && Number(text) > 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
@@ -25,7 +32,7 @@ export function Send({ address, balances, busy, onSend }: {
 
   return (
     <Card title="Send to another address">
-      <form onSubmit={submit} className="space-y-3">
+      <div className="space-y-3">
         <label className="block text-sm font-semibold">
           Asset
           <select
@@ -36,6 +43,16 @@ export function Send({ address, balances, busy, onSend }: {
             {Object.keys(ASSETS).map((a) => <option key={a}>{a}</option>)}
           </select>
         </label>
+        {canHide && (
+          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" role="switch" className="size-5" checked={hidden} disabled={!!busy} onChange={(e) => setHidden(e.target.checked)} />
+            Private: hide the amount
+          </label>
+        )}
+        {privately ? (
+          <PrivateSend key={`${address}:${asset}`} config={config!} asset={asset as 'XLM' | 'xvUSD'} busy={busy} run={onPrivate} />
+        ) : (
+      <form onSubmit={submit} className="space-y-3">
         <label className="block text-sm font-semibold">
           Recipient
           <input
@@ -71,6 +88,8 @@ export function Send({ address, balances, busy, onSend }: {
         </Button>
         <p className="text-center text-sm text-soft">Check the address. A send cannot be undone.</p>
       </form>
+        )}
+      </div>
     </Card>
   );
 }

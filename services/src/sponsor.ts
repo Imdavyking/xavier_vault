@@ -16,8 +16,11 @@ export interface Allowed {
   accountWasmHash: string;
   /** Token contracts whose transfers out of a smart wallet are sponsored. */
   tokens: string[];
+  /** Confidential tokens whose user actions are sponsored. */
+  confidential?: string[];
 }
 const USER_ACTIONS = new Set(["deposit", "withdraw", "transfer"]);
+const CONFIDENTIAL_ACTIONS = new Set(["register", "deposit", "merge", "withdraw", "confidential_transfer"]);
 const MAX_FEE = 30_000_000n; // 3 XLM
 
 export function validate(funcXdr: string, authXdr: string[], allowed: Allowed) {
@@ -48,7 +51,14 @@ export function validate(funcXdr: string, authXdr: string[], allowed: Allowed) {
       call.args.length === 3 &&
       call.args[0].type === "scvAddress" &&
       Address.fromScVal(call.args[0]).toString().startsWith("C");
-    if (!vaultAction && !walletSend) {
+    // Confidential actions: the first argument is the smart wallet acting.
+    const privateAction =
+      !!allowed.confidential?.includes(target) &&
+      CONFIDENTIAL_ACTIONS.has(fn) &&
+      auth.length === 1 &&
+      call.args[0]?.type === "scvAddress" &&
+      Address.fromScVal(call.args[0]).toString().startsWith("C");
+    if (!vaultAction && !walletSend && !privateAction) {
       throw new Error(
         "only vault actions and token sends from a smart wallet are sponsored",
       );

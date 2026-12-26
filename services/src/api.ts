@@ -37,6 +37,7 @@ const TYPES: Record<string, string> = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
+  ".wasm": "application/wasm",
 };
 
 const hits = new Map<string, number[]>();
@@ -166,11 +167,12 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       const { func, auth } = await body(req);
       if (typeof func !== "string" || !Array.isArray(auth))
         throw new Error("func and auth are required");
-      const { vault, accountWasmHash, usd } = deployments();
+      const { vault, accountWasmHash, usd, confidential } = deployments();
       const { hash } = await sponsor(sponsorKey, func, auth, {
         vault,
         accountWasmHash,
         tokens: [usd.contract, Asset.native().contractId(env.passphrase)],
+        confidential: confidential && Object.values(confidential.tokens),
       });
       return reply(res, 200, {
         success: true,
