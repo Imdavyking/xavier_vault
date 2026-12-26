@@ -17,8 +17,8 @@ export function Send({ config, address, balances, busy, onSend, onPrivate }: {
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
   const [hidden, setHidden] = useState(false);
-  // USDC has no confidential wrapper.
-  const canHide = !!config?.confidential && !!address && asset !== 'USDC';
+  // Only xvUSD has a confidential wrapper.
+  const canHide = !!config?.confidential && !!address && asset === 'xvUSD';
   const privately = hidden && canHide;
   const available = balances?.[ASSETS[asset]];
   const valid = /^\d{1,12}(\.\d{1,7})?$/.test(text) && Number(text) > 0;
@@ -50,7 +50,7 @@ export function Send({ config, address, balances, busy, onSend, onPrivate }: {
           </label>
         )}
         {privately ? (
-          <PrivateSend key={`${address}:${asset}`} config={config!} asset={asset as 'XLM' | 'xvUSD'} busy={busy} run={onPrivate} />
+          <PrivateSend key={`${address}:${asset}`} config={config!} asset={asset as 'xvUSD'} busy={busy} run={onPrivate} />
         ) : (
       <form onSubmit={submit} className="space-y-3">
         <label className="block text-sm font-semibold">
