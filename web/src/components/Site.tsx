@@ -33,7 +33,7 @@ export function SiteFooter() {
     <footer className="border-t border-line bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-soft sm:flex-row sm:justify-between">
         <p className="max-w-md">
-          Xavier runs on Stellar testnet with test funds. It is unaudited. Nothing here is investment advice, and returns are not guaranteed.
+          Xavier runs on Stellar testnet with test funds. Nothing here is investment advice, and returns are not guaranteed.
         </p>
         <p className="flex gap-5">
           <a className="underline" href="/app">App</a>

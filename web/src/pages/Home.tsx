@@ -24,8 +24,7 @@ const SAFEGUARDS = [
 
 const RISKS = [
   ['Funding can turn negative', 'Then the short pays instead of earning. The vault closes positions, but can lose money first.'],
-  ['Smart contracts can fail', 'This code has not been audited.'],
-  ['It depends on prices', 'Stock prices come from a single publisher that this project runs. A wrong price can cost depositors.'],
+  ['It depends on prices', 'A wrong price can cost depositors.'],
   ['The market may not pay out', 'The perpetual market is our own. If its pool runs short, positions cannot close.'],
 ];
 
