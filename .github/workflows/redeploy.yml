@@ -1,0 +1,38 @@
+name: Redeploy with post-quantum roles
+on:
+  push:
+    branches: [redeploy]
+permissions:
+  contents: write
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    env:
+      MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: stellar/stellar-cli@v30.1.0
+      - run: rustup show
+      - run: test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
+      - run: npm ci
+        working-directory: services
+      - name: Testnet check, before anything is replaced
+        run: bash ./scripts/build-pq.sh && cd services && npm run pq:smoke
+      - name: Deploy
+        run: |
+          rm -f deployments.json
+          bash ./scripts/build.sh
+          cd services && npm run deploy
+      - name: Publish the new contract IDs to main
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add deployments.json DEPLOYMENTS.md
+          git commit -m "Update testnet deployment"
+          git pull --rebase origin main
+          git push origin HEAD:main
