@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: stellar/stellar-cli@v30.1.0
+      - uses: stellar/stellar-cli@v30.0.1
       - run: rustup show
       - run: test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
       - run: npm ci
