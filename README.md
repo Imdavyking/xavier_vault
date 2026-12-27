@@ -2,6 +2,8 @@
 
 A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
 
+> **Tried on testnet (27 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in about 40 seconds: 0.0213 ETH held and 0.0213 ETH short on Noether.
+
 ## Testnet contracts
 
 These match [`deployments.json`](deployments.json). Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
