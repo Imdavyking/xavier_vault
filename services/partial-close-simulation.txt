@@ -1,0 +1,6 @@
+market: CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+Error: No PositionCounter in instance storage. Set LAST_ID.
+    at latestPositionId (/home/runner/work/xavier_vault/xavier_vault/services/src/simulate-partial-close.ts:69:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async findShorts (/home/runner/work/xavier_vault/xavier_vault/services/src/simulate-partial-close.ts:75:16)
+    at async main (/home/runner/work/xavier_vault/xavier_vault/services/src/simulate-partial-close.ts:159:18)
