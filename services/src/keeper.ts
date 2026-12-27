@@ -22,22 +22,19 @@ loop("keeper", env.loopSeconds * 2, async () => {
     return new Map<string, bigint>();
   });
   // Price what the deployed vault holds, which may differ from what this code would deploy.
-  for (const m of (await getState()).markets) {
-    const last = await read<{ price: bigint } | undefined>(
-      d.priceFeed,
-      "lastprice",
-      [otherAsset(m.symbol)],
-    );
-    const next = await keeperPrice(
-      m.symbol,
-      last ? Number(last.price) / 1e14 : null,
-    );
-    await invoke(publisher.signer, d.priceFeed, "set_price", [
-      otherAsset(m.symbol),
-      i128(toFeed(next)),
-    ]);
-    const rate = rates.get(m.symbol);
-    if (rate !== undefined) await invoke(publisher.signer, d.vault, "set_funding", [sym(m.symbol), i128(rate)]);
+  // The list comes from the deployment, not `state`: that call fails on a stale price,
+  // so relying on it would stop prices from ever being refreshed.
+  for (const { symbol } of d.assets) {
+    // One market failing, such as one routed to an upstream oracle, must not stop the rest.
+    try {
+      const last = await read<{ price: bigint } | undefined>(d.priceFeed, "lastprice", [otherAsset(symbol)]);
+      const next = await keeperPrice(symbol, last ? Number(last.price) / 1e14 : null);
+      await invoke(publisher.signer, d.priceFeed, "set_price", [otherAsset(symbol), i128(toFeed(next))]);
+      const rate = rates.get(symbol);
+      if (rate !== undefined) await invoke(publisher.signer, d.vault, "set_funding", [sym(symbol), i128(rate)]);
+    } catch (error) {
+      console.warn(`[keeper] could not update ${symbol}: ${(error as Error).message}`);
+    }
   }
   const [state, rules] = await Promise.all([getState(), getRules()]);
   for (const m of state.markets) {
