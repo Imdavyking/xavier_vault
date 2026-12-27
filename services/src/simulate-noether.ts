@@ -12,15 +12,16 @@ const EXCLUDE = [
   'CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN',
   'CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE',
 ];
-const TAG = process.env.TAG ?? 'BTCUSD';
+// Feeds to try in order. The stand-in trader may already hold a position in one of them.
+const TAGS = (process.env.TAGS ?? 'ETHUSD,SOLUSD,XLMUSD,BTCUSD').split(',');
 
 const json = async (url: string) => (await fetch(url)).json();
 
 /** Every object in the response that carries this tag and a signature. */
-function rounds(node: any): any[] {
+function rounds(node: any, TAG: string): any[] {
   if (!node || typeof node !== 'object') return [];
   if (node.tag === TAG && node.signature) return [node];
-  return Object.values(node).flatMap(rounds);
+  return Object.values(node).flatMap((child) => rounds(child, TAG));
 }
 
 /** Some other contract that already holds at least 10 Noether USDC, found from recent token events. */
@@ -59,15 +60,20 @@ async function main() {
 
   const trader = await findTrader(server);
   console.log('stand-in trader:', trader);
+  for (const TAG of TAGS) {
+  // Fetched per asset, because the router rejects a round older than 60 seconds.
   const latest = await json('https://api.noeracle.org/v1/latest');
-  const found = rounds(latest);
-  if (!found.length) throw new Error(`No signed ${TAG} round. Response: ${JSON.stringify(latest).slice(0, 2000)}`);
+  const found = rounds(latest, TAG);
+  if (!found.length) {
+    console.log(`No signed ${TAG} round.`);
+    continue;
+  }
   const round = Math.max(...found.map((r) => Number(r.round_id)));
   const signed = found.filter((r) => Number(r.round_id) === round);
   console.log('round used:', JSON.stringify(signed));
 
-  // The symbol the router expects is not documented, so try both forms.
-  for (const asset of [TAG.replace(/USD$/, ''), TAG]) {
+  // The router takes the short symbol (BTC, not BTCUSD).
+  for (const asset of [TAG.replace(/USD$/, '')]) {
     const price = BigInt(signed[0].price);
     const args = spec.funcArgsToScVals('open_with_price', {
       trader,
@@ -102,6 +108,7 @@ async function main() {
     console.log('Auth the trader must give (the vault has to pre-authorise the nested calls):');
     for (const entry of sim.result!.auth) console.log(JSON.stringify(tree(entry.rootInvocation), null, 2));
     return;
+  }
   }
 }
 
