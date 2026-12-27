@@ -6,8 +6,12 @@ const rpcUrl = 'https://soroban-testnet.stellar.org';
 const passphrase = 'Test SDF Network ; September 2015';
 const API = 'https://noether-api.proudmeadow-533cf0d8.germanywestcentral.azurecontainerapps.io/v1';
 const ROUTER = process.env.ROUTER ?? 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
-// The liquidity vault stands in as trader: a contract that already holds Noether USDC.
-const TRADER = process.env.TRADER ?? 'CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE';
+const USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
+// The stand-in trader must not be part of the trade itself: the market and the liquidity vault move funds.
+const EXCLUDE = [
+  'CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN',
+  'CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE',
+];
 const TAG = process.env.TAG ?? 'BTCUSD';
 
 const json = async (url: string) => (await fetch(url)).json();
@@ -19,11 +23,42 @@ function rounds(node: any): any[] {
   return Object.values(node).flatMap(rounds);
 }
 
+/** Some other contract that already holds at least 10 Noether USDC, found from recent token events. */
+async function findTrader(server: rpc.Server): Promise<string> {
+  if (process.env.TRADER) return process.env.TRADER;
+  const { sequence } = await server.getLatestLedger();
+  const seen = new Set<string>();
+  let page = await server.getEvents({ startLedger: sequence - 100_000, filters: [{ type: 'contract', contractIds: [USDC] }], limit: 1000 });
+  for (let i = 0; i < 40; i++) {
+    for (const event of page.events) {
+      for (const topic of event.topic) {
+        const value = scValToNative(topic);
+        if (typeof value === 'string' && /^C[A-Z2-7]{55}$/.test(value) && !EXCLUDE.includes(value)) seen.add(value);
+      }
+    }
+    const next = await server.getEvents({ cursor: page.cursor, filters: [{ type: 'contract', contractIds: [USDC] }], limit: 1000 });
+    if (next.cursor === page.cursor) break;
+    page = next;
+  }
+  console.log('contracts seen in USDC events:', seen.size);
+  for (const address of seen) {
+    const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), { fee: '100', networkPassphrase: passphrase })
+      .addOperation(new Contract(USDC).call('balance', Address.fromString(address).toScVal()))
+      .setTimeout(30)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationError(sim) && scValToNative(sim.result!.retval) >= 100_000_000n) return address;
+  }
+  throw new Error('No other contract holding 10 USDC was found. Set TRADER=C...');
+}
+
 async function main() {
   console.log('live addresses (compare the router):', JSON.stringify(await json(`${API}/health`)));
   const server = new rpc.Server(rpcUrl);
   const { spec } = await contract.Client.from({ contractId: ROUTER, rpcUrl, networkPassphrase: passphrase });
 
+  const trader = await findTrader(server);
+  console.log('stand-in trader:', trader);
   const latest = await json('https://api.noeracle.org/v1/latest');
   const found = rounds(latest);
   if (!found.length) throw new Error(`No signed ${TAG} round. Response: ${JSON.stringify(latest).slice(0, 2000)}`);
@@ -35,7 +70,7 @@ async function main() {
   for (const asset of [TAG.replace(/USD$/, ''), TAG]) {
     const price = BigInt(signed[0].price);
     const args = spec.funcArgsToScVals('open_with_price', {
-      trader: TRADER,
+      trader,
       collateral: 100_000_000n, // 10 USDC
       leverage: 3,
       direction: 1, // Short
