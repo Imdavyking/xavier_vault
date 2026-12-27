@@ -35,9 +35,25 @@ Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leverag
 
 Xavier does the two-sided trade inside a vault. Position sizes come from fixed on-chain rules, a separate Sentinel can veto new risk, and every decision is sealed on chain with a plain-English explanation.
 
-**Who it is for:** people who want a dollar position that earns from leverage demand without betting on the price of the asset, and who want to see why every trade happened.
+**Who it is for first:** Stellar businesses, such as anchors, payment firms and DAO treasuries, that hold USDC they do not need right away and want to see why every trade happened. It is not for money that must be available at a guaranteed value. We have not yet validated this with any of them.
 
 Testnet only. Funding can turn negative and returns are not guaranteed.
+
+## What it could earn
+
+About 71% of the vault can be hedged (95% outside the buffer, divided by 1.33 for spot plus short margin). The figures below are arithmetic, not a track record or forecast. They assume every dollar outside the buffer stays deployed, and leave out trading fees, price spreads and time out of the market.
+
+| Average annual funding | Before the fee | After the proposed fee |
+| --- | --- | --- |
+| 5% (the lowest rate at which the vault opens) | 3.6% | 3.2% |
+| 10% | 7.1% | 6.4% |
+| 20% | 14.3% | 12.8% |
+
+Low funding is the bad case: trading costs can exceed what a short-lived position earns. A position stays open while funding is above 0%, and can lose money if funding turns negative before it is closed.
+
+## Proposed fee
+
+10% of profits, with nothing charged when there is no profit. **This is not implemented in the contracts**: today the vault takes no fee.
 
 ## How it works
 
@@ -303,7 +319,8 @@ The contract tests run against a stand-in for Noether. The interface test checks
 Everything below is still open.
 
 - **No users or traction yet.** There are no live deposits and no published performance record.
-- **No documented fee schedule.** The only fees described are x402 payments, which go into the vault.
+- **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
+- **Demand is untested.** We have not interviewed target users or run outside testers.
 - **Funding rates rest on one source.** They come from Noether's API, not from a contract call.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
