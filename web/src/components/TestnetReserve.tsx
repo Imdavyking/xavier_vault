@@ -14,13 +14,11 @@ interface Props {
 export function TestnetReserve({ config, address, busy, run }: Props) {
   const [reserve, setReserve] = useState<bigint>();
   const [amount, setAmount] = useState("");
-  const [buffer, setBuffer] = useState<bigint>(0n);
 
   const load = useCallback(async () => {
     try {
       const vault = (await contract.Client.from({ contractId: config.vault, rpcUrl: config.rpcUrl, networkPassphrase: config.passphrase })) as any;
       setReserve((await vault.testnet_reserve()).result);
-      setBuffer((await vault.testnet_buffer()).result);
     } catch {
       // An older deployment has no reserve: show nothing.
     }
@@ -30,8 +28,8 @@ export function TestnetReserve({ config, address, busy, run }: Props) {
 
   if (reserve === undefined) return null;
 
-  async function fund(method: "fund_reserve" | "fund_buffer") {
-    const ok = await run(() => wallet.vaultCall(config, method, { from: address, amount: wallet.toUnits(amount) }));
+  async function fund() {
+    const ok = await run(() => wallet.vaultCall(config, "fund_reserve", { from: address, amount: wallet.toUnits(amount) }));
     if (ok) {
       setAmount("");
       await load();
@@ -41,7 +39,7 @@ export function TestnetReserve({ config, address, busy, run }: Props) {
     <section className="space-y-3 rounded-xl border border-alert/40 p-4 text-sm">
       <h2 className="font-bold">Testnet mode: Noether USDC reserve</h2>
       <p>
-        In the vault: {(Number(reserve) / 1e7).toLocaleString()} Noether USDC, with a {(Number(buffer) / 1e7).toLocaleString()} Circle USDC profit buffer. Funding either is not a
+        In the vault: {(Number(reserve) / 1e7).toLocaleString()} Noether USDC. Funding it is not a
         deposit: you get no shares for it.
       </p>
       {address ? (
@@ -58,16 +56,9 @@ export function TestnetReserve({ config, address, busy, run }: Props) {
           <button
             className="w-full rounded-lg border p-2 font-bold disabled:opacity-50"
             disabled={!!busy || !amount}
-            onClick={() => void fund("fund_reserve")}
+            onClick={() => void fund()}
           >
             Fund reserve (Noether USDC)
-          </button>
-          <button
-            className="w-full rounded-lg border p-2 font-bold disabled:opacity-50"
-            disabled={!!busy || !amount}
-            onClick={() => void fund("fund_buffer")}
-          >
-            Fund profit buffer (Circle USDC)
           </button>
         </>
       ) : (
