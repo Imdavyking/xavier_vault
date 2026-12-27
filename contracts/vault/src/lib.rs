@@ -43,6 +43,8 @@ enum Key {
     Leg,
     Buffer,
     Owed,
+    RoundLength,
+    RoundClose,
     Proposal(u64),
     ProposalCount,
     Record(u64),
@@ -167,6 +169,7 @@ pub enum Error {
     NotGuardian = 112,
     NoetherOpen = 113,
     ReserveShort = 114,
+    Locked = 115,
 }
 
 #[contractevent]
@@ -237,6 +240,20 @@ fn leg(env: &Env) -> Option<NoetherLeg> {
 /// Idle dollars that are not set aside for an open Noether short.
 fn free(env: &Env, c: &Config) -> i128 {
     idle(env, c) - leg(env).map_or(0, |l| l.aside)
+}
+
+/// How long after a round closes users have to withdraw before the next may start.
+const WITHDRAW_WINDOW: u64 = 86_400;
+
+fn rounds_on(env: &Env) -> bool {
+    env.storage().instance().get::<_, u64>(&Key::RoundLength).unwrap_or(0) > 0
+}
+fn round_end(env: &Env) -> u64 {
+    env.storage().instance().get(&Key::RoundClose).unwrap_or(0)
+}
+/// Rounds are in use and none is running.
+fn between_rounds(env: &Env) -> bool {
+    rounds_on(env) && env.ledger().timestamp() >= round_end(env)
 }
 
 fn nav_of(env: &Env, c: &Config, r: &Rules) -> i128 {
@@ -495,6 +512,9 @@ impl Vault {
         if !p.adds_risk || p.status != Status::Approved {
             panic_with_error!(&env, Error::NotApproved);
         }
+        if between_rounds(&env) {
+            panic_with_error!(&env, Error::Locked);
+        }
         if paused(&env) {
             panic_with_error!(&env, Error::Paused);
         }
@@ -601,6 +621,28 @@ impl Vault {
         env.storage().instance().remove(&Key::Leg);
     }
 
+    /// Zero turns rounds off. A change applies from the next round.
+    pub fn set_round_length(env: Env, seconds: u64) {
+        config(&env).admin.require_auth();
+        env.storage().instance().set(&Key::RoundLength, &seconds);
+    }
+
+    /// When the running (or last) round closes, or zero if rounds are off.
+    pub fn round_close(env: Env) -> u64 {
+        if rounds_on(&env) { round_end(&env) } else { 0 }
+    }
+
+    pub fn start_round(env: Env) {
+        config(&env).strategist.require_auth();
+        let length: u64 = env.storage().instance().get(&Key::RoundLength).unwrap_or(0);
+        let end = round_end(&env);
+        let now = env.ledger().timestamp();
+        if length == 0 || leg(&env).is_some() || (end > 0 && now < end + WITHDRAW_WINDOW) {
+            panic_with_error!(&env, Error::Locked);
+        }
+        env.storage().instance().set(&Key::RoundClose, &(now + length));
+    }
+
     pub fn add_market(env: Env, symbol: Symbol, weight_bps: u32) {
         config(&env).admin.require_auth();
         let mut list = markets(&env);
@@ -631,6 +673,9 @@ impl Vault {
         if paused(&env) {
             panic_with_error!(&env, Error::Paused);
         }
+        if between_rounds(&env) || leg(&env).is_some() {
+            panic_with_error!(&env, Error::Locked);
+        }
         if amount < r.min_deposit {
             panic_with_error!(&env, Error::BadAmount);
         }
@@ -655,6 +700,9 @@ impl Vault {
         let r = rules(&env);
         if leg(&env).is_some() {
             panic_with_error!(&env, Error::NoetherOpen);
+        }
+        if rounds_on(&env) && env.ledger().timestamp() < round_end(&env) {
+            panic_with_error!(&env, Error::Locked);
         }
         let total = supply(&env);
         if shares <= 0 || shares > total {
@@ -744,6 +792,9 @@ impl Vault {
         }
         if p.adds_risk && p.status != Status::Approved {
             panic_with_error!(&env, Error::NotApproved);
+        }
+        if p.adds_risk && between_rounds(&env) {
+            panic_with_error!(&env, Error::Locked);
         }
         if p.adds_risk && paused(&env) {
             panic_with_error!(&env, Error::Paused);

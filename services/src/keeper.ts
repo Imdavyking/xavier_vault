@@ -4,7 +4,7 @@ import { deployments, env } from "./config.ts";
 import { loadRole } from "./roles.ts";
 import { ensureFunded } from "./fund.ts";
 import { loop } from "./loop.ts";
-import { MARKETS, keeperPrice, toFeed } from "./prices.ts";
+import { keeperPrice, toFeed } from "./prices.ts";
 import { getRules, getState } from "./vault.ts";
 
 const publisher = loadRole("publisher");
@@ -14,7 +14,14 @@ loop("keeper", env.loopSeconds * 2, async () => {
   if ((await ensureFunded(key)) === "funded")
     console.log(`[keeper] funded publisher ${key.publicKey()} from friendbot`);
   const d = deployments();
-  for (const m of MARKETS) {
+  // An older deployment may read gold from an upstream oracle: that one is not ours to publish.
+  const upstreamGold = (d as { goldSource?: string | null }).goldSource;
+  // Price what the deployed vault holds, which may differ from what this code would deploy.
+  for (const m of (await getState()).markets) {
+    if (m.symbol === "XAU" && upstreamGold) {
+      await invoke(key, d.perp, "accrue", [sym(m.symbol)]);
+      continue;
+    }
     const last = await read<{ price: bigint } | undefined>(
       d.priceFeed,
       "lastprice",

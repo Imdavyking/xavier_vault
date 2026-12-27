@@ -81,3 +81,19 @@ export async function tokenCall(c: Config, token: string, method: string, args: 
   if (!result.success) throw new Error(result.error.message);
   return result.hash;
 }
+
+/** If the vault runs in rounds, the user accepts the date their money is locked until. */
+export async function acceptRound(c: Config) {
+  let end = 0n;
+  try {
+    const vault = (await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase })) as any;
+    end = (await vault.round_close()).result;
+  } catch {
+    return; // an older deployment has no rounds
+  }
+  if (!end) return;
+  const date = new Date(Number(end) * 1000).toLocaleString();
+  if (!window.confirm(`Your deposit is locked until ${date}. After that you have one day to withdraw before it rolls into the next round. Accept?`)) {
+    throw new Error("Deposit cancelled.");
+  }
+}

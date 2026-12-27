@@ -9,8 +9,16 @@ export const MARKETS = [
   { symbol: 'SOL', name: 'Solana', seed: 150, yahoo: 'SOL-USD', coingecko: 'solana', weightBps: 2000 },
 ];
 
+/** Markets of earlier deployments. Their prices must keep flowing until they are redeployed. */
+const RETIRED = [
+  { symbol: 'XAU', seed: 4000, yahoo: 'GC=F', coingecko: 'tether-gold' },
+  { symbol: 'SPY', seed: 600, yahoo: 'SPY', coingecko: 'spdr-s-p-500-etf-ondo-tokenized-etf' },
+  { symbol: 'AAPL', seed: 230, yahoo: 'AAPL', coingecko: 'apple-ondo-tokenized-stock' },
+];
+const ALL = [...MARKETS, ...RETIRED];
+
 const find = (symbol: string) => {
-  const market = MARKETS.find((m) => m.symbol === symbol);
+  const market = ALL.find((m) => m.symbol === symbol);
   if (!market) throw new Error(`unknown market ${symbol}`);
   return market;
 };
@@ -50,7 +58,7 @@ let cache: { at: number; quotes: Promise<Quotes> } | null = null;
 /** One request covers every market, which keeps us inside CoinGecko's rate limit. */
 function quotes(): Promise<Quotes> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.quotes;
-  const ids = MARKETS.map((m) => m.coingecko).join(',');
+  const ids = ALL.map((m) => m.coingecko).join(',');
   const key = process.env.COINGECKO_API_KEY;
   const request = getText(
     `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_last_updated_at=true`,
