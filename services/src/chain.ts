@@ -98,7 +98,12 @@ async function authorize(tx: ReturnType<typeof build>, signer: HybridSigner) {
 }
 
 export async function submit(tx: Parameters<typeof server.sendTransaction>[0]) {
-  const sent = await server.sendTransaction(tx);
+  // TRY_AGAIN_LATER means the RPC did not queue it, so the same signed transaction can be sent again.
+  let sent = await server.sendTransaction(tx);
+  for (let attempt = 1; sent.status === 'TRY_AGAIN_LATER' && attempt <= 6; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+    sent = await server.sendTransaction(tx);
+  }
   if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') {
     throw new Error(`submission ${sent.status}: ${sent.errorResult?.toXdr('base64') ?? ''}`);
   }
