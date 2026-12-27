@@ -20,6 +20,5 @@ On Render's free plan the service sleeps when nobody is visiting, and the agents
 | Variable | Where | Effect |
 | --- | --- | --- |
 | `NOETHER_API_URL` | services | Overrides where funding rates are read |
-| `ROUND_SECONDS` | deploy | Round length. Default 7 days |
 
-Each position needs at least 10 Noether USDC of margin. A round needs about 44 USDC deposited. To close one by hand: `cd services && npx tsx src/noether.ts close BTC`.
+Each position needs at least 10 Noether USDC of margin. A position needs about 44 USDC deposited. To close one by hand: `cd services && npx tsx src/noether.ts close BTC`.

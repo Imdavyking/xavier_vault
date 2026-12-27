@@ -1,5 +1,5 @@
-// Runs the rounds and decides when to sync a market with the rules. The contract decides the size.
-import { bytes, invoke, read, sym, u64 } from './chain.ts';
+// Decides when to sync a market with the rules. The contract decides the size.
+import { bytes, invoke, sym, u64 } from './chain.ts';
 import * as noether from './noether.ts';
 import { deployments, env } from './config.ts';
 import { loadRole } from './roles.ts';
@@ -19,13 +19,11 @@ loop('strategist', env.loopSeconds, async () => {
   const d = deployments();
   const [state, rules, proposals] = await Promise.all([getState(), getRules(), recentProposals()]);
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const end = await read<bigint>(d.vault, 'round_close');
-  if (now >= end) {
-    // Settle first, then give users a day to move money before the next round.
-    const open = state.markets.find((m) => m.units > 0n);
-    if (open) console.log(`[strategist] round over, closed ${open.symbol} in ${(await noether.close(open.symbol)).hash}`);
-    // Start only when there is something to open, so money is never locked for nothing.
-    else if (!state.paused && state.markets.some((m) => m.target > 0n) && (end === 0n || now >= end + 86_400n)) await invoke(role.signer, d.vault, 'start_round', []);
+
+  // A liquidated short leaves spot unhedged, so clear it first.
+  const dead = state.markets.find((m) => m.units > 0n && m.perp_equity === 0n);
+  if (dead) {
+    console.log(`[strategist] closed liquidated ${dead.symbol} in ${(await noether.close(dead.symbol)).hash}`);
     return;
   }
 

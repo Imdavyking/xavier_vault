@@ -19,7 +19,7 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   const quote = valid && vault ? (deposit ? Number(text) / vault.xvUsdPrice : Number(text) * vault.xvUsdPrice) : 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
 
-  // Deposits are always open. Withdrawals during a round leave early, at a cost.
+  // Deposits are always open. Withdrawals with positions open unwind them, at a cost.
   const locked = !!vault && wallet.isLocked(vault);
   const early = locked && !deposit;
 
@@ -77,8 +77,7 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
         </Button>
         {early && (
           <p className="text-sm text-alert">
-            A round is running. Leaving now closes your share of each position and you pay the trading costs. A small position may have to close completely, which costs more
-            {vault && vault.roundEndsAt * 1000 > Date.now() ? ` (round ends ${new Date(vault.roundEndsAt * 1000).toLocaleString()})` : ''}.
+            Positions are open. Withdrawing closes your share of each one and you pay the trading costs. A small position may have to close completely, which costs more.
           </p>
         )}
         {deposit && vault?.paused && <p className="text-sm text-alert">Deposits are paused. Withdrawals still work.</p>}

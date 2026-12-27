@@ -7,7 +7,7 @@ export interface Market {
   perpEquityUsd: number; fundingPercentPerYear: number; targetUnits: number;
 }
 export interface Vault {
-  totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; roundEndsAt: number; markets: Market[];
+  totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; markets: Market[];
 }
 /** A signed oracle round for one open market. */
 export interface ExitPrice {
