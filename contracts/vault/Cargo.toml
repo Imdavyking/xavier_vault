@@ -17,12 +17,4 @@ stellar-tokens = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 xavier-price-feed = { path = "../price-feed" }
 xavier-spot-desk = { path = "../spot-desk" }
-xavier-perp = { path = "../perp" }
 
-[features]
-# Runs the optimised wasm under network resource limits. Build the wasm first.
-wasm-tests = []
-
-[[test]]
-name = "wasm"
-required-features = ["wasm-tests"]

@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Address, StrKey, nativeToScVal, xdr, Keypair } from '@stellar/stellar-sdk';
-import { rateAfter, review, type Evidence } from '../src/policy.ts';
+import { review, type Evidence } from '../src/policy.ts';
 import { validate } from '../src/sponsor.ts';
 import { parseAmount } from '../src/vault.ts';
 import { toFeed } from '../src/prices.ts';
+import { fundingRates } from '../src/funding.ts';
 
 const U = 10_000_000n;
 const base = (): Evidence => ({
   proposal: { id: 1n, symbol: 'BTC', current: 0n, target: U, price: toFeed(4000), rate_bps: 3000n, expires: 0n, adds_risk: true, status: 0 },
-  rules: { exit_rate_bps: 0n } as Evidence['rules'],
+  rules: { enter_rate_bps: 500n } as Evidence['rules'],
   nav: 10_000n * U, peakSharePrice: U, sharePrice: U, weightBps: 4000,
   livePrice: toFeed(4000), referencePrice: 4001, requireReference: true,
-  market: { long_size: 100n * U, short_size: 0n, base_bps: 300n, slope_bps: 3000n, cap_bps: 5000n },
 });
 
 test('a sound proposal passes', () => assert.deepEqual(review(base()), []));
@@ -24,14 +24,15 @@ test('each hazard produces a veto', () => {
     { livePrice: toFeed(4100), referencePrice: 4100 },
     { sharePrice: (U * 9n) / 10n },
     { nav: 100n * U },
-    { market: { ...base().market, long_size: 0n, short_size: 10n * U } },
+    { proposal: { ...base().proposal, rate_bps: 100n } },
   ];
   for (const change of cases) assert.ok(review({ ...base(), ...change }).length > 0, Object.keys(change).join());
 });
 
-test('our own short lowers the funding rate', () => {
-  const m = base().market;
-  assert.ok(rateAfter(m, 100n * U) < rateAfter(m, 0n));
+test('funding rates parse strictly', () => {
+  assert.deepEqual(fundingRates('BTC=900, ETH=-5'), new Map([['BTC', 900n], ['ETH', -5n]]));
+  assert.equal(fundingRates('').size, 0);
+  assert.throws(() => fundingRates('BTC=lots'));
 });
 
 test('amounts parse exactly', () => {

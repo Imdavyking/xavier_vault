@@ -1,17 +1,16 @@
 # Xavier
 
-A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay. You can also send your vault shares with the amount hidden.
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. It runs in rounds. You can also send your vault shares with the amount hidden.
 
 ## Testnet contracts
 
-Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
+Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md). The addresses below need a fresh deployment to match the current code.
 
 | Contract | Address |
 | --- | --- |
 | Vault and xvUSD token | [`CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW`](https://stellar.expert/explorer/testnet/contract/CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW) |
 | Price feed | [`CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM`](https://stellar.expert/explorer/testnet/contract/CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM) |
 | Spot desk | [`CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH`](https://stellar.expert/explorer/testnet/contract/CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH) |
-| Perp | [`CA7OYORZHYTNJLGH2KCHQQBGQJGZYESAQEVIA7EUKZEYY7RWW6FTMRX4`](https://stellar.expert/explorer/testnet/contract/CA7OYORZHYTNJLGH2KCHQQBGQJGZYESAQEVIA7EUKZEYY7RWW6FTMRX4) |
 | Confidential xvUSD | [`CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD`](https://stellar.expert/explorer/testnet/contract/CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD) |
 | Confidential verifier | [`CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4`](https://stellar.expert/explorer/testnet/contract/CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4) |
 | Confidential auditor | [`CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC`](https://stellar.expert/explorer/testnet/contract/CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC) |
@@ -38,14 +37,24 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 
 ## How it works
 
-1. You deposit USDC and receive xvUSD at the current value per share.
-2. The **Strategist** asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
-3. Any trade that adds risk waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
-4. Execution buys the asset and opens a short of exactly the same size.
-5. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
-6. Withdrawing unwinds your share of every position in one transaction.
+1. Between rounds, you deposit USDC and receive xvUSD at the current value per share.
+2. The **Strategist** starts a round. Deposits and withdrawals are locked while it runs (7 days by default).
+3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
+4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
+5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
+6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
+7. When the round ends, every position closes. Anyone can close one, so users do not depend on the agents.
+8. You then have at least a day to withdraw your share in USDC before the next round can start.
 
-Trades that reduce risk need no approval. Anyone can call `protect` to top up or shrink a short whose margin has thinned.
+Closing needs no approval. Anyone can call `protect` to top up a short whose margin has thinned.
+
+### Noether's USDC
+
+Noether's testnet perps take their own USDC, not Circle's. The vault swaps the two one for one with a reserve it holds, funded on `/app`. On close, a loss moves to the reserve owner's buffer, a profit is paid from it, and anything the buffer cannot cover is recorded as owed. The reserve is never counted in the share price.
+
+### Funding rates
+
+Noether's contracts have no call that returns the funding rate, so the publisher posts it to the vault. For now it is set by hand with `NOETHER_FUNDING_BPS`. A market with no fresh rate is never opened, and the Sentinel has no independent check on the figure.
 
 ## Post-quantum signatures
 
@@ -63,13 +72,16 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Rule | Value |
 | --- | --- |
 | Dollar buffer | 5% |
+| Round length | 7 days |
 | Short margin | 33.33% (about 3x) |
 | Protect below | 15% margin |
-| Open or add when funding is at least | 5% a year |
+| Smallest position | 10 USDC of margin |
+| Open when funding is at least | 5% a year |
 | Close when funding is below | 0% |
-| Smallest trade | 1% of the vault |
 | Price move allowed before execution | 1% |
 | Weights | BTC 30%, ETH 25%, XLM 25%, SOL 20% |
+
+With these weights, all four markets need about 210 USDC deposited. At about 43 USDC only a market weighted at 100% can open.
 
 ## The web app
 
@@ -89,8 +101,8 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | USDC | Circle's testnet USDC |
 | BTC, ETH, XLM, SOL | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
-| Perp market | **Own testnet market.** The vault reaches it through a small interface, so another venue can be added with an adapter |
-| Leveraged longs | **Seeded** by the deploy script so funding starts positive |
+| Perp market | **Noether testnet.** Its USDC is swapped from a project-funded reserve |
+| Funding rate | Posted by the publisher, set by hand |
 | Asset prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
 | Sentinel reference | CoinGecko: bitcoin, ethereum, stellar and solana |
 | USDC from other chains | Real Circle CCTP testnet transfers |
@@ -138,7 +150,7 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 ## How to run
 
-Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 16 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards. The markets are seeded small to match: keep total deposits under about 20 USDC so funding stays positive.
+Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 5 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards.
 
 ```sh
 ./run.sh
@@ -146,18 +158,14 @@ Real testnet USDC cannot be minted, so the first run stops and prints an address
 
 This builds the contracts, deploys to testnet on the first run, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
 
-Then: **Create passkey wallet**, **Bring USDC from another chain**, **Deposit**. Within a few loops the agents hedge the deposit.
+Then:
 
-Optional settings are listed in `.env.example`. Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
+1. Add `NOETHER_FUNDING_BPS` to `.env` (see `.env.example`) and restart.
+2. **Create passkey wallet** and get Noether's test USDC from https://testnet.noether.exchange/faucet.
+3. Fund the reserve on `/app`.
+4. **Deposit**. The Strategist then starts a round.
 
-### See the guard rails
-
-```sh
-cd services
-npm run scenario -- bears   # shorts crowd in, funding turns negative, the vault unwinds
-npm run scenario -- calm    # closes those shorts
-npm run scenario -- spike   # ETH jumps 20% and the short gets protected
-```
+Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
 
 ## Paid access for agents (x402)
 
@@ -189,7 +197,7 @@ cargo install --locked stellar-registry-cli --version 0.3.3
 ./scripts/registry.sh
 ```
 
-They are registered as `unverified/xavier-vault`, `-price-feed`, `-spot-desk` and `-perp`. Set `REGISTRY_PREFIX` if a name is taken.
+They are registered as `unverified/xavier-vault`, `-price-feed` and `-spot-desk`. Set `REGISTRY_PREFIX` if a name is taken.
 
 ## MCP server
 
@@ -207,24 +215,50 @@ Tools: `get_vault`, `get_rules`, `get_decisions`, `get_balances`, `prepare_depos
 
 ```sh
 cargo test                                                  # contracts
-./scripts/build.sh && cargo test -p xavier-vault --features wasm-tests --test wasm
 cd services && npm test && npm run typecheck
 ```
 
-The wasm test deploys the built contracts and runs a three-market cycle. The interface test checks that every call the services encode matches the compiled contracts.
+The contract tests run against a stand-in for Noether. The interface test checks that every call the services encode matches the compiled contracts.
 
 ## Trust and limitations
 
-- The perp pool is the counterparty. If it runs short, closes fail.
-- Deposits are priced at current value. The cost of hedging new money is shared by all holders.
-- Deposits sit as dollars until the agents hedge them.
+- Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
+- Deposits and withdrawals happen only when the vault holds dollars alone.
+- Money is locked while a round runs. A round starts only when funding is high enough to open something.
 - When an exchange is closed, the last quote is re-published and counts as fresh.
 - In live mode, if the Sentinel cannot reach its price source, it vetoes new risk.
+
+## Product gaps
+
+Everything below is still open.
+
+- **No users or traction yet.** There are no live deposits and no published performance record.
+- **No documented fee schedule.** The only fees described are x402 payments, which go into the vault.
+- **Funding rates are set by hand.** Nothing checks them against Noether.
+- **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
+- **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
+- **Test assets.** BTC, ETH, XLM and SOL are issued by the deploy script.
+- **Not yet run against Noether.** The contract tests use a stand-in.
+- **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
+- **Sponsor spend has no per-user cap.**
+- **Private balances depend on RPC history.** The RPC keeps events for about 7 days.
+
+## Path to mainnet
+
+This is a proposed sequence, not a commitment. It depends first on Noether launching on mainnet.
+
+1. **Noether mainnet.** Confirm it takes Circle USDC, so the reserve swap can be removed.
+2. **On-chain funding.** Read the rate from Noether directly, or have the Sentinel check it independently.
+3. **Real spot and assets.** Replace the spot desk and test tokens with real markets and tokens.
+4. **Security review.** Audit the vault, the Noether integration and the post-quantum accounts.
+5. **Key custody.** Move role keys to hardware or a managed signer and document rotation.
+6. **Capped pilot.** Launch with total and per-user deposit caps.
+7. **Disclosure and incident plan.** Show risks at deposit, get a jurisdiction review and name who can pause.
 
 ## Layout
 
 ```
-contracts/   common, price-feed, spot-desk, perp, vault
+contracts/   common, price-feed, spot-desk, vault
 services/    deploy, keeper, strategist, sentinel, API, sponsor, x402, MCP
 web/         passkey wallet, vault view, chat, decision ledger
 scripts/     build, registry

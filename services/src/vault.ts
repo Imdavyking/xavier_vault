@@ -1,5 +1,5 @@
 import { Asset } from "@stellar/stellar-sdk";
-import { addr, i128, read, readRaw, sym, u64 } from "./chain.ts";
+import { addr, i128, read, readRaw, u64 } from "./chain.ts";
 import { deployments, env } from "./config.ts";
 import { getNote } from "./notes.ts";
 import { createHash } from "node:crypto";
@@ -48,7 +48,6 @@ export interface Rules {
   min_margin_bps: number;
   enter_rate_bps: bigint;
   exit_rate_bps: bigint;
-  drift_bps: number;
   slippage_bps: number;
   price_band_bps: number;
   proposal_ttl: bigint;
@@ -154,11 +153,3 @@ export const withdrawArgs = (
   shares: bigint,
   minAmount: bigint,
 ) => [addr(from), i128(shares), i128(minAmount)];
-export const marketInfo = (symbol: string) =>
-  read<{
-    long_size: bigint;
-    short_size: bigint;
-    base_bps: bigint;
-    slope_bps: bigint;
-    cap_bps: bigint;
-  }>(deployments().perp, "market_info", [sym(symbol)]);

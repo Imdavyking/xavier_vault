@@ -1,4 +1,4 @@
-// The short leg on Noether (testnet). The contract decides the size; this only supplies a fresh price.
+// Trades on Noether (testnet). The contract decides the size; this supplies a fresh signed price.
 import { Address, xdr } from '@stellar/stellar-sdk';
 import { bytes, i128, invoke, read, struct, sym, u64 } from './chain.ts';
 import { deployments } from './config.ts';
@@ -6,7 +6,7 @@ import { loadRole } from './roles.ts';
 
 export interface Leg { symbol: string; units: bigint; position: bigint; aside: bigint }
 
-export const leg = () => read<Leg | undefined>(deployments().vault, 'noether_leg');
+export const leg = (symbol: string) => read<Leg | undefined>(deployments().vault, 'noether_leg', [sym(symbol)]);
 
 /** The newest signed Noeracle round. Noether rejects one older than 60 seconds. */
 async function attestation(symbol: string) {
@@ -35,26 +35,25 @@ async function attestation(symbol: string) {
   };
 }
 
-export async function open(id: bigint, symbol: string, note: Parameters<typeof bytes>[0]) {
+/** Selling short accepts 1% under the signed price; buying back pays at most 1% over. */
+const limit = (price: bigint, opening: boolean) => (price * (opening ? 99n : 101n)) / 100n;
+
+export async function execute(id: bigint, symbol: string, opening: boolean, note: Parameters<typeof bytes>[0]) {
   const att = await attestation(symbol);
-  // Selling short: accept no less than 1% under the signed price.
-  return invoke(loadRole('strategist').signer, deployments().vault, 'open_noether', [
-    u64(id), i128((att.price * 99n) / 100n), att.value, bytes(note),
+  return invoke(loadRole('strategist').signer, deployments().vault, 'execute', [
+    u64(id), i128(limit(att.price, opening)), att.value, bytes(note),
   ]);
 }
 
-export async function close() {
-  const current = await leg();
-  if (!current) throw new Error('no Noether short is open');
-  const att = await attestation(current.symbol);
+export async function close(symbol: string) {
+  const att = await attestation(symbol);
   const role = loadRole('strategist');
-  // Buying back: pay no more than 1% over the signed price.
-  return invoke(role.signer, deployments().vault, 'close_noether', [
-    xdr.ScVal.scvAddress(Address.fromString(role.address).toScAddress()), i128((att.price * 101n) / 100n), att.value,
+  return invoke(role.signer, deployments().vault, 'close', [
+    xdr.ScVal.scvAddress(Address.fromString(role.address).toScAddress()), sym(symbol), i128(limit(att.price, false)), att.value,
   ]);
 }
 
 if (process.argv[1]?.endsWith('noether.ts')) {
-  if (process.argv[2] === 'close') console.log((await close()).hash);
-  else console.log('usage: tsx src/noether.ts close', await leg());
+  if (process.argv[2] === 'close' && process.argv[3]) console.log((await close(process.argv[3])).hash);
+  else console.log('usage: tsx src/noether.ts close <BTC|ETH|XLM|SOL>');
 }

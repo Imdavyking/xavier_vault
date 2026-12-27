@@ -1,7 +1,7 @@
 // Tools shared by Ask Xavier and the MCP server. They read and prepare; none can sign.
 import { StrKey } from '@stellar/stellar-sdk';
 import { z } from 'zod';
-import { prepareUnsigned } from './chain.ts';
+import { prepareUnsigned, read } from './chain.ts';
 import { deployments, env } from './config.ts';
 import {
   decisions, depositArgs, getRules, getState, num, parseAmount, price, shareBalance, usdBalance, withdrawArgs, xlmBalance,
@@ -14,6 +14,8 @@ async function vaultSummary() {
   return {
     totalValueUsd: num(s.nav), idleUsd: num(s.idle), xvUsdSupply: num(s.supply),
     xvUsdPrice: num(s.share_price), paused: s.paused,
+    // Zero before the first round.
+    roundEndsAt: Number(await read<bigint>(deployments().vault, 'round_close')),
     markets: s.markets.map((m) => ({
       market: m.symbol, spotUnits: num(m.units), shortUnits: num(m.perp_size), priceUsd: price(m.price),
       spotValueUsd: num(m.spot_value), perpEquityUsd: num(m.perp_equity),

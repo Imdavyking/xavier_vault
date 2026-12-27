@@ -19,6 +19,9 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   const quote = valid && vault ? (deposit ? Number(text) / vault.xvUsdPrice : Number(text) * vault.xvUsdPrice) : 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
 
+  // Money moves only between rounds, once every position is closed.
+  const locked = !!vault && (Date.now() / 1000 < vault.roundEndsAt || vault.markets.some((x) => x.shortUnits > 0));
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!valid || tooMuch || !vault) return;
@@ -68,9 +71,15 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
           <span>{show(quote)} {deposit ? 'xvUSD' : 'USDC'}</span>
         </p>
         {tooMuch && <p role="alert" className="text-sm text-alert">That is more than you have.</p>}
-        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || (deposit && vault.paused)}>
+        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || locked || (deposit && vault.paused)}>
           {busy === mode ? 'Confirming' : !address ? 'Connect a wallet first' : deposit ? 'Deposit with passkey' : 'Withdraw with passkey'}
         </Button>
+        {locked && (
+          <p className="text-sm text-alert">
+            A round is running. Deposits and withdrawals open once it ends and its positions close
+            {vault && vault.roundEndsAt * 1000 > Date.now() ? ` (round ends ${new Date(vault.roundEndsAt * 1000).toLocaleString()})` : ''}.
+          </p>
+        )}
         {deposit && vault?.paused && <p className="text-sm text-alert">Deposits are paused. Withdrawals still work.</p>}
         <p className="text-center text-sm text-soft">
           {address ? 'Need USDC? Bring it from another chain below.' : 'No seed phrase and no gas.'}

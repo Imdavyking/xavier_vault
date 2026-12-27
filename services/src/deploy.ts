@@ -16,15 +16,19 @@ const WEBAUTHN_VERIFIER = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIO
 if (env.passphrase !== 'Test SDF Network ; September 2015') {
   throw new Error('This script creates test assets and is for testnet only.');
 }
-for (const name of ['price_feed', 'spot_desk', 'perp', 'vault', 'pq_account']) {
+for (const name of ['price_feed', 'spot_desk', 'vault', 'pq_account']) {
   if (!existsSync(`${root}target/${name}.opt.wasm`)) throw new Error('Contracts not built. Run scripts/build.sh first.');
 }
 
 const envPath = `${root}.env`;
 const usd = (n: number) => i128(BigInt(n) * 10_000_000n);
-/** Real testnet USDC can't be minted, so the markets are seeded small. */
-const SEED = { desk: 3, pool: 5, longMargin: 2, longNotional: 6 };
-const SEED_TOTAL = SEED.desk + SEED.pool + SEED.longMargin * MARKETS.length;
+/** Noether's testnet USDC (its perps take no other) and its router. */
+const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
+const NOETHER_ROUTER = 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
+/** Real testnet USDC can't be minted, so the spot desk is seeded small. */
+const SEED_TOTAL = 5;
+/** A round, unless ROUND_SECONDS says otherwise. */
+const ROUND_SECONDS = BigInt(process.env.ROUND_SECONDS || 7 * 86_400);
 
 /** Keys are generated once and reused, so a failed run can be repeated. */
 function key(name: string): Keypair {
@@ -131,54 +135,30 @@ const feed = await deploy(admin, 'price_feed', [
   addr(roles.publisher.address),
   sourceMap([]),
 ]);
-// Noether's test USDC, for the perp. TESTNET_MODE=off leaves the reserve disabled.
-const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
-const NOETHER_ROUTER = 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
-const testnetMode = env.passphrase.startsWith('Test SDF') && process.env.TESTNET_MODE !== 'off';
 const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
-const perp = await deploy(admin, 'perp', [
-  addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u32(500), u32(10), u64(1800),
-]);
 const vault = await deploy(admin, 'vault', [
   struct({
     admin: addr(roles.admin.address), strategist: addr(roles.strategist.address), sentinel: addr(roles.sentinel.address),
-    usd: addr(CCTP.usdc), oracle: addr(feed), desk: addr(desk), perp: addr(perp),
+    publisher: addr(roles.publisher.address), usd: addr(CCTP.usdc), oracle: addr(feed), desk: addr(desk),
+    router: addr(NOETHER_ROUTER), reserve: addr(NOETHER_USDC),
   }),
   struct({
     buffer_bps: u32(500), margin_bps: u32(3333), min_margin_bps: u32(1500), enter_rate_bps: i128(500n),
-    exit_rate_bps: i128(0n), drift_bps: u32(100), slippage_bps: u32(50), price_band_bps: u32(100),
+    exit_rate_bps: i128(0n),  slippage_bps: u32(50), price_band_bps: u32(100),
     proposal_ttl: u64(900), max_price_age: u64(1800), min_deposit: usd(1),
   }),
+  u64(ROUND_SECONDS),
 ]);
 
-console.log('Seeding liquidity and markets');
-for (const [to, amount] of [[desk, SEED.desk], [perp, SEED.pool]] as const) {
-  await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(to), usd(amount)]);
-}
-const roundSeconds = BigInt(process.env.ROUND_SECONDS ?? 0);
-if (roundSeconds > 0n) {
-  await invoke(roles.admin, vault, 'set_round_length', [u64(roundSeconds)]);
-  await invoke(roles.strategist, vault, 'start_round', []);
-}
-if (testnetMode) {
-  await invoke(roles.admin, vault, 'set_testnet_mode', [xdr.ScVal.scvBool(true), addr(NOETHER_USDC)]);
-  await invoke(roles.admin, vault, 'set_noether', [addr(NOETHER_ROUTER)]);
-}
+console.log('Seeding the spot desk and listing markets');
+await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(desk), usd(SEED_TOTAL)]);
 for (const a of assets) {
   // Start from the live quote (the seed if there is none), so the keeper's first update is no jump.
   const start = await keeperPrice(a.symbol, null);
   await invoke(roles.publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(start))]);
-  const current = await read<{ price: bigint }>(feed, 'lastprice', [otherAsset(a.symbol)]);
-  const price = Number(current.price) / 1e14;
   await invoke(admin, a.id, 'mint', [addr(desk), i128(100_000n * 10_000_000n)]);
   await invoke(roles.admin, desk, 'list', [sym(a.symbol), addr(a.id)]);
-  await invoke(roles.admin, perp, 'add_market', [sym(a.symbol), i128(300n), i128(3000n), i128(5000n)]);
   await invoke(roles.admin, vault, 'add_market', [sym(a.symbol), u32(a.weightBps)]);
-  // Leveraged longs, so funding starts out paying the short side.
-  const size = BigInt(Math.floor((SEED.longNotional / price) * 1e7));
-  await invoke(crowd, perp, 'open', [
-    addr(crowd.publicKey()), sym(a.symbol), xdr.ScVal.scvBool(true), i128(size), usd(SEED.longMargin),
-  ]);
   console.log(`  ${a.symbol} ready`);
 }
 
@@ -186,7 +166,7 @@ writeFileSync(
   deploymentsPath,
   JSON.stringify(
     {
-      network: 'testnet', vault, priceFeed: feed, desk, perp,
+      network: 'testnet', vault, priceFeed: feed, desk, router: NOETHER_ROUTER, reserve: NOETHER_USDC,
       usd: { contract: CCTP.usdc, code: 'USDC', issuer: CCTP.issuer },
       assets: assets.map((a) => ({ symbol: a.symbol, contract: a.id })),
       accountWasmHash: ACCOUNT_WASM_HASH, webauthnVerifier: WEBAUTHN_VERIFIER,
@@ -205,4 +185,5 @@ writeFileSync(
     '',
   ].join('\n'),
 );
+console.log('Fund the Noether USDC reserve on /app before the agents can open positions.');
 console.log('Done. Wrote deployments.json and DEPLOYMENTS.md.');
