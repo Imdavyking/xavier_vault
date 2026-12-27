@@ -3,8 +3,8 @@
 //! tokenized asset against a short of the same size on Noether.
 //!
 //! The vault runs in rounds. Positions open during a round and all close when it
-//! ends. Deposits and plain withdrawals happen between rounds; leaving during one
-//! goes through `withdraw_early`, which unwinds the leaver's share.
+//! ends. Deposits are open at any time. Plain withdrawals happen between rounds;
+//! leaving during one goes through `withdraw_early`, which unwinds the leaver's share.
 //!
 //! Position sizes come only from the on-chain rules. The strategist picks when
 //! to sync a market; it cannot pick how much. Any trade that adds risk needs
@@ -272,7 +272,7 @@ fn round_end(env: &Env) -> u64 {
 fn running(env: &Env) -> bool {
     env.ledger().timestamp() < round_end(env)
 }
-/// Money moves only between rounds, once every position is closed.
+/// Plain withdrawals wait until the round is over and every position is closed.
 fn require_between_rounds(env: &Env) {
     if running(env) {
         panic_with_error!(env, Error::Locked);
@@ -701,7 +701,7 @@ impl Vault {
         let length: u64 = env.storage().instance().get(&Key::RoundLength).unwrap_or(0);
         let end = round_end(&env);
         let now = env.ledger().timestamp();
-        // An empty round would only lock deposits out.
+        // An empty vault has nothing to run a round with.
         if supply(&env) == 0 || any_open(&env) || (end > 0 && now < end + WITHDRAW_WINDOW) {
             panic_with_error!(&env, Error::Locked);
         }
@@ -739,11 +739,11 @@ impl Vault {
         if paused(&env) {
             panic_with_error!(&env, Error::Paused);
         }
-        require_between_rounds(&env);
         if amount < r.min_deposit {
             panic_with_error!(&env, Error::BadAmount);
         }
-        let nav = idle(&env, &c);
+        // Priced on everything held, so joining mid-round neither dilutes nor gifts holders.
+        let nav = nav_of(&env, &c, &r);
         let total = supply(&env);
         let shares = mul_div(&env, amount, total + VIRTUAL, nav + VIRTUAL);
         if shares <= 0 || shares < min_shares {

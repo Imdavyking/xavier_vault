@@ -313,11 +313,10 @@ fn all_four_markets_open_with_matching_legs() {
 }
 
 #[test]
-fn money_moves_only_between_rounds() {
+fn plain_withdrawals_wait_for_the_round_to_end() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
-    assert!(w.vault.try_deposit(&w.user, &(10 * U), &0).is_err());
     assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
     w.wait(ROUND);
     // Round over but a position is still open.
@@ -326,6 +325,23 @@ fn money_moves_only_between_rounds() {
     let shares = w.vault.balance(&w.user);
     let got = w.vault.withdraw(&w.user, &shares, &0);
     assert!(got > 998 * U && got <= 1_000 * U, "{got}");
+}
+
+#[test]
+fn deposits_are_open_during_a_round_at_the_full_value() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.set_price(&BTC, 4_400);
+    let before = w.vault.state().share_price;
+    let held = w.vault.balance(&w.user);
+    let got = w.vault.deposit(&w.user, &(500 * U), &0);
+    // Half the money buys about half the shares, although most dollars are in the position.
+    assert!(got > held * 49 / 100 && got < held * 51 / 100, "{got}");
+    assert!((w.vault.state().share_price - before).abs() <= 10);
+    // Also after the round, while the position is still open.
+    w.wait(ROUND);
+    w.vault.deposit(&w.user, &(10 * U), &0);
 }
 
 #[test]

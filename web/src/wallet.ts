@@ -118,7 +118,7 @@ export async function acceptRound(c: Config) {
   } catch {
     return; // an older deployment has no rounds
   }
-  if (!end) return;
+  if (Number(end) * 1000 <= Date.now()) return; // no round is running
   const date = new Date(Number(end) * 1000).toLocaleString();
   if (!window.confirm(`A round runs until ${date}. Leaving before then costs more, because your share of each position has to be closed. After it ends you have one day to withdraw before the next round. Accept?`)) {
     throw new Error("Deposit cancelled.");
