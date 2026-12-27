@@ -98,16 +98,16 @@ mod test {
     fn routed_assets_come_from_upstream_and_cannot_be_overridden() {
         let env = Env::default();
         env.mock_all_auths();
-        let gold = Asset::Other(symbol_short!("XAU"));
-        let stock = Asset::Other(symbol_short!("SPY"));
+        let btc = Asset::Other(symbol_short!("BTC"));
+        let eth = Asset::Other(symbol_short!("ETH"));
         let upstream = env.register(Upstream, ());
-        let id = env.register(PriceFeed, (Address::generate(&env), map![&env, (gold.clone(), upstream)]));
+        let id = env.register(PriceFeed, (Address::generate(&env), map![&env, (btc.clone(), upstream)]));
         let feed = PriceFeedClient::new(&env, &id);
 
-        let p = feed.lastprice(&gold).unwrap();
+        let p = feed.lastprice(&btc).unwrap();
         assert_eq!((p.price, p.timestamp), (4_400 * 100_000_000_000_000, 123));
-        assert!(feed.try_set_price(&gold, &1).is_err());
-        feed.set_price(&stock, &5);
-        assert_eq!(feed.lastprice(&stock).unwrap().price, 5);
+        assert!(feed.try_set_price(&btc, &1).is_err());
+        feed.set_price(&eth, &5);
+        assert_eq!(feed.lastprice(&eth).unwrap().price, 5);
     }
 }

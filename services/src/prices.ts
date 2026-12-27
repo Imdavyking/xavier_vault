@@ -3,9 +3,10 @@
 import { env } from './config.ts';
 
 export const MARKETS = [
-  { symbol: 'XAU', name: 'Gold', seed: 4000, yahoo: 'GC=F', coingecko: 'tether-gold', weightBps: 4000 },
-  { symbol: 'SPY', name: 'S&P 500 ETF', seed: 650, yahoo: 'SPY', coingecko: 'spdr-s-p-500-etf-ondo-tokenized-etf', weightBps: 3000 },
-  { symbol: 'AAPL', name: 'Apple', seed: 250, yahoo: 'AAPL', coingecko: 'apple-ondo-tokenized-stock', weightBps: 3000 },
+  { symbol: 'BTC', name: 'Bitcoin', seed: 90000, yahoo: 'BTC-USD', coingecko: 'bitcoin', weightBps: 3000 },
+  { symbol: 'ETH', name: 'Ethereum', seed: 3000, yahoo: 'ETH-USD', coingecko: 'ethereum', weightBps: 2500 },
+  { symbol: 'XLM', name: 'Stellar Lumens', seed: 0.25, yahoo: 'XLM-USD', coingecko: 'stellar', weightBps: 2500 },
+  { symbol: 'SOL', name: 'Solana', seed: 150, yahoo: 'SOL-USD', coingecko: 'solana', weightBps: 2000 },
 ];
 
 const find = (symbol: string) => {

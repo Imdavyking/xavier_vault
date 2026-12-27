@@ -17,8 +17,6 @@ export const env = {
   priceMode: (process.env.PRICE_MODE === 'sim' ? 'sim' : 'live') as 'sim' | 'live',
   llmKey: process.env.OPENROUTER_API_KEY,
   llmModel: process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5',
-  // Reflector's testnet fiat oracle. Set GOLD_SOURCE=off to publish gold ourselves.
-  goldSource: process.env.GOLD_SOURCE ?? 'CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W',
   loopSeconds: Number(process.env.LOOP_SECONDS ?? 30),
 };
 
@@ -42,8 +40,6 @@ export interface Deployments {
   usd: { contract: string; code: string; issuer: string };
   assets: { symbol: string; contract: string }[];
   accountWasmHash: string;
-  /** Upstream oracle gold is read from, or null if this project publishes it. */
-  goldSource: string | null;
   webauthnVerifier: string;
   /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
   accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;

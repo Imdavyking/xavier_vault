@@ -10,7 +10,7 @@ const HEDGED = 0.95 / (1 + 0.3333);
 
 const STEPS = [
   ['Deposit USDC', 'Sign in with a passkey, such as your fingerprint or face. There is no seed phrase to write down and no network fee to pay. You receive xvUSD, your share of the vault.'],
-  ['The vault hedges it', 'It buys gold and stock tokens and opens a short of exactly the same size, so price moves cancel out.'],
+  ['The vault hedges it', 'It buys crypto test tokens and opens a short of exactly the same size, so price moves cancel out.'],
   ['Funding comes in', 'When more traders are long with leverage than short, they pay a fee to keep those bets open. The vault’s short collects it.'],
   ['Withdraw when you like', 'One transaction closes your share of every position and returns USDC. There is no lock-up.'],
 ];
@@ -69,7 +69,7 @@ export function Home() {
               Earn what leveraged traders pay, without betting on price.
             </h1>
             <p className="mt-5 max-w-lg text-lg text-soft">
-              Put dollars in. Xavier holds gold and stock tokens, shorts the same amount, and keeps the funding.
+              Put dollars in. Xavier holds crypto test tokens, shorts the same amount, and keeps the funding.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/app">Try it on testnet</LinkButton>

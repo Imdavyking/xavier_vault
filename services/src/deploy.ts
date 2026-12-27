@@ -6,7 +6,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { addr, i128, invoke, otherAsset, read, send, sourceMap, server, struct, submit, sym, u32, u64 } from './chain.ts';
 import { CCTP, deploymentsPath, derivedSecret, env, pqSeedFor, root } from './config.ts';
-import { MARKETS, toFeed } from './prices.ts';
+import { keeperPrice, MARKETS, toFeed } from './prices.ts';
 import { bytesPair, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
 
 /** Published stellar-accounts v0.8.0 testnet build and WebAuthn verifier. */
@@ -127,24 +127,9 @@ for (const r of ROLES) {
 }
 
 console.log('Deploying contracts');
-// Use the upstream gold price only if it answers with a fresh, plausible value.
-let goldSource: string | null = null;
-if (env.goldSource !== 'off') {
-  const [last, decimals] = await Promise.all([
-    read<{ price: bigint; timestamp: bigint } | undefined>(env.goldSource, 'lastprice', [otherAsset('XAU')]),
-    read<number>(env.goldSource, 'decimals'),
-  ]);
-  const price = last ? Number(last.price) / 10 ** decimals : 0;
-  const age = last ? Math.floor(Date.now() / 1000) - Number(last.timestamp) : Infinity;
-  if (price < 1000 || price > 20000 || age > 900) {
-    throw new Error(`Gold oracle check failed (price ${price}, age ${age}s). Retry, or set GOLD_SOURCE=off in .env.`);
-  }
-  goldSource = env.goldSource;
-  console.log(`  gold read from ${goldSource}: $${price.toFixed(2)}, ${age}s old`);
-}
 const feed = await deploy(admin, 'price_feed', [
   addr(roles.publisher.address),
-  sourceMap(goldSource ? [['XAU', goldSource]] : []),
+  sourceMap([]),
 ]);
 const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
 const perp = await deploy(admin, 'perp', [
@@ -167,9 +152,9 @@ for (const [to, amount] of [[desk, SEED.desk], [perp, SEED.pool]] as const) {
   await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(to), usd(amount)]);
 }
 for (const a of assets) {
-  if (!(a.symbol === 'XAU' && goldSource)) {
-    await invoke(roles.publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(a.seed))]);
-  }
+  // Start from the live quote (the seed if there is none), so the keeper's first update is no jump.
+  const start = await keeperPrice(a.symbol, null);
+  await invoke(roles.publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(start))]);
   const current = await read<{ price: bigint }>(feed, 'lastprice', [otherAsset(a.symbol)]);
   const price = Number(current.price) / 1e14;
   await invoke(admin, a.id, 'mint', [addr(desk), i128(100_000n * 10_000_000n)]);
@@ -191,7 +176,7 @@ writeFileSync(
       network: 'testnet', vault, priceFeed: feed, desk, perp,
       usd: { contract: CCTP.usdc, code: 'USDC', issuer: CCTP.issuer },
       assets: assets.map((a) => ({ symbol: a.symbol, contract: a.id })),
-      accountWasmHash: ACCOUNT_WASM_HASH, webauthnVerifier: WEBAUTHN_VERIFIER, goldSource,
+      accountWasmHash: ACCOUNT_WASM_HASH, webauthnVerifier: WEBAUTHN_VERIFIER,
       accounts: Object.fromEntries(ROLES.map((r) => [r, roles[r].address])),
     },
     null, 2,

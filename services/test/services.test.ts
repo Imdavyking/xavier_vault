@@ -8,7 +8,7 @@ import { toFeed } from '../src/prices.ts';
 
 const U = 10_000_000n;
 const base = (): Evidence => ({
-  proposal: { id: 1n, symbol: 'XAU', current: 0n, target: U, price: toFeed(4000), rate_bps: 3000n, expires: 0n, adds_risk: true, status: 0 },
+  proposal: { id: 1n, symbol: 'BTC', current: 0n, target: U, price: toFeed(4000), rate_bps: 3000n, expires: 0n, adds_risk: true, status: 0 },
   rules: { exit_rate_bps: 0n } as Evidence['rules'],
   nav: 10_000n * U, peakSharePrice: U, sharePrice: U, weightBps: 4000,
   livePrice: toFeed(4000), referencePrice: 4001, requireReference: true,

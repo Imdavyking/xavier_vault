@@ -11,7 +11,7 @@ use xavier_price_feed::{PriceFeed, PriceFeedClient};
 use xavier_spot_desk::{SpotDesk, SpotDeskClient};
 
 const U: i128 = 10_000_000;
-const GOLD: Symbol = symbol_short!("XAU");
+const BTC: Symbol = symbol_short!("BTC");
 
 struct World {
     env: Env,
@@ -19,7 +19,7 @@ struct World {
     feed: PriceFeedClient<'static>,
     perp: PerpMarketClient<'static>,
     usd: Address,
-    gold: Address,
+    btc: Address,
     user: Address,
     sentinel: Address,
     strategist: Address,
@@ -37,28 +37,28 @@ impl World {
         let longs = Address::generate(&env);
 
         let usd = env.register_stellar_asset_contract_v2(admin.clone()).address();
-        let gold = env.register_stellar_asset_contract_v2(admin.clone()).address();
+        let btc = env.register_stellar_asset_contract_v2(admin.clone()).address();
 
         let feed_id = env.register(PriceFeed, (admin.clone(), Map::<Asset, Address>::new(&env)));
         let feed = PriceFeedClient::new(&env, &feed_id);
-        feed.set_price(&Asset::Other(GOLD), &(4_000 * PRICE));
+        feed.set_price(&Asset::Other(BTC), &(4_000 * PRICE));
 
         let desk_id = env.register(SpotDesk, (admin.clone(), usd.clone(), feed_id.clone(), 5u32, 600u64));
-        SpotDeskClient::new(&env, &desk_id).list(&GOLD, &gold);
+        SpotDeskClient::new(&env, &desk_id).list(&BTC, &btc);
 
         let perp_id =
             env.register(PerpMarket, (admin.clone(), usd.clone(), feed_id.clone(), 5u32, 500u32, 10u32, 600u64));
         let perp = PerpMarketClient::new(&env, &perp_id);
-        perp.add_market(&GOLD, &300, &3_000, &5_000);
+        perp.add_market(&BTC, &300, &3_000, &5_000);
 
         let usd_admin = StellarAssetClient::new(&env, &usd);
         usd_admin.mint(&user, &(10_000 * U));
         usd_admin.mint(&desk_id, &(10_000_000 * U));
         usd_admin.mint(&admin, &(10_000_000 * U));
         usd_admin.mint(&longs, &(1_000_000 * U));
-        StellarAssetClient::new(&env, &gold).mint(&desk_id, &(10_000 * U));
+        StellarAssetClient::new(&env, &btc).mint(&desk_id, &(10_000 * U));
         perp.fund(&admin, &(5_000_000 * U));
-        perp.open(&longs, &GOLD, &true, &(100 * U), &(100_000 * U));
+        perp.open(&longs, &BTC, &true, &(100 * U), &(100_000 * U));
 
         let config = Config {
             admin: admin.clone(),
@@ -84,8 +84,8 @@ impl World {
         };
         let vault_id = env.register(Vault, (config, rules));
         let vault = VaultClient::new(&env, &vault_id);
-        vault.add_market(&GOLD, &10_000);
-        World { env, vault, feed, perp, usd, gold, user, sentinel, strategist }
+        vault.add_market(&BTC, &10_000);
+        World { env, vault, feed, perp, usd, btc, user, sentinel, strategist }
     }
 
     fn note(&self, n: u8) -> BytesN<32> {
@@ -94,10 +94,10 @@ impl World {
     fn tick(&self, secs: u64, price: i128) {
         let t = self.env.ledger().timestamp();
         self.env.ledger().set_timestamp(t + secs);
-        self.feed.set_price(&Asset::Other(GOLD), &(price * PRICE));
+        self.feed.set_price(&Asset::Other(BTC), &(price * PRICE));
     }
     fn hedge(&self) -> u64 {
-        let id = self.vault.propose(&GOLD, &self.note(1));
+        let id = self.vault.propose(&BTC, &self.note(1));
         self.vault.sign_off(&id, &self.note(2));
         self.vault.execute(&id, &self.note(3));
         id
@@ -115,7 +115,7 @@ fn hedge_legs_are_equal_in_size() {
     let m = w.vault.state().markets.get(0).unwrap();
     assert!(m.units > 0);
     assert_eq!(m.units, m.perp_size);
-    assert_eq!(TokenClient::new(&w.env, &w.gold).balance(&w.vault.address), m.units);
+    assert_eq!(TokenClient::new(&w.env, &w.btc).balance(&w.vault.address), m.units);
     assert_eq!(w.vault.get_proposal(&id).status, Status::Executed);
     assert_eq!(w.vault.record_count(), 3);
 }
@@ -169,7 +169,7 @@ fn partial_withdraw_is_pro_rata() {
 fn adding_risk_needs_the_sentinel() {
     let w = World::new();
     w.vault.deposit(&w.user, &(10_000 * U), &0);
-    let id = w.vault.propose(&GOLD, &w.note(1));
+    let id = w.vault.propose(&BTC, &w.note(1));
     w.vault.execute(&id, &w.note(2));
 }
 
@@ -178,7 +178,7 @@ fn adding_risk_needs_the_sentinel() {
 fn vetoed_trades_never_run() {
     let w = World::new();
     w.vault.deposit(&w.user, &(10_000 * U), &0);
-    let id = w.vault.propose(&GOLD, &w.note(1));
+    let id = w.vault.propose(&BTC, &w.note(1));
     w.vault.veto(&id, &w.note(2));
     w.vault.execute(&id, &w.note(3));
 }
@@ -188,7 +188,7 @@ fn vetoed_trades_never_run() {
 fn stale_approval_is_rejected_after_a_price_jump() {
     let w = World::new();
     w.vault.deposit(&w.user, &(10_000 * U), &0);
-    let id = w.vault.propose(&GOLD, &w.note(1));
+    let id = w.vault.propose(&BTC, &w.note(1));
     w.vault.sign_off(&id, &w.note(2));
     w.tick(10, 4_200);
     w.vault.execute(&id, &w.note(3));
@@ -202,8 +202,8 @@ fn unwinds_without_approval_when_funding_turns() {
     // A heavy short crowd flips funding negative.
     let bear = Address::generate(&w.env);
     StellarAssetClient::new(&w.env, &w.usd).mint(&bear, &(2_000_000 * U));
-    w.perp.open(&bear, &GOLD, &false, &(400 * U), &(500_000 * U));
-    let id = w.vault.propose(&GOLD, &w.note(4));
+    w.perp.open(&bear, &BTC, &false, &(400 * U), &(500_000 * U));
+    let id = w.vault.propose(&BTC, &w.note(4));
     assert!(!w.vault.get_proposal(&id).adds_risk);
     w.vault.execute(&id, &w.note(5));
     assert_eq!(w.vault.state().markets.get(0).unwrap().units, 0);
@@ -215,7 +215,7 @@ fn protect_tops_up_or_delevers() {
     w.vault.deposit(&w.user, &(10_000 * U), &0);
     w.hedge();
     w.tick(0, 5_000);
-    w.vault.protect(&GOLD);
+    w.vault.protect(&BTC);
     let m = w.vault.state().markets.get(0).unwrap();
     assert_eq!(m.units, m.perp_size);
 }
@@ -258,8 +258,8 @@ fn full_cycle_with_strict_authorisation() {
     );
     let shares = w.vault.deposit(&w.user, &amount, &0);
 
-    call(&w.strategist, "propose", (GOLD, w.note(1)).into_val(env), &[]);
-    let id = w.vault.propose(&GOLD, &w.note(1));
+    call(&w.strategist, "propose", (BTC, w.note(1)).into_val(env), &[]);
+    let id = w.vault.propose(&BTC, &w.note(1));
     call(&w.sentinel, "sign_off", (id, w.note(2)).into_val(env), &[]);
     w.vault.sign_off(&id, &w.note(2));
     call(&w.strategist, "execute", (id, w.note(3)).into_val(env), &[]);
@@ -269,7 +269,7 @@ fn full_cycle_with_strict_authorisation() {
     env.mock_all_auths();
     w.tick(0, 5_000);
     env.set_auths(&[]);
-    w.vault.protect(&GOLD);
+    w.vault.protect(&BTC);
 
     call(&w.user, "withdraw", (w.user.clone(), shares, 0i128).into_val(env), &[]);
     w.vault.withdraw(&w.user, &shares, &0);
@@ -281,7 +281,18 @@ fn strangers_cannot_drive_the_vault() {
     let w = World::new();
     w.vault.deposit(&w.user, &(1_000 * U), &0);
     w.env.set_auths(&[]);
-    assert!(w.vault.try_propose(&GOLD, &w.note(1)).is_err());
+    assert!(w.vault.try_propose(&BTC, &w.note(1)).is_err());
     assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
     assert!(w.vault.try_pause(&Address::generate(&w.env)).is_err());
+}
+
+#[test]
+fn four_markets_is_the_limit() {
+    let w = World::new();
+    w.vault.add_market(&BTC, &3_000);
+    w.vault.add_market(&symbol_short!("ETH"), &2_500);
+    w.vault.add_market(&symbol_short!("XLM"), &2_500);
+    w.vault.add_market(&symbol_short!("SOL"), &2_000);
+    assert!(w.vault.try_add_market(&symbol_short!("DOGE"), &0).is_err());
+    assert!(w.vault.try_add_market(&symbol_short!("SOL"), &2_001).is_err());
 }

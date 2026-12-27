@@ -6,7 +6,7 @@ You need a GitHub account and a Render account. Keep this repository free of any
 2. **Make a master secret:** a random string of at least 32 characters, for example from a password manager. Save it. Never commit it.
 3. In GitHub, open **Settings → Secrets and variables → Actions** and add `MASTER_SECRET`.
 4. Open **Actions → Deploy contracts to testnet → Run workflow**. The first run stops and prints an address that needs test USDC.
-5. Send it USDC from <https://faucet.circle.com> (network: Stellar Testnet). At least 14 is needed.
+5. Send it USDC from <https://faucet.circle.com> (network: Stellar Testnet). At least 16 is needed.
 6. Run the workflow again. It commits `deployments.json` and `DEPLOYMENTS.md`, which list the contract IDs and transaction hashes.
 7. In Render, choose **New → Blueprint** and pick the repository. Enter the same `MASTER_SECRET`, and your `OPENROUTER_API_KEY` if you have one.
 8. When Render shows the site address, set `WEB_URL` to it.

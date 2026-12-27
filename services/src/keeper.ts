@@ -15,11 +15,6 @@ loop("keeper", env.loopSeconds * 2, async () => {
     console.log(`[keeper] funded publisher ${key.publicKey()} from friendbot`);
   const d = deployments();
   for (const m of MARKETS) {
-    // Upstream-priced assets need no publishing, only a funding checkpoint.
-    if (m.symbol === "XAU" && d.goldSource) {
-      await invoke(key, d.perp, "accrue", [sym(m.symbol)]);
-      continue;
-    }
     const last = await read<{ price: bigint } | undefined>(
       d.priceFeed,
       "lastprice",

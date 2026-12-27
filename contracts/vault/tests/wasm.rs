@@ -1,4 +1,4 @@
-//! Deploys the built wasm and runs a full three-market cycle.
+//! Deploys the built wasm and runs a full four-market cycle.
 use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Ledger},
@@ -82,15 +82,21 @@ fn wasm_fits_network_limits() {
     };
     let vault = VaultClient::new(&env, &env.register(wasm!("vault"), (config, rules)));
 
-    let markets: [(Symbol, i128, u32); 3] =
-        [(symbol_short!("XAU"), 4_000, 4_000), (symbol_short!("SPY"), 650, 3_000), (symbol_short!("AAPL"), 250, 3_000)];
+    // Prices in cents, so that XLM can be below a dollar.
+    let markets: [(Symbol, i128, u32); 4] = [
+        (symbol_short!("BTC"), 9_000_000, 3_000),
+        (symbol_short!("ETH"), 300_000, 2_500),
+        (symbol_short!("XLM"), 25, 2_500),
+        (symbol_short!("SOL"), 15_000, 2_000),
+    ];
     for (s, price, weight) in markets.iter() {
-        feed.set_price(&Asset::Other(s.clone()), &(price * PRICE));
+        feed.set_price(&Asset::Other(s.clone()), &(price * PRICE / 100));
         let token = env.register_stellar_asset_contract_v2(admin.clone()).address();
         StellarAssetClient::new(&env, &token).mint(&desk_id, &(100_000 * U));
         desk.list(s, &token);
         perp.add_market(s, &300, &3_000, &5_000);
-        perp.open(&admin, s, &true, &(100 * U), &(100_000 * U));
+        // $400k of notional in each market, whatever the price.
+        perp.open(&admin, s, &true, &(400_000 * U * 100 / price), &(100_000 * U));
         vault.add_market(s, weight);
     }
 

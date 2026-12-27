@@ -14,7 +14,7 @@ export function Hedge() {
   const short = MARGIN - change;
   const thin = short / held < 0.15;
   const rows = [
-    { label: 'Gold you hold', value: held, color: 'bg-held' },
+    { label: 'Bitcoin you hold', value: held, color: 'bg-held' },
     { label: 'Short position', value: short, color: 'bg-short' },
     { label: 'Dollar buffer', value: BUFFER, color: 'bg-soft' },
   ];
@@ -22,7 +22,7 @@ export function Hedge() {
     <figure className="rounded-2xl border border-line bg-white p-5 sm:p-6">
       <figcaption className="font-display text-lg font-bold">A $100 deposit when the price moves</figcaption>
       <label className="mt-4 flex items-baseline justify-between text-sm" htmlFor="move">
-        <span className="text-soft">Drag the gold price</span>
+        <span className="text-soft">Drag the Bitcoin price</span>
         <span className="font-semibold">{move > 0 ? '+' : ''}{move}%</span>
       </label>
       <input id="move" type="range" min={-25} max={25} value={move} onChange={(e) => setMove(Number(e.target.value))} className="w-full accent-ink" />
