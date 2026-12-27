@@ -1,0 +1,55 @@
+name: Partial close simulation and full build
+# Builds and tests everything, then runs the read-only Noether simulation on testnet.
+on:
+  workflow_dispatch:
+  push:
+    branches: [partial-close-sim]
+    paths:
+      - services/src/simulate-partial-close.ts
+      - .github/workflows/partial-close-sim.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: rustup show
+      - name: Contract tests
+        run: cargo test && cargo test --manifest-path pq-account/Cargo.toml
+      - name: Contract wasm builds
+        run: bash ./scripts/build.sh && bash ./scripts/build-confidential.sh
+      - name: Service typecheck and tests
+        run: npm ci && npm run typecheck && npm test
+        working-directory: services
+      - name: Web build
+        run: npm ci && npm run build
+        working-directory: web
+
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # only to commit the result file
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: services
+      - name: Simulate (nothing is signed or submitted)
+        run: |
+          set +e
+          (cd services && npx tsx src/simulate-partial-close.ts) > services/partial-close-simulation.txt 2>&1
+          status=$?
+          cat services/partial-close-simulation.txt
+          git add services/partial-close-simulation.txt
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -m "Partial close simulation result (exit $status)"
+          git push
+          exit $status
