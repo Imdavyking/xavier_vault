@@ -11,7 +11,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup show
       - name: Install Scout
-        run: cargo +stable install cargo-scout-audit dylint-link cargo-dylint --locked
+        run: |
+          set -o pipefail
+          cargo +stable install cargo-scout-audit dylint-link cargo-dylint --locked 2>&1 | tee /tmp/install.log
+      - name: Save the install error
+        if: failure()
+        run: |
+          mkdir -p docs/scout
+          { rustc +stable --version; grep -E -A12 '^(error|Caused by)' /tmp/install.log | head -150; } > docs/scout/install-error.log
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/scout/install-error.log
+          git commit -m "Scout install error" && git push
       - name: Scan each contract
         run: |
           mkdir -p docs/scout
