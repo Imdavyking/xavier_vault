@@ -37,8 +37,8 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 
 ## How it works
 
-1. Between rounds, you deposit USDC and receive xvUSD at the current value per share.
-2. The **Strategist** starts a round. Deposits wait until it ends (7 days by default). You can still leave early, see below.
+1. At any time, you deposit USDC and receive xvUSD at the current value per share.
+2. The **Strategist** starts a round. It lasts 7 days by default. You can still leave early, see below.
 3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
 4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
@@ -230,7 +230,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 ## Trust and limitations
 
 - Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
-- Deposits and plain withdrawals happen only when the vault holds dollars alone.
+- Plain withdrawals happen only when the vault holds dollars alone.
 - Leaving during a round costs more, and depends on Noether and a fresh signed price. A round starts only when funding is high enough to open something.
 - Early withdrawal across four open markets has not been measured against network transaction limits.
 - When an exchange is closed, the last quote is re-published and counts as fresh.

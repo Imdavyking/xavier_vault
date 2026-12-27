@@ -19,7 +19,7 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   const quote = valid && vault ? (deposit ? Number(text) / vault.xvUsdPrice : Number(text) * vault.xvUsdPrice) : 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
 
-  // Deposits wait for the round to end. Withdrawals can leave early, at a cost.
+  // Deposits are always open. Withdrawals during a round leave early, at a cost.
   const locked = !!vault && wallet.isLocked(vault);
   const early = locked && !deposit;
 
@@ -72,14 +72,12 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
           <span>{show(quote)} {deposit ? 'xvUSD' : 'USDC'}</span>
         </p>
         {tooMuch && <p role="alert" className="text-sm text-alert">That is more than you have.</p>}
-        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || (deposit && (locked || vault.paused))}>
+        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || (deposit && vault.paused)}>
           {busy === mode ? 'Confirming' : !address ? 'Connect a wallet first' : deposit ? 'Deposit with passkey' : early ? 'Withdraw early with passkey' : 'Withdraw with passkey'}
         </Button>
-        {locked && (
+        {early && (
           <p className="text-sm text-alert">
-            {deposit
-              ? 'A round is running. Deposits open once it ends and its positions close'
-              : 'A round is running. Leaving now closes your share of each position and you pay the trading costs. A small position may have to close completely, which costs more'}
+            A round is running. Leaving now closes your share of each position and you pay the trading costs. A small position may have to close completely, which costs more
             {vault && vault.roundEndsAt * 1000 > Date.now() ? ` (round ends ${new Date(vault.roundEndsAt * 1000).toLocaleString()})` : ''}.
           </p>
         )}
