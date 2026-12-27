@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Vault } from '../api.ts';
+import { depositWarning, withdrawWarning } from '../checks.ts';
 import { amount as show } from '../format.ts';
 import * as wallet from '../wallet.ts';
 import { Button, Card } from './ui.tsx';
@@ -22,6 +23,8 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   // Deposits are always open. Withdrawals with positions open unwind them, at a cost.
   const locked = !!vault && wallet.isLocked(vault);
   const early = locked && !deposit;
+
+  const warning = valid && !tooMuch && vault ? (deposit ? depositWarning(vault, Number(text)) : withdrawWarning(vault, Number(text))) : null;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -72,6 +75,7 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
           <span>{show(quote)} {deposit ? 'xvUSD' : 'USDC'}</span>
         </p>
         {tooMuch && <p role="alert" className="text-sm text-alert">That is more than you have.</p>}
+        {warning && <p role="status" className="text-sm text-alert">{warning}</p>}
         <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || (deposit && vault.paused)}>
           {busy === mode ? 'Confirming' : !address ? 'Connect a wallet first' : deposit ? 'Deposit with passkey' : early ? 'Withdraw early with passkey' : 'Withdraw with passkey'}
         </Button>

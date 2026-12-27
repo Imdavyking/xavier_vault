@@ -4,7 +4,7 @@ export interface Config {
 }
 export interface Market {
   market: string; spotUnits: number; shortUnits: number; priceUsd: number; spotValueUsd: number;
-  perpEquityUsd: number; fundingPercentPerYear: number; targetUnits: number;
+  perpEquityUsd: number; perpPnlUsd: number; fundingPercentPerYear: number; targetUnits: number;
 }
 export interface Vault {
   totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; markets: Market[];
