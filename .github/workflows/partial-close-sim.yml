@@ -32,6 +32,8 @@ jobs:
         working-directory: web
 
   simulate:
+    needs: build
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -48,6 +50,7 @@ jobs:
           set +e
           (cd services && npx tsx src/simulate-partial-close.ts) > services/partial-close-simulation.txt 2>&1
           status=$?
+          echo "build job: ${{ needs.build.result }}" >> services/partial-close-simulation.txt
           cat services/partial-close-simulation.txt
           git add services/partial-close-simulation.txt
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -m "Partial close simulation result (exit $status)"

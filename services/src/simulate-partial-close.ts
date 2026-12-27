@@ -13,7 +13,9 @@ const USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
 const SYMBOLS = ['BTC', 'ETH', 'XLM', 'SOL'];
 /** Shares of the position to close, in basis points. 10000 goes through the same partial call. */
 const SLICES = [1n, 100n, 1_000n, 5_000n, 9_000n, 9_900n, 10_000n];
-const SCAN = Number(process.env.SCAN ?? 600);
+const SCAN = Number(process.env.SCAN ?? 3_000);
+/** A position id the router handed out in an earlier simulation (2026-12-27). */
+const ID_HINT = 22_792n;
 
 export interface Position {
   id: bigint;
@@ -65,9 +67,17 @@ export function counterFrom(instance: xdr.ScContractInstance): bigint | undefine
 
 async function latestPositionId(market: string): Promise<bigint> {
   if (process.env.LAST_ID) return BigInt(process.env.LAST_ID);
-  const found = counterFrom(await server.getContractInstance(market));
-  if (found === undefined) throw new Error('No PositionCounter in instance storage. Set LAST_ID.');
-  return found;
+  const counter = counterFrom(await server.getContractInstance(market));
+  if (counter !== undefined) return counter;
+  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('PositionCounter')]);
+  const stored = await server.getContractData(market, key).then((entry) => {
+    const data = entry.val;
+    return data.type === 'contractData' ? BigInt(scValToNative(data.contractData.val)) : undefined;
+  }, () => undefined);
+  if (stored !== undefined) return stored;
+  // Not readable: start above the newest id seen and walk down.
+  console.log('position counter not found, scanning down from', (ID_HINT + 1_000n).toString());
+  return ID_HINT + 1_000n;
 }
 
 /** One open isolated short per asset, newest first, preferring ones large enough to slice. */
@@ -75,12 +85,17 @@ async function findShorts(market: string): Promise<Position[]> {
   const last = await latestPositionId(market);
   console.log('latest position id:', last.toString());
   const found = new Map<string, Position>();
-  for (let id = last; id > 0n && id > last - BigInt(SCAN) && found.size < SYMBOLS.length; id--) {
-    const p = await read<Position | undefined>(market, 'get_position', [u64(id)]).catch(() => undefined);
-    if (!p || p.direction !== 1 || p.margin_mode !== 0 || !SYMBOLS.includes(p.asset)) continue;
-    const held = found.get(p.asset);
-    // 100 USDC of notional leaves room above any minimum.
-    if (!held || (held.size < 1_000_000_000n && p.size > held.size)) found.set(p.asset, p);
+  const floor = last > BigInt(SCAN) ? last - BigInt(SCAN) : 0n;
+  for (let top = last; top > floor && found.size < SYMBOLS.length; top -= 20n) {
+    const ids = Array.from({ length: 20 }, (_, i) => top - BigInt(i)).filter((id) => id > floor);
+    const batch = await Promise.all(ids.map((id) =>
+      read<Position | undefined>(market, 'get_position', [u64(id)]).catch(() => undefined)));
+    for (const p of batch) {
+      if (!p || p.direction !== 1 || p.margin_mode !== 0 || !SYMBOLS.includes(p.asset)) continue;
+      const held = found.get(p.asset);
+      // 100 USDC of notional leaves room above any minimum.
+      if (!held || (held.size < 1_000_000_000n && p.size > held.size)) found.set(p.asset, p);
+    }
   }
   return [...found.values()];
 }
