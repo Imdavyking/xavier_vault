@@ -19,8 +19,9 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   const quote = valid && vault ? (deposit ? Number(text) / vault.xvUsdPrice : Number(text) * vault.xvUsdPrice) : 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
 
-  // Money moves only between rounds, once every position is closed.
-  const locked = !!vault && (Date.now() / 1000 < vault.roundEndsAt || vault.markets.some((x) => x.shortUnits > 0));
+  // Deposits wait for the round to end. Withdrawals can leave early, at a cost.
+  const locked = !!vault && wallet.isLocked(vault);
+  const early = locked && !deposit;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -67,16 +68,18 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
           <span className="px-3 text-sm font-semibold text-soft">{deposit ? 'USDC' : 'xvUSD'}</span>
         </div>
         <p className="flex justify-between text-sm text-soft">
-          <span>You receive about</span>
+          <span>{early ? 'You receive about, before costs' : 'You receive about'}</span>
           <span>{show(quote)} {deposit ? 'xvUSD' : 'USDC'}</span>
         </p>
         {tooMuch && <p role="alert" className="text-sm text-alert">That is more than you have.</p>}
-        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || locked || (deposit && vault.paused)}>
-          {busy === mode ? 'Confirming' : !address ? 'Connect a wallet first' : deposit ? 'Deposit with passkey' : 'Withdraw with passkey'}
+        <Button className="w-full" disabled={!address || !valid || tooMuch || !vault || !!busy || (deposit && (locked || vault.paused))}>
+          {busy === mode ? 'Confirming' : !address ? 'Connect a wallet first' : deposit ? 'Deposit with passkey' : early ? 'Withdraw early with passkey' : 'Withdraw with passkey'}
         </Button>
         {locked && (
           <p className="text-sm text-alert">
-            A round is running. Deposits and withdrawals open once it ends and its positions close
+            {deposit
+              ? 'A round is running. Deposits open once it ends and its positions close'
+              : 'A round is running. Leaving now closes your share of each position and you pay the trading costs. A small position may have to close completely, which costs more'}
             {vault && vault.roundEndsAt * 1000 > Date.now() ? ` (round ends ${new Date(vault.roundEndsAt * 1000).toLocaleString()})` : ''}.
           </p>
         )}

@@ -9,10 +9,10 @@ export async function perform(c: Config, address: string, vault: Vault | undefin
     const value = wallet.toUnits(a.amount!);
     const deposit = a.action === 'deposit';
     // Accept up to 1% less than the current quote.
-    const minimum = wallet.toUnits(((deposit ? Number(a.amount) / vault.xvUsdPrice : Number(a.amount) * vault.xvUsdPrice) * 0.99).toFixed(7));
-    return wallet.vaultCall(c, a.action, deposit
-      ? { from: address, amount: value, min_shares: minimum }
-      : { from: address, shares: value, min_amount: minimum });
+    const minimum = !deposit ? 0n : wallet.toUnits(((Number(a.amount) / vault.xvUsdPrice) * 0.99).toFixed(7));
+    return deposit
+      ? wallet.vaultCall(c, 'deposit', { from: address, amount: value, min_shares: minimum })
+      : wallet.withdraw(c, vault, address, value);
   }
   if (a.action === 'send') return wallet.send(c, a.asset!, a.to!, a.amount!);
 

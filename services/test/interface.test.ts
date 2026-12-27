@@ -52,6 +52,9 @@ test('vault calls', { skip }, () => {
   same('vault', 'add_market', { symbol: 'BTC', weight_bps: 4000 }, [sym('BTC'), u32(4000)]);
   same('vault', 'deposit', { from: G, amount: 5n, min_shares: 1n }, [addr(G), i128(5n), i128(1n)]);
   same('vault', 'withdraw', { from: G, shares: 5n, min_amount: 1n }, [addr(G), i128(5n), i128(1n)]);
+  const round = { asset: 'BTC', prices: [5n], pubkeys: [note], round_id: 1n, sigs: [Buffer.alloc(64, 2)], timestamp: 3n };
+  assert.equal(
+    spec('vault').funcArgsToScVals('withdraw_early', { from: G, shares: 5n, min_amount: 1n, atts: [round] }).length, 4);
   same('vault', 'get_proposal', { id: 1n }, [u64(1n)]);
 });
 

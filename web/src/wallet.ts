@@ -1,7 +1,8 @@
 // Passkey smart wallet. The sponsor pays fees, so the wallet never needs XLM.
 import { contract } from '@stellar/stellar-sdk';
+import { Buffer } from 'buffer';
 import { IndexedDBStorage, SmartAccountKit } from 'smart-account-kit';
-import type { Config } from './api.ts';
+import { api, type Config, type ExitPrice, type Vault } from './api.ts';
 import { assertCanSend, tokenOf, type SendAsset } from './recipient.ts';
 
 let kit: SmartAccountKit | undefined;
@@ -40,12 +41,38 @@ export async function signOut(c: Config) {
 }
 
 /** Builds the vault call, asks for the passkey once, and submits it. */
-export async function vaultCall(c: Config, method: 'deposit' | 'withdraw' | 'fund_reserve' | 'fund_buffer', args: Record<string, unknown>) {
+export async function vaultCall(c: Config, method: 'deposit' | 'withdraw' | 'withdraw_early' | 'fund_reserve' | 'fund_buffer', args: Record<string, unknown>) {
   const client = await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
   const tx = await (client as any)[method](args);
   const result = await getKit(c).signAndSubmit(tx);
   if (!result.success) throw new Error(result.error.message);
   return result.hash;
+}
+
+/** True while a round is running or a position is still open. */
+export function isLocked(vault: Vault) {
+  return Date.now() / 1000 < vault.roundEndsAt || vault.markets.some((m) => m.shortUnits > 0);
+}
+
+/**
+ * Withdraws between rounds, or unwinds the caller's share during one. Leaving early
+ * pays the trading costs, so it accepts 2% under the quote instead of 1%.
+ */
+export async function withdraw(c: Config, vault: Vault, from: string, shares: bigint) {
+  const early = isLocked(vault);
+  const quote = (Number(shares) / 1e7) * vault.xvUsdPrice;
+  const min_amount = toUnits((quote * (early ? 0.98 : 0.99)).toFixed(7));
+  if (!early) return vaultCall(c, 'withdraw', { from, shares, min_amount });
+  // Fetched now because Noether rejects a price more than 60 seconds old.
+  const atts = (await api<ExitPrice[]>('exit-prices')).map((p) => ({
+    asset: p.asset,
+    prices: p.prices.map((v) => BigInt(v)),
+    pubkeys: p.pubkeys.map((v) => Buffer.from(v, 'hex')),
+    round_id: BigInt(p.round_id),
+    sigs: p.sigs.map((v) => Buffer.from(v, 'hex')),
+    timestamp: BigInt(p.timestamp),
+  }));
+  return vaultCall(c, 'withdraw_early', { from, shares, min_amount, atts });
 }
 
 /** Sends XLM, USDC or xvUSD from the passkey wallet to another address. */
@@ -93,7 +120,7 @@ export async function acceptRound(c: Config) {
   }
   if (!end) return;
   const date = new Date(Number(end) * 1000).toLocaleString();
-  if (!window.confirm(`Your deposit is locked until ${date}. After that you have one day to withdraw before it rolls into the next round. Accept?`)) {
+  if (!window.confirm(`A round runs until ${date}. Leaving before then costs more, because your share of each position has to be closed. After it ends you have one day to withdraw before the next round. Accept?`)) {
     throw new Error("Deposit cancelled.");
   }
 }

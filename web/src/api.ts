@@ -9,6 +9,10 @@ export interface Market {
 export interface Vault {
   totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; roundEndsAt: number; markets: Market[];
 }
+/** A signed oracle round for one open market. */
+export interface ExitPrice {
+  asset: string; prices: string[]; pubkeys: string[]; round_id: string; sigs: string[]; timestamp: string;
+}
 /** TEMPORARY debug type: one Sentinel price check. */
 export interface SentinelCheck {
   proposal: number; symbol: string; onchainUsd: number; coingeckoUsd: number | null;

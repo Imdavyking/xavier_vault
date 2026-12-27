@@ -1,6 +1,6 @@
 //! The parts of Noether's testnet contracts the vault calls.
 
-use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, Symbol, Val, Vec};
+use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, Symbol, Vec};
 
 /// Noether rejects less collateral than this.
 pub const MIN_COLLATERAL: i128 = 10 * 10_000_000;
@@ -61,12 +61,16 @@ pub trait Router {
     ) -> Position;
     fn close_with_price(env: Env, trader: Address, position_id: u64, acceptable_price: i128, att: PriceAttestation)
         -> i128;
+    /// Closes `close_size` of the position's notional. Takes no price limit, so callers
+    /// must bound the signed price themselves.
+    fn close_partial_with_price(env: Env, trader: Address, position_id: u64, close_size: i128, att: PriceAttestation)
+        -> i128;
     fn get_market(env: Env) -> Address;
 }
 
 #[contractclient(name = "MarketClient")]
 pub trait Market {
-    fn get_position(env: Env, position_id: u64) -> Option<Val>;
+    fn get_position(env: Env, position_id: u64) -> Option<Position>;
     fn get_position_equity(env: Env, position_id: u64) -> i128;
     fn add_collateral(env: Env, trader: Address, position_id: u64, amount: i128);
 }

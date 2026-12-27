@@ -12,7 +12,7 @@ const STEPS = [
   ['Deposit USDC', 'Sign in with a passkey, such as your fingerprint or face. There is no seed phrase to write down and no network fee to pay. You receive xvUSD, your share of the vault.'],
   ['The vault hedges it', 'It buys crypto test tokens and opens a short of exactly the same size, so price moves cancel out.'],
   ['Funding comes in', 'When more traders are long with leverage than short, they pay a fee to keep those bets open. The vault’s short collects it.'],
-  ['Withdraw between rounds', 'Money is locked while a round runs. When it ends, every position closes and you can withdraw your share in USDC.'],
+  ['Withdraw your share', 'When a round ends, every position closes and you take your share in USDC. You can also leave during a round by paying the cost of closing your share.'],
 ];
 
 const SAFEGUARDS = [

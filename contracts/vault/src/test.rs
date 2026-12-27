@@ -86,6 +86,20 @@ mod mock {
             env.storage().instance().remove(&Key::Position(position_id));
             paid
         }
+        pub fn close_position_partial(env: Env, trader: Address, position_id: u64, close_size: i128) -> i128 {
+            trader.require_auth();
+            let mut p = get(&env, position_id).unwrap();
+            assert!(close_size > 0 && close_size < p.size);
+            let paid = equity_of(&env, &p).max(0) * close_size / p.size;
+            let released = p.collateral * close_size / p.size;
+            p.collateral -= released;
+            p.size -= close_size;
+            assert!(p.collateral >= crate::noether::MIN_COLLATERAL, "PositionTooSmall");
+            let token: Address = env.storage().instance().get(&Key::Token).unwrap();
+            TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &trader, &paid);
+            env.storage().instance().set(&Key::Position(position_id), &p);
+            paid - released
+        }
         pub fn add_collateral(env: Env, trader: Address, position_id: u64, amount: i128) {
             trader.require_auth();
             let mut p = get(&env, position_id).unwrap();
@@ -124,6 +138,16 @@ mod mock {
         ) -> Position {
             MockMarketClient::new(&env, &Self::get_market(env.clone()))
                 .open_position(&trader, &att.asset, &collateral, &leverage, &direction, &acceptable_price)
+        }
+        pub fn close_partial_with_price(
+            env: Env,
+            trader: Address,
+            position_id: u64,
+            close_size: i128,
+            _att: PriceAttestation,
+        ) -> i128 {
+            MockMarketClient::new(&env, &Self::get_market(env.clone()))
+                .close_position_partial(&trader, &position_id, &close_size)
         }
         pub fn close_with_price(
             env: Env,
@@ -512,4 +536,150 @@ fn no_round_starts_when_nothing_is_big_enough() {
     w.vault.deposit(&w.user, &(4 * U), &0);
     w.vault.start_round();
     w.open(&BTC);
+}
+
+impl World {
+    fn atts(&self) -> Vec<PriceAttestation> {
+        let mut v = Vec::new(&self.env);
+        for (n, ..) in MARKETS {
+            v.push_back(self.att(&Symbol::new(&self.env, n)));
+        }
+        v
+    }
+    /// A second depositor, then a round with BTC open.
+    fn shared(&self, dollars: i128) -> Address {
+        let other = Address::generate(&self.env);
+        StellarAssetClient::new(&self.env, &self.usd).mint(&other, &(dollars * U));
+        self.vault.deposit(&other, &(dollars * U), &0);
+        self.start(dollars);
+        self.open(&BTC);
+        other
+    }
+}
+
+#[test]
+fn leaving_early_takes_only_your_slice() {
+    let w = World::new();
+    let other = w.shared(1_000);
+    let price_before = w.vault.state().share_price;
+    let leg = w.vault.noether_leg(&BTC).unwrap();
+
+    let got = w.vault.withdraw_early(&other, &w.vault.balance(&other), &0, &w.atts());
+
+    assert!(got > 998 * U && got <= 1_000 * U, "{got}");
+    assert_eq!(w.usd_of(&other), got);
+    let left = w.vault.noether_leg(&BTC).unwrap();
+    assert!((left.units - leg.units / 2).abs() <= 1);
+    assert_eq!(left.units, w.vault.state().markets.get(0).unwrap().perp_size);
+    assert!(w.vault.state().share_price >= price_before - 10);
+}
+
+#[test]
+fn a_price_move_is_cancelled_by_the_hedge() {
+    let w = World::new();
+    let other = w.shared(1_000);
+    w.set_price(&BTC, 4_400);
+    let got = w.vault.withdraw_early(&other, &w.vault.balance(&other), &0, &w.atts());
+    assert!(got > 997 * U && got <= 1_001 * U, "{got}");
+}
+
+#[test]
+fn a_slice_below_noethers_minimum_closes_the_pair_at_the_leavers_cost() {
+    let w = World::new();
+    w.vault.deposit(&w.user, &(40 * U), &0);
+    let small = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usd).mint(&small, &(10 * U));
+    w.vault.deposit(&small, &(10 * U), &0);
+    w.vault.set_funding(&BTC, &1_000);
+    w.vault.start_round();
+    w.open(&BTC);
+    let price_before = w.vault.state().share_price;
+
+    let shares = w.vault.balance(&small);
+    let got = w.vault.withdraw_early(&small, &shares, &0, &w.atts());
+
+    assert!(w.vault.noether_leg(&BTC).is_none());
+    assert!(got > 99 * U / 10 && got < 10 * U, "{got}");
+    assert!(w.vault.state().share_price >= price_before - 10);
+}
+
+#[test]
+fn everyone_can_leave_during_a_round() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let got = w.vault.withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &w.atts());
+    assert!(got > 998 * U && got <= 1_000 * U, "{got}");
+    assert!(w.vault.noether_leg(&BTC).is_none());
+    assert_eq!(w.vault.total_supply(), 0);
+}
+
+#[test]
+fn leaving_early_works_across_four_markets() {
+    let w = World::new();
+    w.start(10_000);
+    for (n, ..) in MARKETS {
+        w.env.cost_estimate().budget().reset_unlimited();
+        w.open(&Symbol::new(&w.env, n));
+    }
+    w.env.cost_estimate().budget().reset_unlimited();
+    let quarter = w.vault.balance(&w.user) / 4;
+    let got = w.vault.withdraw_early(&w.user, &quarter, &0, &w.atts());
+    assert!(got > 2_490 * U && got <= 2_500 * U, "{got}");
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #117)")]
+fn leaving_early_needs_a_price_for_each_open_market() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.vault.withdraw_early(&w.user, &U, &0, &Vec::new(&w.env));
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #107)")]
+fn leaving_early_rejects_a_price_far_from_the_oracle() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let mut att = w.att(&BTC);
+    att.prices = vec![&w.env, 4_100 * U];
+    w.vault.withdraw_early(&w.user, &U, &0, &vec![&w.env, att]);
+}
+
+#[test]
+fn leaving_early_respects_the_minimum() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let shares = w.vault.balance(&w.user);
+    assert!(w.vault.try_withdraw_early(&w.user, &shares, &(1_001 * U), &w.atts()).is_err());
+    assert_eq!(w.vault.balance(&w.user), shares);
+}
+
+/// Only the leaver signs. The vault must authorise every nested call itself.
+#[test]
+fn leaving_early_works_with_strict_authorisation() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let half = w.vault.balance(&w.user) / 2;
+    let args: Vec<Val> = (w.user.clone(), half, 0i128, w.atts()).into_val(&w.env);
+    w.env.mock_auths(&[MockAuth {
+        address: &w.user,
+        invoke: &MockAuthInvoke { contract: &w.vault.address, fn_name: "withdraw_early", args, sub_invokes: &[] },
+    }]);
+    assert!(w.vault.withdraw_early(&w.user, &half, &0, &w.atts()) > 498 * U);
+}
+
+#[test]
+fn a_liquidated_short_does_not_trap_a_leaver() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.set_price(&BTC, 6_000);
+    let half = w.vault.balance(&w.user) / 2;
+    assert!(w.vault.withdraw_early(&w.user, &half, &0, &w.atts()) > 0);
+    assert!(w.vault.noether_leg(&BTC).is_none());
 }
