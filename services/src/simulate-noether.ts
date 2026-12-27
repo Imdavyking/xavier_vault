@@ -57,6 +57,9 @@ async function main() {
     console.log(`\n=== asset symbol ${asset} ===`);
     if (rpc.Api.isSimulationError(sim)) {
       console.log('FAILED:', sim.error.slice(0, 3000));
+      console.log('router error names:', spec.errorCases().map((c) => `${c.value}=${c.name.toString()}`).join(' '));
+      // Raw diagnostic events show which contract raised the error.
+      for (const e of sim.events) console.log('EVENT', e.toXDR('base64'));
       continue;
     }
     console.log('SUCCEEDED. Position:', scValToNative(sim.result!.retval));
