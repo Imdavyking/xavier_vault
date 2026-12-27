@@ -40,27 +40,27 @@ test('constructor arguments', { skip }, () => {
     [addr(G), addr(C), addr(C), u32(5), u32(500), u32(10), u64(600)]);
   same('spot_desk', '__constructor', { admin: G, usd: C, oracle: C, fee_bps: 5, max_age: 600n },
     [addr(G), addr(C), addr(C), u32(5), u64(600)]);
-  same('price_feed', '__constructor', { publisher: G, sources: new Map([[{ tag: 'Other', values: ['XAU'] }, C]]) },
-    [addr(G), sourceMap([['XAU', C]])]);
+  same('price_feed', '__constructor', { publisher: G, sources: new Map([[{ tag: 'Other', values: ['BTC'] }, C]]) },
+    [addr(G), sourceMap([['BTC', C]])]);
 });
 
 test('vault calls', { skip }, () => {
-  same('vault', 'propose', { symbol: 'XAU', note }, [sym('XAU'), bytes(note)]);
+  same('vault', 'propose', { symbol: 'BTC', note }, [sym('BTC'), bytes(note)]);
   for (const fn of ['sign_off', 'veto', 'execute']) same('vault', fn, { id: 1n, note }, [u64(1n), bytes(note)]);
-  same('vault', 'protect', { symbol: 'XAU' }, [sym('XAU')]);
+  same('vault', 'protect', { symbol: 'BTC' }, [sym('BTC')]);
   same('vault', 'pause', { caller: G }, [addr(G)]);
-  same('vault', 'add_market', { symbol: 'XAU', weight_bps: 4000 }, [sym('XAU'), u32(4000)]);
+  same('vault', 'add_market', { symbol: 'BTC', weight_bps: 4000 }, [sym('BTC'), u32(4000)]);
   same('vault', 'deposit', { from: G, amount: 5n, min_shares: 1n }, [addr(G), i128(5n), i128(1n)]);
   same('vault', 'withdraw', { from: G, shares: 5n, min_amount: 1n }, [addr(G), i128(5n), i128(1n)]);
   same('vault', 'get_proposal', { id: 1n }, [u64(1n)]);
 });
 
 test('market calls', { skip }, () => {
-  same('price_feed', 'set_price', { asset: { tag: 'Other', values: ['XAU'] }, price: 5n }, [otherAsset('XAU'), i128(5n)]);
-  same('spot_desk', 'list', { symbol: 'XAU', token: C }, [sym('XAU'), addr(C)]);
-  same('perp', 'add_market', { symbol: 'XAU', base_bps: 1n, slope_bps: 2n, cap_bps: 3n }, [sym('XAU'), i128(1n), i128(2n), i128(3n)]);
-  same('perp', 'open', { owner: G, symbol: 'XAU', is_long: true, size: 1n, margin: 2n },
-    [addr(G), sym('XAU'), bool(true), i128(1n), i128(2n)]);
-  same('perp', 'close', { owner: G, symbol: 'XAU', is_long: false, size: 1n }, [addr(G), sym('XAU'), bool(false), i128(1n)]);
-  same('perp', 'accrue', { symbol: 'XAU' }, [sym('XAU')]);
+  same('price_feed', 'set_price', { asset: { tag: 'Other', values: ['BTC'] }, price: 5n }, [otherAsset('BTC'), i128(5n)]);
+  same('spot_desk', 'list', { symbol: 'BTC', token: C }, [sym('BTC'), addr(C)]);
+  same('perp', 'add_market', { symbol: 'BTC', base_bps: 1n, slope_bps: 2n, cap_bps: 3n }, [sym('BTC'), i128(1n), i128(2n), i128(3n)]);
+  same('perp', 'open', { owner: G, symbol: 'BTC', is_long: true, size: 1n, margin: 2n },
+    [addr(G), sym('BTC'), bool(true), i128(1n), i128(2n)]);
+  same('perp', 'close', { owner: G, symbol: 'BTC', is_long: false, size: 1n }, [addr(G), sym('BTC'), bool(false), i128(1n)]);
+  same('perp', 'accrue', { symbol: 'BTC' }, [sym('BTC')]);
 });

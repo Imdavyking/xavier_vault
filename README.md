@@ -1,6 +1,6 @@
 # Xavier
 
-A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds tokenized gold and equities, shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay. You can also send your vault shares with the amount hidden.
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on a perpetual market, and keeps the funding that leveraged longs pay. You can also send your vault shares with the amount hidden.
 
 ## Testnet contracts
 
@@ -19,14 +19,14 @@ Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
 | Strategist account | [`CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4`](https://stellar.expert/explorer/testnet/contract/CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4) |
 | Sentinel account | [`CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM`](https://stellar.expert/explorer/testnet/contract/CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM) |
 | Publisher account | [`CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ`](https://stellar.expert/explorer/testnet/contract/CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ) |
-| XAU test asset | [`CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE`](https://stellar.expert/explorer/testnet/contract/CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE) |
+| XAU test asset (current deployment, before the crypto markets) | [`CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE`](https://stellar.expert/explorer/testnet/contract/CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE) |
 | SPY test asset | [`CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X`](https://stellar.expert/explorer/testnet/contract/CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X) |
 | AAPL test asset | [`CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2`](https://stellar.expert/explorer/testnet/contract/CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2) |
 | USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 ## The problem
 
-Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leveraged exposure to assets like gold and equities pay funding to keep those positions open. In principle anyone can collect that payment by holding the asset and shorting the same amount. In practice it means managing two positions, watching margin, rebalancing as prices move and knowing when the trade has stopped paying. Handing that job to a bot or a fund usually means trusting decisions you cannot check.
+Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leveraged exposure to crypto assets pay funding to keep those positions open. In principle anyone can collect that payment by holding the asset and shorting the same amount. In practice it means managing two positions, watching margin, rebalancing as prices move and knowing when the trade has stopped paying. Handing that job to a bot or a fund usually means trusting decisions you cannot check.
 
 ## The solution
 
@@ -69,7 +69,7 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Close when funding is below | 0% |
 | Smallest trade | 1% of the vault |
 | Price move allowed before execution | 1% |
-| Weights | Gold 40%, S&P 500 30%, Apple 30% |
+| Weights | BTC 30%, ETH 25%, XLM 25%, SOL 20% |
 
 ## The web app
 
@@ -87,13 +87,12 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Passkey smart wallet | OpenZeppelin smart account through `smart-account-kit` |
 | Gasless deposits | A sponsor account in the API pays fees for wallet creation and vault actions only |
 | USDC | Circle's testnet USDC |
-| XAU, SPY, AAPL | **Test assets** issued by the deploy script |
+| BTC, ETH, XLM, SOL | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
 | Perp market | **Own testnet market.** The vault reaches it through a small interface, so another venue can be added with an adapter |
 | Leveraged longs | **Seeded** by the deploy script so funding starts positive |
-| Gold price | Read on chain from Reflector's testnet fiat oracle, fixed at deployment |
-| Stock prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
-| Sentinel reference | CoinGecko: Tether Gold (XAUT) and the Ondo tokenized SPY and Apple tokens |
+| Asset prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
+| Sentinel reference | CoinGecko: bitcoin, ethereum, stellar and solana |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
 ## Ask Xavier
@@ -139,7 +138,7 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 ## How to run
 
-Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 14 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards. The markets are seeded small to match: keep total deposits under about 20 USDC so funding stays positive.
+Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 16 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards. The markets are seeded small to match: keep total deposits under about 20 USDC so funding stays positive.
 
 ```sh
 ./run.sh
@@ -157,7 +156,7 @@ Optional settings are listed in `.env.example`. Add `OPENROUTER_API_KEY` to `.en
 cd services
 npm run scenario -- bears   # shorts crowd in, funding turns negative, the vault unwinds
 npm run scenario -- calm    # closes those shorts
-npm run scenario -- spike   # the S&P 500 jumps 20% and the short gets protected
+npm run scenario -- spike   # ETH jumps 20% and the short gets protected
 ```
 
 ## Paid access for agents (x402)
@@ -216,7 +215,6 @@ The wasm test deploys the built contracts and runs a three-market cycle. The int
 
 ## Trust and limitations
 
-- If the gold oracle goes more than 30 minutes without an update, calls that price the vault fail until it resumes, withdrawals included.
 - The perp pool is the counterparty. If it runs short, closes fail.
 - Deposits are priced at current value. The cost of hedging new money is shared by all holders.
 - Deposits sit as dollars until the agents hedge them.

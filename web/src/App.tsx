@@ -187,11 +187,7 @@ export function App() {
       <footer className="mx-auto max-w-6xl space-y-1 px-4 pb-10 text-sm text-soft">
         <p>
           Testnet with test assets
-          {config?.priceMode === "sim"
-            ? config.goldSource
-              ? " and simulated stock prices"
-              : " and simulated prices"
-            : ""}
+          {config?.priceMode === "sim" ? " and simulated prices" : ""}
           . Funding can turn negative and returns are not guaranteed.
         </p>
         {config && (
@@ -202,16 +198,6 @@ export function App() {
             rel="noreferrer"
           >
             Vault contract
-          </a>
-        )}
-        {config?.goldSource && (
-          <a
-            className="ml-4 underline"
-            href={explorer("contract", config.goldSource)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Gold price oracle
           </a>
         )}
       </footer>

@@ -60,7 +60,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           'It opens or adds to a position only when funding is at least 5% a year.',
           'It closes when funding drops below zero.',
           'It keeps 5% in dollars and puts up about a third of each short as margin.',
-          'Weights are 40% gold, 30% S&P 500 and 30% Apple.',
+          'Weights are 30% Bitcoin, 25% Ethereum, 25% Stellar Lumens and 20% Solana.',
         ]} />
       </>
     ),
@@ -82,8 +82,6 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <List items={[
         'Funding can turn negative and the vault can lose money.',
         'A false price could be used to take value from the vault.',
-        'When a stock exchange is closed, its last price is published again and treated as current.',
-        'If the gold oracle stops for more than 30 minutes, actions that need a price fail, withdrawals included.',
         'The perpetual market is our own testnet market. If its pool runs short, positions cannot close.',
         'Testnet traders paying funding are seeded by us, so the rate does not show real demand.',
       ]} />
