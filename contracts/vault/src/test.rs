@@ -1,4 +1,4 @@
-use crate::{Config, PriceAttestation, Rules, Status, Vault, VaultClient};
+use crate::{Config, PriceAttestation, Rules, Status, Vault, VaultClient, TESTNET_NETWORK_ID};
 use mock::{MockMarket, MockMarketClient, MockRouter};
 use soroban_sdk::{
     symbol_short,
@@ -184,6 +184,7 @@ impl World {
         let env = Env::default();
         env.mock_all_auths();
         env.ledger().set_timestamp(1_800_000_000);
+        env.ledger().set_network_id(TESTNET_NETWORK_ID);
         let admin = Address::generate(&env);
         let strategist = Address::generate(&env);
         let sentinel = Address::generate(&env);
@@ -449,6 +450,23 @@ fn the_reserve_stays_out_of_the_share_price() {
     w.vault.withdraw_reserve(&U);
     assert_eq!(w.vault.testnet_reserve(), before - U);
     assert_eq!(TokenClient::new(&w.env, &w.reserve).balance(&w.admin), U);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #113)")]
+fn the_reserve_cannot_leave_while_a_short_is_open() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.vault.withdraw_reserve(&U);
+}
+
+#[test]
+#[should_panic(expected = "Error(Contract, #118)")]
+fn the_reserve_is_testnet_only() {
+    let w = World::new();
+    w.env.ledger().set_network_id([0; 32]);
+    w.vault.withdraw_reserve(&U);
 }
 
 /// Only the strategist signs. The vault must authorise every nested call itself.

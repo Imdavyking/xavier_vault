@@ -35,6 +35,11 @@ use xavier_common::{mul_div, price_of, value, DeskClient, BPS, PRICE, TTL_MAX, T
 /// Offsets that make share-price inflation through donations unprofitable.
 const VIRTUAL: i128 = 1_000;
 const MAX_MARKETS: u32 = 4;
+/// sha256 of "Test SDF Network ; September 2015".
+pub(crate) const TESTNET_NETWORK_ID: [u8; 32] = [
+    0xce, 0xe0, 0x30, 0x2d, 0x59, 0x84, 0x4d, 0x32, 0xbd, 0xca, 0x91, 0x5c, 0x82, 0x03, 0xdd, 0x44,
+    0xb3, 0x3f, 0xbb, 0x7e, 0xdc, 0x19, 0x05, 0x1e, 0xa3, 0x7a, 0xbe, 0xdf, 0x28, 0xec, 0xd4, 0x72,
+];
 
 #[contracttype]
 enum Key {
@@ -186,6 +191,7 @@ pub enum Error {
     Locked = 115,
     UnknownMarket = 116,
     MissingPrice = 117,
+    NotTestnet = 118,
 }
 
 #[contractevent]
@@ -218,6 +224,13 @@ pub struct Sealed {
 
 #[contract]
 pub struct Vault;
+
+/// The reserve only exists for Noether's testnet USDC, so these calls refuse any other network.
+fn require_testnet(env: &Env) {
+    if env.ledger().network_id() != BytesN::from_array(env, &TESTNET_NETWORK_ID) {
+        panic_with_error!(env, Error::NotTestnet);
+    }
+}
 
 fn config(env: &Env) -> Config {
     env.storage().instance().extend_ttl(TTL_MIN, TTL_MAX);
@@ -601,6 +614,7 @@ impl Vault {
 
     /// Adds Noether USDC to the reserve. No shares are minted: this is not a deposit.
     pub fn fund_reserve(env: Env, from: Address, amount: i128) {
+        require_testnet(&env);
         from.require_auth();
         if amount <= 0 {
             panic_with_error!(&env, Error::BadAmount);
@@ -609,12 +623,19 @@ impl Vault {
     }
 
     pub fn testnet_reserve(env: Env) -> i128 {
+        require_testnet(&env);
         TokenClient::new(&env, &config(&env).reserve).balance(&env.current_contract_address())
     }
 
+    /// Not while a short is open: the reserve backs its margin top-ups.
     pub fn withdraw_reserve(env: Env, amount: i128) {
+        require_testnet(&env);
         let c = config(&env);
         c.admin.require_auth();
+        if amount <= 0 {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        require_closed(&env);
         TokenClient::new(&env, &c.reserve).transfer(&env.current_contract_address(), &c.admin, &amount);
     }
 
@@ -644,10 +665,12 @@ impl Vault {
     }
 
     pub fn testnet_buffer(env: Env) -> i128 {
+        require_testnet(&env);
         get(&env, &Key::Buffer)
     }
 
     pub fn testnet_owed(env: Env) -> i128 {
+        require_testnet(&env);
         get(&env, &Key::Owed)
     }
 
