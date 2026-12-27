@@ -18,3 +18,17 @@
   :focus-visible { @apply outline-2 outline-offset-2 outline-held; }
   button:not(:disabled) { cursor: pointer; }
 }
+
+/* The same color names with dark values. "white" is the card surface, so text on
+   an "ink" button turns dark as the button turns light. */
+:root.dark {
+  color-scheme: dark;
+  --color-paper: #0c1620;
+  --color-white: #14212e;
+  --color-ink: #e6eef3;
+  --color-soft: #9db0c1;
+  --color-line: #2a3b4b;
+  --color-held: #4fc4b8;
+  --color-short: #d28cc0;
+  --color-alert: #ff8a6e;
+}
