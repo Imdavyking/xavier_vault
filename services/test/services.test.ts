@@ -178,10 +178,12 @@ test('a position is resized only when reopening would deploy much more', () => {
   const state = (nav: bigint, market = open) =>
     ({ nav: nav * U, idle: 0n, supply: 0n, share_price: U, paused: false, markets: [market] });
   const reserve = 1_000n * U;
-  assert.equal(worthResizing(state(200n), rules, reserve), 'BTC');
+  assert.equal(worthResizing(state(300n), rules, reserve), 'BTC');
+  // At 200 dollars the gain is 35, under the 40 needed.
+  assert.equal(worthResizing(state(200n), rules, reserve), null);
   // At 88 dollars the 40% cap is below the smallest position, so reopening gains nothing.
   assert.equal(worthResizing(state(88n), rules, reserve), null);
-  assert.equal(worthResizing(state(200n, { ...open, rate_bps: 100n }), rules, reserve), null);
-  assert.equal(worthResizing(state(200n), rules, 0n), null);
-  assert.equal(worthResizing({ ...state(200n), paused: true }, rules, reserve), null);
+  assert.equal(worthResizing(state(300n, { ...open, rate_bps: 100n }), rules, reserve), null);
+  assert.equal(worthResizing(state(300n), rules, 0n), null);
+  assert.equal(worthResizing({ ...state(300n), paused: true }, rules, reserve), null);
 });
