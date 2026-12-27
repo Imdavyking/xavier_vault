@@ -43,7 +43,7 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
 6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
-7. A position stays open until funding falls below the exit rate, then it is closed.
+7. A position stays open until funding falls below the exit rate, then it is closed. If the vault outgrows it, the Strategist closes it so it reopens bigger, at most once a day per market and only when that deploys at least 20% more of the vault.
 8. You can withdraw at any time. With positions open, see below.
 
 Closing needs no approval. Anyone can call `protect` to top up a short whose margin has thinned.
@@ -230,7 +230,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 
 - Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
 - Plain withdrawals happen only when the vault holds dollars alone.
-- Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. An open position is never resized, so later deposits can sit in dollars until a market can open.
+- Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. Resizing closes and reopens a position, which costs trading fees. Caps still apply, so deposits can sit in dollars when only one market pays enough.
 - Early withdrawal across four open markets has not been measured against network transaction limits.
 - When an exchange is closed, the last quote is re-published and counts as fresh.
 - In live mode, if the Sentinel cannot reach its price source, it vetoes new risk.

@@ -1,17 +1,21 @@
 // Decides when to sync a market with the rules. The contract decides the size.
-import { bytes, invoke, sym, u64 } from './chain.ts';
+import { bytes, invoke, read, sym, u64 } from './chain.ts';
 import * as noether from './noether.ts';
 import { deployments, env } from './config.ts';
 import { loadRole } from './roles.ts';
 import { explain } from './llm.ts';
 import { loop } from './loop.ts';
 import { saveNote } from './notes.ts';
+import { worthResizing } from './resize.ts';
 import { Status, getRules, getState, num, price, recentProposals } from './vault.ts';
 
 const role = loadRole('strategist');
 /** After a veto, wait before asking again for the same market. */
 const COOLDOWN = 600_000;
 const vetoed = new Map<string, number>();
+/** At most one resize per market a day, since each one pays trading fees. */
+const RESIZE_EVERY = 86_400_000;
+const resized = new Map<string, number>();
 
 const note = async (facts: string) => bytes(await saveNote(await explain(facts)));
 
@@ -67,4 +71,13 @@ loop('strategist', env.loopSeconds, async () => {
     console.log(`[strategist] proposed #${id} for ${m.symbol} in ${hash}`);
     return; // one trade at a time keeps sizing against fresh balances
   }
+
+  // Nothing else to do: close an outgrown position so the next pass reopens it bigger.
+  const symbol = worthResizing(state, rules, await read<bigint>(d.vault, 'testnet_reserve'));
+  if (!symbol) return;
+  const recently = (at: Map<string, number>, for_: number) => Date.now() - (at.get(symbol) ?? 0) < for_;
+  if (recently(resized, RESIZE_EVERY) || recently(vetoed, COOLDOWN)) return;
+  const { hash } = await noether.close(symbol);
+  resized.set(symbol, Date.now());
+  console.log(`[strategist] closed ${symbol} to reopen it bigger in ${hash}`);
 });

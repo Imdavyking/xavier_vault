@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Address, StrKey, nativeToScVal, xdr, Keypair } from '@stellar/stellar-sdk';
 import { review, type Evidence } from '../src/policy.ts';
+import { worthResizing } from '../src/resize.ts';
 import { validate } from '../src/sponsor.ts';
 import { parseAmount } from '../src/vault.ts';
 import { toFeed } from '../src/prices.ts';
@@ -165,4 +166,22 @@ test('the sponsor pays for confidential actions only by a smart wallet', () => {
   assert.throws(() => validate(invoke('merge', Keypair.random().publicKey()), [entry], rules));
   assert.throws(() => validate(invoke('merge', other), [], rules));
   assert.throws(() => validate(invoke('merge', other), [entry], allowed));
+});
+
+test('a position is resized only when reopening would deploy much more', () => {
+  const rules = { buffer_bps: 500, margin_bps: 3333, slippage_bps: 50, enter_rate_bps: 500n } as Evidence['rules'];
+  // One open position holding about 41 dollars, spot and margin.
+  const open = {
+    symbol: 'BTC', weight_bps: 4000, units: 1n, price: 0n, spot_value: 31n * U, perp_size: 1n,
+    perp_equity: 10n * U, perp_pnl: 0n, rate_bps: 1000n, target: 1n,
+  };
+  const state = (nav: bigint, market = open) =>
+    ({ nav: nav * U, idle: 0n, supply: 0n, share_price: U, paused: false, markets: [market] });
+  const reserve = 1_000n * U;
+  assert.equal(worthResizing(state(200n), rules, reserve), 'BTC');
+  // At 88 dollars the 40% cap is below the smallest position, so reopening gains nothing.
+  assert.equal(worthResizing(state(88n), rules, reserve), null);
+  assert.equal(worthResizing(state(200n, { ...open, rate_bps: 100n }), rules, reserve), null);
+  assert.equal(worthResizing(state(200n), rules, 0n), null);
+  assert.equal(worthResizing({ ...state(200n), paused: true }, rules, reserve), null);
 });
