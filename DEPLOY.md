@@ -22,4 +22,4 @@ On Render's free plan the service sleeps when nobody is visiting, and the agents
 | `NOETHER_FUNDING_BPS` | services | Annual funding per market, such as `BTC=900,ETH=700`. No rate means no position |
 | `ROUND_SECONDS` | deploy | Round length. Default 7 days |
 
-Each position needs at least 10 Noether USDC of margin. All four markets need about 210 USDC deposited. To close one by hand: `cd services && npx tsx src/noether.ts close BTC`.
+Each position needs at least 10 Noether USDC of margin. BTC, the only weighted market, needs about 43 USDC deposited. To close one by hand: `cd services && npx tsx src/noether.ts close BTC`.

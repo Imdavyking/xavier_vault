@@ -79,9 +79,9 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Open when funding is at least | 5% a year |
 | Close when funding is below | 0% |
 | Price move allowed before execution | 1% |
-| Weights | BTC 30%, ETH 25%, XLM 25%, SOL 20% |
+| Weights | BTC 100%; ETH, XLM and SOL 0% |
 
-With these weights, all four markets need about 210 USDC deposited. At about 43 USDC only a market weighted at 100% can open.
+With these weights, BTC needs about 43 USDC deposited to open. The other markets are listed but get nothing.
 
 ## The web app
 

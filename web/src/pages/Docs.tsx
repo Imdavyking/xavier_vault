@@ -60,7 +60,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           'It opens or adds to a position only when funding is at least 5% a year.',
           'It closes when funding drops below zero.',
           'It keeps 5% in dollars and puts up about a third of each short as margin.',
-          'Weights are 30% Bitcoin, 25% Ethereum, 25% Stellar Lumens and 20% Solana.',
+          'All of the weight is on Bitcoin for now. Ethereum, Stellar Lumens and Solana are listed at 0%.',
         ]} />
       </>
     ),
