@@ -3,229 +3,229 @@ latest position id: 22791
 
 ######## XLM position 22791 ########
 trader GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-size 189.6293176  collateral 94.7198442  equity 95.9319954  entry 1158166
+size 189.6293176  collateral 94.7198442  equity 95.6844319  entry 1158166
 
---- full close_with_price (close_size 189.6293176, price 1159452) ---
-returned: -0.2105598
-USDC 1.2116600  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 95.9315042  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 95.9315042
+--- full close_with_price (close_size 189.6293176, price 1161427) ---
+returned: -0.5339314
+USDC 0.8882884  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 95.6081326  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 95.6081326
 position after: null
-resources: {"instructions":13460880,"diskReadBytes":260,"writeBytes":7204,"readOnly":15,"readWrite":30,"fee":"189641"}
+resources: {"instructions":13460880,"diskReadBytes":260,"writeBytes":7204,"readOnly":15,"readWrite":30,"fee":"189720"}
 
---- partial 0.01% (close_size 0.0189629, price 1159452) ---
-returned: -0.0000210
-USDC 0.0001212  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 0.0095931  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 0.0095931
+--- partial 0.01% (close_size 0.0189629, price 1161427) ---
+returned: -0.0000533
+USDC 0.0000889  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 0.0095608  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 0.0095608
 position after: {"asset":"XLM","collateral":"947103723","direction":1,"entry_cumulative_funding":"87254537","entry_price":"1158166","id":"22791","leverage":2,"liquidation_price":"1714085","margin_mode":0,"size":"1896103547","timestamp":"1798318560","trader":"GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B"}
-resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175624"}
+resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175702"}
 auth: {"contract":"CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG","fn":"close_partial_with_price","calls":[{"contract":"CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN","fn":"close_position_partial","calls":[]}]}
 
---- partial 1% (close_size 1.8962931, price 1159452) ---
-returned: -0.0021055
-USDC 0.0121166  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 0.9593150  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 0.9593150
+--- partial 1% (close_size 1.8962931, price 1161427) ---
+returned: -0.0053393
+USDC 0.0088828  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 0.9560812  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 0.9560812
 position after: {"asset":"XLM","collateral":"937726458","direction":1,"entry_cumulative_funding":"87254537","entry_price":"1158166","id":"22791","leverage":2,"liquidation_price":"1714085","margin_mode":0,"size":"1877330245","timestamp":"1798318560","trader":"GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B"}
-resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175624"}
+resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175702"}
 
---- partial 10% (close_size 18.9629317, price 1159452) ---
-returned: -0.0210559
-USDC 0.1211660  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 9.5931503  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 9.5931503
+--- partial 10% (close_size 18.9629317, price 1161427) ---
+returned: -0.0533931
+USDC 0.0888288  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 9.5608131  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 9.5608131
 position after: {"asset":"XLM","collateral":"852478599","direction":1,"entry_cumulative_funding":"87254537","entry_price":"1158166","id":"22791","leverage":2,"liquidation_price":"1714085","margin_mode":0,"size":"1706663859","timestamp":"1798318560","trader":"GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B"}
-resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175624"}
+resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175702"}
 
---- partial 50% (close_size 94.8146588, price 1159452) ---
-returned: -0.1052799
-USDC 0.6058300  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 47.9657521  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 47.9657521
+--- partial 50% (close_size 94.8146588, price 1161427) ---
+returned: -0.2669657
+USDC 0.4441442  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 47.8040663  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 47.8040663
 position after: {"asset":"XLM","collateral":"473599221","direction":1,"entry_cumulative_funding":"87254537","entry_price":"1158166","id":"22791","leverage":2,"liquidation_price":"1714085","margin_mode":0,"size":"948146588","timestamp":"1798318560","trader":"GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B"}
-resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175624"}
+resources: {"instructions":12435076,"diskReadBytes":260,"writeBytes":7336,"readOnly":15,"readWrite":23,"fee":"175702"}
 
---- partial 90% (close_size 170.6663858, price 1159452) ---
+--- partial 90% (close_size 170.6663858, price 1161427) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 99% (close_size 187.7330244, price 1159452) ---
+--- partial 99% (close_size 187.7330244, price 1161427) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 100% (close_size 189.6293176, price 1159452) ---
-returned: -0.2105598
-USDC 1.2116600  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 95.9315042  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
-net USDC to trader: 95.9315042
+--- partial 100% (close_size 189.6293176, price 1161427) ---
+returned: -0.5339314
+USDC 0.8882884  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 95.6081326  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> GBG7WREX2KBEQUJXDCC3VUDTCYVJIGCPF57ENPLJB7U6IAHCKD3FYV7B
+net USDC to trader: 95.6081326
 position after: null
-resources: {"instructions":13462885,"diskReadBytes":260,"writeBytes":7204,"readOnly":15,"readWrite":30,"fee":"189700"}
+resources: {"instructions":13462885,"diskReadBytes":260,"writeBytes":7204,"readOnly":15,"readWrite":30,"fee":"189779"}
 
 ######## ETH position 22783 ########
 trader CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-size 10.0000000  collateral 9.9950000  equity 10.0118389  entry 15771444444
+size 10.0000000  collateral 9.9950000  equity 9.9782339  entry 15771444444
 
---- full close_with_price (close_size 10.0000000, price 15939200000) ---
-returned: -0.1063666
-USDC 0.0136334  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 10.0086334  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 10.0086334
+--- full close_with_price (close_size 10.0000000, price 15990633333) ---
+returned: -0.1389783
+USDC 0.0189783  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 9.9760217  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 9.9760217
 position after: null
-resources: {"instructions":14757220,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"187954"}
+resources: {"instructions":14829883,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188102"}
 
---- partial 0.01% (close_size 0.0010000, price 15939200000) ---
+--- partial 0.01% (close_size 0.0010000, price 15990633333) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 1% (close_size 0.1000000, price 15939200000) ---
+--- partial 1% (close_size 0.1000000, price 15990633333) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 10% (close_size 1.0000000, price 15939200000) ---
+--- partial 10% (close_size 1.0000000, price 15990633333) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 50% (close_size 5.0000000, price 15939200000) ---
+--- partial 50% (close_size 5.0000000, price 15991133333) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 90% (close_size 9.0000000, price 15939200000) ---
+--- partial 90% (close_size 9.0000000, price 15992522222) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 99% (close_size 9.9000000, price 15939200000) ---
+--- partial 99% (close_size 9.9000000, price 15992522222) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 100% (close_size 10.0000000, price 15939200000) ---
-returned: -0.1063666
-USDC 0.0136334  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 10.0086334  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 10.0086334
+--- partial 100% (close_size 10.0000000, price 15992677778) ---
+returned: -0.1402746
+USDC 0.0202746  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 9.9747254  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 9.9747254
 position after: null
-resources: {"instructions":14758306,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188012"}
+resources: {"instructions":14830968,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188161"}
 auth: {"contract":"CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG","fn":"close_partial_with_price","calls":[{"contract":"CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN","fn":"close_position_partial","calls":[]}]}
 
 ######## SOL position 22780 ########
 trader CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-size 500.0000000  collateral 99.7500000  equity 104.5255695  entry 602366667
+size 500.0000000  collateral 99.7500000  equity 102.6994392  entry 602366667
 
---- full close_with_price (close_size 500.0000000, price 603922222) ---
-returned: -1.2912027
-USDC 4.5449973  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 104.2949973  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 104.2949973
+--- full close_with_price (close_size 500.0000000, price 606077778) ---
+returned: -3.0804418
+USDC 2.7557582  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 102.5057582  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 102.5057582
 position after: null
-resources: {"instructions":14794144,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"187965"}
+resources: {"instructions":14794144,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188083"}
 
---- partial 0.01% (close_size 0.0500000, price 603844444) ---
-returned: -0.0001226
-USDC 0.0004610  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 0.0104360  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 0.0104360
+--- partial 0.01% (close_size 0.0500000, price 606077778) ---
+returned: -0.0003080
+USDC 0.0002756  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 0.0102506  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 0.0102506
 position after: {"asset":"SOL","collateral":"997400250","direction":1,"entry_cumulative_funding":"69734090","entry_price":"602366667","id":"22780","leverage":5,"liquidation_price":"710792667","margin_mode":0,"size":"4999500000","timestamp":"1798283525","trader":"CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7"}
-resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"173887"}
+resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"174004"}
 auth: {"contract":"CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG","fn":"close_partial_with_price","calls":[{"contract":"CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN","fn":"close_position_partial","calls":[]}]}
 
---- partial 1% (close_size 5.0000000, price 603844444) ---
-returned: -0.0122664
-USDC 0.0460956  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 1.0435956  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 1.0435956
+--- partial 1% (close_size 5.0000000, price 606144444) ---
+returned: -0.0313577
+USDC 0.0270043  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 1.0245043  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 1.0245043
 position after: {"asset":"SOL","collateral":"987525000","direction":1,"entry_cumulative_funding":"69734090","entry_price":"602366667","id":"22780","leverage":5,"liquidation_price":"710792667","margin_mode":0,"size":"4950000000","timestamp":"1798283525","trader":"CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7"}
-resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"173887"}
+resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"174004"}
 
---- partial 10% (close_size 50.0000000, price 603844444) ---
-returned: -0.1226642
-USDC 0.4609558  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 10.4359558  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 10.4359558
+--- partial 10% (close_size 50.0000000, price 606144444) ---
+returned: -0.3135778
+USDC 0.2700422  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 10.2450422  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 10.2450422
 position after: {"asset":"SOL","collateral":"897750000","direction":1,"entry_cumulative_funding":"69734090","entry_price":"602366667","id":"22780","leverage":5,"liquidation_price":"710792667","margin_mode":0,"size":"4500000000","timestamp":"1798283525","trader":"CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7"}
-resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"173887"}
+resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"174004"}
 
---- partial 50% (close_size 250.0000000, price 603844444) ---
-returned: -0.6133212
-USDC 2.3047788  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 52.1797788  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 52.1797788
+--- partial 50% (close_size 250.0000000, price 606166667) ---
+returned: -1.5771124
+USDC 1.3409876  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 51.2159876  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 51.2159876
 position after: {"asset":"SOL","collateral":"498750000","direction":1,"entry_cumulative_funding":"69734090","entry_price":"602366667","id":"22780","leverage":5,"liquidation_price":"710792667","margin_mode":0,"size":"2500000000","timestamp":"1798283525","trader":"CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7"}
-resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"173887"}
+resources: {"instructions":13697889,"diskReadBytes":0,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"174004"}
 
---- partial 90% (close_size 450.0000000, price 603844444) ---
+--- partial 90% (close_size 450.0000000, price 606166667) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 99% (close_size 495.0000000, price 603844444) ---
+--- partial 99% (close_size 495.0000000, price 606166667) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 100% (close_size 500.0000000, price 603844444) ---
-returned: -1.2266424
-USDC 4.6095576  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
-USDC 104.3595576  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
-net USDC to trader: 104.3595576
+--- partial 100% (close_size 500.0000000, price 606166667) ---
+returned: -3.1542249
+USDC 2.6819751  CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE -> CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN
+USDC 102.4319751  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CAG5E6IM32GFEXGZOXWLFHNVRMDOYGPRZKZSBFXXHVJ5Q5MNJUSNQKT7
+net USDC to trader: 102.4319751
 position after: null
-resources: {"instructions":14795230,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188023"}
+resources: {"instructions":14795230,"diskReadBytes":0,"writeBytes":7404,"readOnly":16,"readWrite":30,"fee":"188141"}
 
 ######## BTC position 22625 ########
 trader CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-size 150.0000000  collateral 49.9250000  equity 15.3395626  entry 487035722222
+size 150.0000000  collateral 49.9250000  equity 14.8036265  entry 487035722222
 
---- full close_with_price (close_size 150.0000000, price 498532166667) ---
-returned: -3.5407395
-USDC 34.6621395  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 15.2628605  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 15.2628605
+--- full close_with_price (close_size 150.0000000, price 500170588889) ---
+returned: -4.0453500
+USDC 35.1667500  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 14.7582500  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 14.7582500
 position after: "unchanged"
-resources: {"instructions":13078738,"diskReadBytes":1388,"writeBytes":7308,"readOnly":16,"readWrite":30,"fee":"324791"}
+resources: {"instructions":13079670,"diskReadBytes":1388,"writeBytes":7308,"readOnly":16,"readWrite":30,"fee":"324908"}
 
---- partial 0.01% (close_size 0.0150000, price 498532166667) ---
-returned: -0.0003540
-USDC 0.0034661  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 0.0015264  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 0.0015264
+--- partial 0.01% (close_size 0.0150000, price 500171700000) ---
+returned: -0.0004045
+USDC 0.0035166  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 0.0014759  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 0.0014759
 position after: {"asset":"BTC","collateral":"499200075","direction":1,"entry_cumulative_funding":"-77781252","entry_price":"487035722222","id":"22625","leverage":3,"liquidation_price":"639640232283","margin_mode":0,"size":"1499850000","timestamp":"1796816405","trader":"CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR"}
-resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348850"}
+resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348967"}
 auth: {"contract":"CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG","fn":"close_partial_with_price","calls":[{"contract":"CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN","fn":"close_position_partial","calls":[]}]}
 
---- partial 1% (close_size 1.5000000, price 498559722222) ---
-returned: -0.0354922
-USDC 0.3467062  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 0.1525438  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 0.1525438
+--- partial 1% (close_size 1.5000000, price 500165066667) ---
+returned: -0.0404364
+USDC 0.3516504  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 0.1475996  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 0.1475996
 position after: {"asset":"BTC","collateral":"494257500","direction":1,"entry_cumulative_funding":"-77781252","entry_price":"487035722222","id":"22625","leverage":3,"liquidation_price":"639640232283","margin_mode":0,"size":"1485000000","timestamp":"1796816405","trader":"CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR"}
-resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348850"}
+resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348967"}
 
---- partial 10% (close_size 15.0000000, price 498568277778) ---
-returned: -0.3551861
-USDC 3.4673261  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 1.5251739  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 1.5251739
+--- partial 10% (close_size 15.0000000, price 500165066667) ---
+returned: -0.4043649
+USDC 3.5165049  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 1.4759951  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 1.4759951
 position after: {"asset":"BTC","collateral":"449325000","direction":1,"entry_cumulative_funding":"-77781252","entry_price":"487035722222","id":"22625","leverage":3,"liquidation_price":"639640232283","margin_mode":0,"size":"1350000000","timestamp":"1796816405","trader":"CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR"}
-resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348850"}
+resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348967"}
 
---- partial 50% (close_size 75.0000000, price 498568277778) ---
-returned: -1.7759306
-USDC 17.3366306  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 7.6258694  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 7.6258694
+--- partial 50% (close_size 75.0000000, price 500154177778) ---
+returned: -2.0201478
+USDC 17.5808478  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 7.3816522  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 7.3816522
 position after: {"asset":"BTC","collateral":"249625000","direction":1,"entry_cumulative_funding":"-77781252","entry_price":"487035722222","id":"22625","leverage":3,"liquidation_price":"639640232283","margin_mode":0,"size":"750000000","timestamp":"1796816405","trader":"CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR"}
-resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348850"}
+resources: {"instructions":12056209,"diskReadBytes":1184,"writeBytes":7428,"readOnly":16,"readWrite":23,"fee":"348967"}
 
---- partial 90% (close_size 135.0000000, price 498568277778) ---
+--- partial 90% (close_size 135.0000000, price 500154177778) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 99% (close_size 148.5000000, price 498568277778) ---
+--- partial 99% (close_size 148.5000000, price 500154177778) ---
 FAILED: HostError: Error(Contract, #27)
 router errors: 1=NotInitialized 2=AlreadyInitialized 3=Unauthorized 4=Paused 5=InvalidParameter 6=Overflow 7=DivisionByZero 20=PositionNotFound 21=InvalidLeverage 22=InsufficientCollateral 23=PositionTooLarge 24=NotPositionOwner 25=InsufficientMargin 27=PositionTooSmall 30=PriceStale 31=InvalidPrice 32=OracleUnavailable 40=InsufficientLiquidity 41=InvalidAmount 42=InsufficientBalance 43=DepositCapExceeded 50=NotLiquidatable 55=FundingIntervalNotElapsed 60=OrderNotFound 61=OrderNotPending 62=OrderNotTriggered 64=NotOrderOwner 65=InvalidTriggerPrice 66=InvalidSlippageTolerance 67=OrderAlreadyExists 69=InvalidTrailingPercent 70=PostOnlyViolation 76=CrossMarginInsufficientBalance 77=CrossMarginInsufficientFreeMargin 78=CrossMarginNotLiquidatable 79=CrossMarginNoPositions 80=CrossMarginOrderNotSupported 81=PriceDeviationTooHigh 82=OpenInterestCapExceeded 83=LiquidationCooldown 84=AdlNotActive 85=AdlNotEligible 86=LiquidationNotConfirmed 87=AcceptablePriceExceeded 88=AssetRiskNotConfigured 89=SkewCapExceeded 90=Frozen 91=NetsToZero 92=AssetHalted 93=WithdrawCooldownActive
 
---- partial 100% (close_size 150.0000000, price 498568277778) ---
-returned: -3.5518612
-USDC 34.6732612  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
-USDC 15.2517388  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
-net USDC to trader: 15.2517388
+--- partial 100% (close_size 150.0000000, price 500154177778) ---
+returned: -4.0402956
+USDC 35.1616956  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE
+USDC 14.7633044  CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN -> CCCSZI24AKHF6DXCYGNCSAVLBYVIVI7UZPMCEKRASJDA6XVQJ3VFDGTR
+net USDC to trader: 14.7633044
 position after: "unchanged"
-resources: {"instructions":13079824,"diskReadBytes":1388,"writeBytes":7308,"readOnly":16,"readWrite":30,"fee":"324849"}
+resources: {"instructions":13080756,"diskReadBytes":1388,"writeBytes":7308,"readOnly":16,"readWrite":30,"fee":"324967"}
 build job: success
