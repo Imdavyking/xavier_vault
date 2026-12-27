@@ -1,0 +1,33 @@
+name: Read Noether contract interfaces (testnet, read-only)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stellar/stellar-cli@v30.0.1
+      - name: Create and fund a throwaway testnet account (no secret is stored)
+        run: stellar keys generate inspector --network testnet --fund
+      - name: Dump contract functions and their arguments
+        run: |
+          mkdir -p out
+          for name in market router shim vault noeracle; do
+            case $name in
+              market) id=CBHHWFAYLB3SXJCE232DC6WNSK74IBEOROAGCI2AFBA2H5NQOH2KYKNN ;;
+              router) id=CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG ;;
+              shim) id=CDRQJDCZ2EKIVAM6D6U2YFTE7VNMN3TFUUJGZ5SKAFB5TCLMSHSSWU6N ;;
+              vault) id=CBSWA5P75NGV2LP5KOY7A7LOAX2CENI5OYBSJ5IVLHENKQJF2I3ZBSYE ;;
+              noeracle) id=CBTO5K2NLG2KYHQDL5ME4SWFQ5GRR7GVU4DFATOXGVS3OUJJDFF2YYNS ;;
+            esac
+            echo "===== $name $id =====" | tee -a out/all.txt
+            stellar contract info interface --id "$id" --network testnet 2>&1 | tee -a out/all.txt || true
+            stellar contract invoke --id "$id" --network testnet --source-account inspector -- --help 2>&1 | tee "out/$name.txt" >> out/all.txt || true
+            echo >> out/all.txt
+          done
+      - name: Print results
+        run: cat out/all.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noether-interfaces
+          path: out/
