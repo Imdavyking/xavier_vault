@@ -1,3 +1,4 @@
+use crate::PriceAttestation;
 use crate::{Config, Rules, Status, Vault, VaultClient};
 use soroban_sdk::{
     symbol_short,
@@ -312,4 +313,133 @@ fn testnet_reserve_stays_out_of_the_share_price() {
     assert_eq!(w.vault.state().nav, nav);
     w.vault.withdraw_reserve(&(500 * U));
     assert_eq!(w.vault.testnet_reserve(), 0);
+}
+
+/// Stand-ins for Noether, with the same call depth as the real ones: the vault calls the
+/// router, the router calls the market, and the market requires the trader's authorisation.
+mod mock {
+    use soroban_sdk::{contract, contractimpl, symbol_short, token::TokenClient, Address, Env, IntoVal, Map, Symbol, Val};
+
+    #[contract]
+    pub struct Market;
+
+    #[contractimpl]
+    impl Market {
+        pub fn __constructor(env: Env, token: Address) {
+            env.storage().instance().set(&symbol_short!("token"), &token);
+        }
+        pub fn set_payout(env: Env, payout: i128) {
+            env.storage().instance().set(&symbol_short!("payout"), &payout);
+        }
+        pub fn open_position(env: Env, trader: Address, _asset: Symbol, collateral: i128, _l: u32, _d: u32, _p: i128) -> Map<Symbol, Val> {
+            trader.require_auth();
+            let token: Address = env.storage().instance().get(&symbol_short!("token")).unwrap();
+            TokenClient::new(&env, &token).transfer(&trader, &env.current_contract_address(), &collateral);
+            env.storage().instance().set(&symbol_short!("payout"), &collateral);
+            Map::from_array(&env, [(symbol_short!("id"), 7u64.into_val(&env))])
+        }
+        pub fn close_position(env: Env, trader: Address, _id: u64, _p: i128) -> i128 {
+            trader.require_auth();
+            let token: Address = env.storage().instance().get(&symbol_short!("token")).unwrap();
+            let payout: i128 = env.storage().instance().get(&symbol_short!("payout")).unwrap();
+            TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &trader, &payout);
+            payout
+        }
+        pub fn get_position(env: Env, _id: u64) -> Option<Val> {
+            Some(1u32.into_val(&env))
+        }
+        pub fn get_position_equity(env: Env, _id: u64) -> i128 {
+            env.storage().instance().get(&symbol_short!("payout")).unwrap()
+        }
+    }
+
+    pub mod router {
+        use crate::PriceAttestation;
+        use soroban_sdk::{contract, contractimpl, symbol_short, vec, Address, Env, IntoVal, Map, Symbol, Val};
+
+        #[contract]
+        pub struct Router;
+
+        #[contractimpl]
+        impl Router {
+            pub fn __constructor(env: Env, market: Address) {
+                env.storage().instance().set(&symbol_short!("market"), &market);
+            }
+            pub fn get_market(env: Env) -> Address {
+                env.storage().instance().get(&symbol_short!("market")).unwrap()
+            }
+            pub fn open_with_price(env: Env, trader: Address, collateral: i128, leverage: u32, direction: u32, price: i128, att: PriceAttestation) -> Map<Symbol, Val> {
+                let args = vec![&env, trader.into_val(&env), att.asset.into_val(&env), collateral.into_val(&env), leverage.into_val(&env), direction.into_val(&env), price.into_val(&env)];
+                env.invoke_contract(&Self::get_market(env.clone()), &Symbol::new(&env, "open_position"), args)
+            }
+            pub fn close_with_price(env: Env, trader: Address, id: u64, price: i128, _att: PriceAttestation) -> i128 {
+                let args = vec![&env, trader.into_val(&env), id.into_val(&env), price.into_val(&env)];
+                env.invoke_contract(&Self::get_market(env.clone()), &Symbol::new(&env, "close_position"), args)
+            }
+        }
+    }
+}
+
+/// Opens a Noether pair, lets the short return `percent` of its collateral, closes, and
+/// returns the changes in depositor value, buffer and owed.
+fn noether_round_trip(percent: i128, buffer: i128) -> (i128, i128, i128) {
+    let w = World::new();
+    w.vault.add_market(&BTC, &4_000);
+    w.vault.deposit(&w.user, &(1_000 * U), &0);
+    let admin = Address::generate(&w.env);
+    let token = w.env.register_stellar_asset_contract_v2(admin).address();
+    let market = w.env.register(mock::Market, (token.clone(),));
+    let router = w.env.register(mock::router::Router, (market.clone(),));
+    let funder = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &token).mint(&funder, &(500 * U));
+    StellarAssetClient::new(&w.env, &token).mint(&market, &(500 * U));
+    w.vault.set_testnet_mode(&true, &token);
+    w.vault.set_noether(&router);
+    w.vault.fund_reserve(&funder, &(500 * U));
+    if buffer > 0 {
+        w.vault.fund_buffer(&w.user, &buffer);
+    }
+    let before = w.vault.state().nav;
+
+    let note = BytesN::from_array(&w.env, &[1; 32]);
+    let id = w.vault.propose(&BTC, &note);
+    let att = PriceAttestation {
+        asset: BTC,
+        prices: Vec::new(&w.env),
+        pubkeys: Vec::new(&w.env),
+        round_id: 1,
+        sigs: Vec::new(&w.env),
+        timestamp: 1_800_000_000,
+    };
+    assert!(w.vault.try_open_noether(&id, &0, &att, &note).is_err()); // needs the Sentinel first
+    w.vault.sign_off(&id, &note);
+    w.vault.open_noether(&id, &0, &att, &note);
+    let aside = w.vault.noether_leg().unwrap().aside;
+    assert_eq!(w.vault.testnet_reserve(), 500 * U - aside);
+    assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
+
+    mock::MarketClient::new(&w.env, &market).set_payout(&(aside * percent / 100));
+    w.vault.close_noether(&w.strategist, &0, &att);
+    assert!(w.vault.noether_leg().is_none());
+    let gain = aside * percent / 100 - aside;
+    let owed = w.vault.testnet_owed();
+    // Desk fees cost a little, so compare with the trading gain taken out.
+    let moved = w.vault.state().nav - before - (gain - owed);
+    assert!(moved <= 0 && moved > -U, "fees only: {moved}");
+    (gain, w.vault.testnet_buffer() - buffer, owed)
+}
+
+#[test]
+fn a_noether_loss_goes_to_the_reserve_owner() {
+    let (gain, buffer, owed) = noether_round_trip(80, 0);
+    assert!(gain < 0);
+    assert_eq!((buffer, owed), (-gain, 0));
+}
+
+#[test]
+fn a_noether_profit_comes_from_the_buffer_and_the_rest_is_owed() {
+    let (gain, buffer, owed) = noether_round_trip(120, 100 * U);
+    assert_eq!((buffer, owed), (-gain, 0));
+    let (gain, _, owed) = noether_round_trip(120, 0);
+    assert_eq!(owed, gain);
 }

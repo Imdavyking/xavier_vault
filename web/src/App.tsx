@@ -161,7 +161,7 @@ export function App() {
                 config={config}
                 address={address}
                 busy={busy}
-                run={(action) => run("reserve", "Reserve funded.", action)}
+                run={(action) => run("reserve", "Vault funded.", action)}
               />
             )}
             <Send
