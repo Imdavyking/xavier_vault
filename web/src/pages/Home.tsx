@@ -66,7 +66,7 @@ export function Home() {
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:py-20 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <div>
             <h1 className="max-w-xl text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-              Earn what leveraged traders pay, without betting on price.
+              Earn what leveraged traders pay, with price risk hedged.
             </h1>
             <p className="mt-5 max-w-lg text-lg text-soft">
               Put dollars in. Xavier holds crypto test tokens, shorts the same amount, and keeps the funding.

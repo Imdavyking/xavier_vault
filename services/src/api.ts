@@ -44,6 +44,9 @@ const TYPES: Record<string, string> = {
 
 const hits = new Map<string, number[]>();
 function limit(key: string, max: number, windowMs: number) {
+  // A ceiling per route too, because a forwarded address can be forged.
+  const route = key.slice(0, key.indexOf(":"));
+  if (route !== "all") limit(`all:${route}`, max * 10, windowMs);
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= max)
@@ -116,7 +119,9 @@ async function streamChat(res: ServerResponse, input: ChatInput) {
 }
 
 async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
-  const ip = req.socket.remoteAddress ?? "";
+  // Behind Render's proxy the socket address is shared by every visitor.
+  const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
+  const ip = forwarded || (req.socket.remoteAddress ?? "");
   const route = `${req.method} ${url.pathname}`;
   if (route === "GET /api/config") {
     return reply(res, 200, {
