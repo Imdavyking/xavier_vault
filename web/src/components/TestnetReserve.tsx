@@ -39,8 +39,7 @@ export function TestnetReserve({ config, address, busy, run }: Props) {
     <section className="space-y-3 rounded-xl border border-alert/40 p-4 text-sm">
       <h2 className="font-bold">Testnet mode: Noether USDC reserve</h2>
       <p>
-        In the vault: {(Number(reserve) / 1e7).toLocaleString()} Noether USDC. Funding it is not a
-        deposit: you get no shares for it.
+        In the vault: {(Number(reserve) / 1e7).toLocaleString()} Noether USDC. Noether's testnet takes its own USDC for margin, so the project supplies it. You don't need to add any to deposit, and adding it earns no shares.
       </p>
       {address ? (
         <>

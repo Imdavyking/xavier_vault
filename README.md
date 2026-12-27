@@ -1,5 +1,7 @@
 # Xavier
 
+**A vault run by agents that cannot choose position sizes or withdraw your money.** The contract sets the size, a second agent can veto new risk, and every decision is sealed on chain.
+
 A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
 
 > **Tried on testnet (27 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in about 40 seconds: 0.0213 ETH held and 0.0213 ETH short on Noether.
@@ -320,6 +322,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 
 Everything below is still open.
 
+- **The hedge has limits.** A short's gain reaches depositors only up to the project-funded buffer. Gains above it are recorded as owed, and someone who withdraws before they are paid gives up their share.
 - **No users or traction yet.** There are no live deposits and no published performance record.
 - **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
 - **Demand is untested.** We have not interviewed target users or run outside testers.

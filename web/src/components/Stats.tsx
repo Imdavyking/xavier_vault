@@ -13,7 +13,7 @@ export function Stats({ vault }: { vault?: Vault }) {
   const items = [
     ['Vault value', vault && usd(vault.totalValueUsd, 0)],
     ['xvUSD price', vault && usd(vault.xvUsdPrice, 4)],
-    ['Funding rate now, yearly', vault && `${yearly.toFixed(1)}%`],
+    ['Testnet funding, yearly', vault && `${yearly.toFixed(1)}%`],
     ['Put to work', vault && `${hedged.toFixed(0)}%`],
   ];
   return (
@@ -24,6 +24,7 @@ export function Stats({ vault }: { vault?: Vault }) {
           <dd translate="no" className="mt-1 font-display text-2xl font-bold sm:text-3xl">{value ?? <Skeleton className="h-8 w-24" />}</dd>
         </div>
       ))}
+      <p className="col-span-full bg-white px-4 py-2 text-sm text-soft sm:px-5">Testnet funding rates can be far higher than real markets. They are not a return to expect.</p>
     </dl>
   );
 }
