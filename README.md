@@ -1,27 +1,31 @@
 # Xavier
 
-A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. It runs in rounds. You can also send your vault shares with the amount hidden.
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
 
 ## Testnet contracts
 
-Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md). The addresses below need a fresh deployment to match the current code.
+These match [`deployments.json`](deployments.json). Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
 
 | Contract | Address |
 | --- | --- |
-| Vault and xvUSD token | [`CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW`](https://stellar.expert/explorer/testnet/contract/CBOJD2UDBA434A3V3SSD7BXFOKV6PRIW6HP27GXCR37KLLBVF2HZXWPW) |
-| Price feed | [`CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM`](https://stellar.expert/explorer/testnet/contract/CAZBT7QMKXSVSTEE7R7JJYPDWZRWAM4YT5ANWYXI3K7RSALVRTMO35TM) |
-| Spot desk | [`CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH`](https://stellar.expert/explorer/testnet/contract/CALDEUYP5YWCLQ6BFJG3HQJMZRSQRJP4GPKZQ6KCGWWHLOLE35A6CXIH) |
-| Confidential xvUSD | [`CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD`](https://stellar.expert/explorer/testnet/contract/CD4DYMXNHZIBQ34IH6WTQGTE6AUV5VFPG3QHUBU44PZWA5DYFOUC57XD) |
-| Confidential verifier | [`CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4`](https://stellar.expert/explorer/testnet/contract/CC5IYEOILIG6NDKXOGZAOHEPEZ3KGL57G2WEE4DRDPZULB3T37SM4FP4) |
-| Confidential auditor | [`CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC`](https://stellar.expert/explorer/testnet/contract/CDCILDBHFO3ZJMSW3DOHC7ER7JQJ5ZGJSV5XGB6MPEDEO5GN6U5NENBC) |
-| Admin account (post-quantum) | [`CDOSWDOXO6ZLS5O2IEPERIQIQGRFTZ5445ZRNZRLNK7S52OSWRZTYUPW`](https://stellar.expert/explorer/testnet/contract/CDOSWDOXO6ZLS5O2IEPERIQIQGRFTZ5445ZRNZRLNK7S52OSWRZTYUPW) |
-| Strategist account | [`CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4`](https://stellar.expert/explorer/testnet/contract/CBUFK5JAHFTSTPKI7NQ4TNQEY7N2MQTWPVCK3KNDI4NQB7LG4V7YHUV4) |
-| Sentinel account | [`CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM`](https://stellar.expert/explorer/testnet/contract/CA2GBURRPAXP5SWETXTWXIGQ3J7ICHU7R375ISQLI7KCW3UOUFLROHCM) |
-| Publisher account | [`CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ`](https://stellar.expert/explorer/testnet/contract/CBRTIH7M76QN4WFFZOMRC5U442NYD5WRK6OS4YBDOUBRY7Q7DGU4HIMJ) |
-| XAU test asset (current deployment, before the crypto markets) | [`CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE`](https://stellar.expert/explorer/testnet/contract/CBBWINUJPUSD45SACP2RKISKCA53H3PEABBBDOT664JWTI76K4K3QJKE) |
-| SPY test asset | [`CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X`](https://stellar.expert/explorer/testnet/contract/CAX64HPBAA2HH2LIVJPQCPR45O3MCR2P22PG2RLJQID7SGECMV33V55X) |
-| AAPL test asset | [`CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2`](https://stellar.expert/explorer/testnet/contract/CBLX2XHLNDP74I4CPMLW7KXHLYBTWKI4TBG5VXECSOKNLWEELRDW6ZV2) |
+| Vault and xvUSD token | [`CDZKE3MLIVWFLKJOV5ZADTJR67DQXYD5JJACLAFGKNT7YLXLVNA4UIOU`](https://stellar.expert/explorer/testnet/contract/CDZKE3MLIVWFLKJOV5ZADTJR67DQXYD5JJACLAFGKNT7YLXLVNA4UIOU) |
+| Price feed | [`CBZENW7EMF6Z2HBPIOVCQTDTQKNE3L4VBBOOJEKTLJ7AKU3IX7Y73B4G`](https://stellar.expert/explorer/testnet/contract/CBZENW7EMF6Z2HBPIOVCQTDTQKNE3L4VBBOOJEKTLJ7AKU3IX7Y73B4G) |
+| Spot desk | [`CDK37EAV5BA4WEWBD2HCP36TAWAJ2FQEMMYX7E3XL5LBHG5VAUIRO7SA`](https://stellar.expert/explorer/testnet/contract/CDK37EAV5BA4WEWBD2HCP36TAWAJ2FQEMMYX7E3XL5LBHG5VAUIRO7SA) |
+| Confidential xvUSD | [`CDT6GTUKW7JP2INPLVHQ5FYCDEMMJMQ6GMJFFBBS64GBLE5D7WJPBEPN`](https://stellar.expert/explorer/testnet/contract/CDT6GTUKW7JP2INPLVHQ5FYCDEMMJMQ6GMJFFBBS64GBLE5D7WJPBEPN) |
+| Confidential verifier | [`CBIU3VMBXEW36KTG2V2OK2WZNOUGJJES74T25EHXXZOTW4Z5WC53TDTM`](https://stellar.expert/explorer/testnet/contract/CBIU3VMBXEW36KTG2V2OK2WZNOUGJJES74T25EHXXZOTW4Z5WC53TDTM) |
+| Confidential auditor | [`CCQDVZXZNDOZWSJLRZZZDJIU5GSQOY7Y2YR33GYDRUPCHIMAHOUSXVF7`](https://stellar.expert/explorer/testnet/contract/CCQDVZXZNDOZWSJLRZZZDJIU5GSQOY7Y2YR33GYDRUPCHIMAHOUSXVF7) |
+| Admin account (post-quantum) | [`CBKPG2LAKU2XEPWVQ7GYFDURMC5MJMV2XMGTPWAKOQPCECWFS3NJERK2`](https://stellar.expert/explorer/testnet/contract/CBKPG2LAKU2XEPWVQ7GYFDURMC5MJMV2XMGTPWAKOQPCECWFS3NJERK2) |
+| Strategist account | [`CBGXPEG5TK7UI3TNXJLPO64ZVYVVDULV3DOBF5EGTNP2C73T2YYTDWSQ`](https://stellar.expert/explorer/testnet/contract/CBGXPEG5TK7UI3TNXJLPO64ZVYVVDULV3DOBF5EGTNP2C73T2YYTDWSQ) |
+| Sentinel account | [`CC36EKL52JVQEIHLBXOUI4JZWECY2WYZFKF5N663O73SPNNUBSZODRRY`](https://stellar.expert/explorer/testnet/contract/CC36EKL52JVQEIHLBXOUI4JZWECY2WYZFKF5N663O73SPNNUBSZODRRY) |
+| Publisher account | [`CAROXHSF4YAWUUWBGQGNQA3SAMA2NG5HVCPPLGSJG4SXS76OSTMMXT7J`](https://stellar.expert/explorer/testnet/contract/CAROXHSF4YAWUUWBGQGNQA3SAMA2NG5HVCPPLGSJG4SXS76OSTMMXT7J) |
+| BTC test asset | [`CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM`](https://stellar.expert/explorer/testnet/contract/CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM) |
+| ETH test asset | [`CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG`](https://stellar.expert/explorer/testnet/contract/CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG) |
+| XLM test asset | [`CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2`](https://stellar.expert/explorer/testnet/contract/CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2) |
+| SOL test asset | [`CC3HYYQP2SLQB5GIWXNOE6QPMV22AGT7QLUQLZGRQYY3PM5VI5FQW3X2`](https://stellar.expert/explorer/testnet/contract/CC3HYYQP2SLQB5GIWXNOE6QPMV22AGT7QLUQLZGRQYY3PM5VI5FQW3X2) |
 | USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| Noether router | [`CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG`](https://stellar.expert/explorer/testnet/contract/CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG) |
+| Noether test USDC | [`CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4`](https://stellar.expert/explorer/testnet/contract/CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4) |
+| Passkey WebAuthn verifier | [`CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) |
 
 ## The problem
 
@@ -42,7 +46,7 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
 4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
-6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
+6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable. With `PINATA_JWT` set, the text is also pinned to IPFS so it survives a restart.
 7. A position stays open until funding falls below the exit rate, then it is closed. If the vault outgrows it, the Strategist closes it so it reopens bigger, at most once a day per market and only when that deploys at least 20% more of the vault.
 8. You can withdraw at any time. With positions open, see below.
 
@@ -63,6 +67,18 @@ Noether's testnet perps take their own USDC, not Circle's. The vault swaps the t
 Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events in [Noether's public API](https://docs.noether.exchange) and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the API separately and vetoes a rate that does not match. Both rely on that one API.
 
 A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM, SOL. An open position is not moved to a better rate until it closes.
+
+### What the Sentinel checks
+
+It vetoes a proposal to open if any of these is true:
+
+- the on-chain price is more than 6% from CoinGecko, or in live mode CoinGecko has no recent price
+- the price has moved more than 0.75% since the proposal
+- the share price is more than 3% below the peak it has seen
+- the position is larger than the market is allowed
+- funding is below the entry level, or Noether's rate is missing or does not match the published one
+
+With `OPENROUTER_API_KEY` set, a model can add a veto but cannot overturn one. The Sentinel pauses the vault if the share price falls more than 6% below the peak it has seen since it started.
 
 ## Post-quantum signatures
 
@@ -86,9 +102,16 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Open when funding is at least | 5% a year |
 | Close when funding is below | 0% |
 | Price move allowed before execution | 1% |
-| Cap per market | 40% of the vault, highest funding first |
+| Slippage limit | 0.5% |
+| Proposal expires after | 15 minutes |
+| Oldest price or funding rate accepted | 30 minutes |
+| Smallest deposit | 1 USDC |
+| Spot desk fee | 0.05% |
+| Cap per market | 40% of the dollars outside the buffer, highest funding first |
 
-A position needs about 44 USDC deposited. Below that nothing opens.
+A market can take more than its cap when that is what the smallest position needs, or when the remainder is too small to open another.
+
+The vault needs to hold about 44 USDC before anything opens. The app warns before a deposit that would sit idle, and before a withdrawal that would close a whole position.
 
 ## The web app
 
@@ -104,7 +127,7 @@ A position needs about 44 USDC deposited. Below that nothing opens.
 | --- | --- |
 | Vault, xvUSD (SEP-41), sizing, veto, decision seal | Real Soroban contracts |
 | Passkey smart wallet | OpenZeppelin smart account through `smart-account-kit` |
-| Gasless deposits | A sponsor account in the API pays fees for wallet creation and vault actions only |
+| Gasless deposits | A sponsor account in the API pays fees for wallet creation, vault actions, token sends from smart wallets and private transfer actions |
 | USDC | Circle's testnet USDC |
 | BTC, ETH, XLM, SOL | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
@@ -148,6 +171,14 @@ The burn names Circle's `CctpForwarder` as recipient and caller, with your Stell
 
 See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow and the app runs on Render.
 
+| Workflow | What it does |
+| --- | --- |
+| Deploy contracts to testnet | First deployment. It stops if `deployments.json` already exists |
+| Deploy confidential tokens to testnet | Adds the private xvUSD wrapper to an existing deployment |
+| Redeploy everything to testnet | Replaces the vault and confidential tokens and commits the new IDs |
+| Post-quantum testnet check | Tests the hybrid account on testnet |
+| Read Noether contract interfaces | Prints Noether's contract functions, read-only |
+
 ## Requirements
 
 - Node 22.12 or later
@@ -157,13 +188,18 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 ## How to run
 
-Real testnet USDC cannot be minted, so the first run stops and prints an address to fund with 5 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards.
+The repository includes `deployments.json` for the hosted testnet deployment, and `./run.sh` skips deploying when that file exists. To run your own copy, delete it first:
 
 ```sh
+rm deployments.json
 ./run.sh
 ```
 
-This builds the contracts, deploys to testnet on the first run, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
+To run against the listed contracts instead, you need the `MASTER_SECRET` or `.env` they were deployed with.
+
+Real testnet USDC cannot be minted, so the first deploy stops and prints an address to fund with 5 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards.
+
+`./run.sh` builds the contracts, deploys to testnet if `deployments.json` is missing, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
 
 Then:
 
@@ -172,6 +208,21 @@ Then:
 3. **Deposit**. The Strategist then opens a position.
 
 Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
+
+## Settings
+
+All optional for a local run. See [.env.example](.env.example).
+
+| Variable | Effect |
+| --- | --- |
+| `MASTER_SECRET` | 32 characters or more. Account keys, post-quantum seeds and the auditor key come from it |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Model-written explanations and free-form chat. Default model `anthropic/claude-haiku-5.5` |
+| `PRICE_MODE` | `live` (default) or `sim` |
+| `COINGECKO_API_KEY` | Higher rate limit for the Sentinel's price check |
+| `PINATA_JWT`, `PINATA_GATEWAY` | Pin decision notes to IPFS and read them back |
+| `NOETHER_API_URL` | Where funding rates are read |
+| `WEB_URL` | Public address of the site, used in links and paid routes |
+| `PORT`, `LOOP_SECONDS` | Defaults 8787 and 30 |
 
 ## Paid access for agents (x402)
 
@@ -265,8 +316,11 @@ This is a proposed sequence, not a commitment. It depends first on Noether launc
 ## Layout
 
 ```
-contracts/   common, price-feed, spot-desk, vault
-services/    deploy, keeper, strategist, sentinel, API, sponsor, x402, MCP
-web/         passkey wallet, vault view, chat, decision ledger
-scripts/     build, registry
+contracts/      common, price-feed, spot-desk, vault
+confidential/   confidential token, verifier, auditor
+pq-account/     Ed25519 + ML-DSA-65 role account
+services/       deploy, keeper, strategist, sentinel, API, sponsor, x402, MCP
+web/            homepage, app, docs
+scripts/        builds, registry
+.github/        deploy and check workflows
 ```
