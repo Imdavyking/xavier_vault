@@ -676,3 +676,78 @@ fn a_liquidated_short_does_not_trap_a_leaver() {
     assert!(w.vault.withdraw_early(&w.user, &half, &0, &w.atts()) > 0);
     assert!(w.vault.noether_leg(&BTC).is_none());
 }
+
+// ---- Failure paths: stale prices, empty reserve, liquidation, early withdrawal ----
+
+/// Moves past max_price_age without refreshing the feed.
+fn go_stale(w: &World) {
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 601);
+}
+
+#[test]
+fn stale_prices_block_deposits_and_early_exits_while_positions_are_open() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    go_stale(&w);
+    assert!(w.vault.try_deposit(&w.user, &(10 * U), &0).is_err());
+    assert!(w.vault.try_withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &w.atts()).is_err());
+    assert!(w.vault.try_protect(&BTC).is_err());
+    assert!(w.vault.noether_leg(&BTC).is_some());
+}
+
+#[test]
+fn stale_prices_do_not_trap_depositors_with_nothing_open() {
+    let w = World::new();
+    w.vault.deposit(&w.user, &(100 * U), &0);
+    go_stale(&w);
+    w.vault.withdraw(&w.user, &w.vault.balance(&w.user), &0);
+    assert_eq!(w.usd_of(&w.user), 20_000 * U);
+}
+
+#[test]
+fn an_empty_reserve_stops_a_position_from_opening() {
+    let w = World::new();
+    w.start(1_000);
+    w.vault.withdraw_reserve(&w.vault.testnet_reserve());
+    w.vault.set_funding(&BTC, &1_000);
+    let id = w.vault.propose(&BTC, &w.note(1));
+    w.vault.sign_off(&id, &w.note(2));
+    assert!(w.vault.try_execute(&id, &(3_960 * U), &w.att(&BTC), &w.note(3)).is_err());
+    assert!(w.vault.noether_leg(&BTC).is_none());
+}
+
+#[test]
+fn a_liquidated_short_can_be_closed_and_the_depositor_can_leave() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.set_price(&BTC, 6_000);
+    w.close(&w.strategist, &BTC);
+    assert!(w.vault.noether_leg(&BTC).is_none());
+    let got = w.vault.withdraw(&w.user, &w.vault.balance(&w.user), &0);
+    assert!(got > 0);
+}
+
+#[test]
+fn leaving_early_cannot_burn_more_than_the_supply_or_nothing() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let too_many = w.vault.total_supply() + 1;
+    assert!(w.vault.try_withdraw_early(&w.user, &too_many, &0, &w.atts()).is_err());
+    assert!(w.vault.try_withdraw_early(&w.user, &0, &0, &w.atts()).is_err());
+}
+
+/// Known risk, see docs/THREAT_MODEL.md: the desk admin can take the dollars the desk needs to buy spot back.
+#[test]
+fn a_drained_desk_stops_open_positions_from_being_unwound() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let desk = w.vault.get_config().desk;
+    let held = TokenClient::new(&w.env, &w.usd).balance(&desk);
+    SpotDeskClient::new(&w.env, &desk).withdraw(&w.usd, &held);
+    assert!(w.vault.try_withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &w.atts()).is_err());
+    assert!(w.vault.noether_leg(&BTC).is_some());
+}
