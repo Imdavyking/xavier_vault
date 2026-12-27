@@ -1,0 +1,31 @@
+name: Noether simulation (read-only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [crypto-markets]
+    paths: ['services/src/simulate-noether.ts', '.github/workflows/noether-simulate.yml']
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Simulate (nothing is signed or submitted)
+        run: |
+          set +e
+          npx tsx src/simulate-noether.ts > out.txt 2>&1
+          status=$?
+          cat out.txt
+          # Also as an annotation, so the result is readable without downloading logs.
+          body=$(head -c 60000 out.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=simulation::$body"
+          exit $status
