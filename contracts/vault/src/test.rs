@@ -262,6 +262,7 @@ impl World {
     /// Deposit, then start the first round.
     fn start(&self, dollars: i128) {
         self.vault.deposit(&self.user, &(dollars * U), &0);
+        self.vault.set_funding(&BTC, &1_000);
         self.vault.start_round();
     }
     fn usd_of(&self, a: &Address) -> i128 {
@@ -328,6 +329,7 @@ fn the_next_round_waits_for_the_withdraw_window() {
     w.wait(ROUND);
     assert!(w.vault.try_start_round().is_err());
     w.wait(86_400);
+    w.vault.set_funding(&BTC, &1_000);
     w.vault.start_round();
 }
 
@@ -349,8 +351,6 @@ fn an_empty_vault_cannot_start_a_round() {
 fn nothing_opens_without_fresh_funding() {
     let w = World::new();
     w.start(1_000);
-    assert!(w.vault.try_propose(&BTC, &w.note(1)).is_err());
-    w.vault.set_funding(&BTC, &1_000);
     w.wait(601);
     assert!(w.vault.try_propose(&BTC, &w.note(1)).is_err());
 }
@@ -463,4 +463,53 @@ fn opening_works_with_strict_authorisation() {
     }]);
     w.vault.execute(&id, &(3_960 * U), &w.att(&BTC), &w.note(3));
     assert!(w.vault.noether_leg(&BTC).is_some());
+}
+
+#[test]
+fn a_small_deposit_goes_to_the_best_funded_market() {
+    let w = World::new();
+    w.vault.deposit(&w.user, &(50 * U), &0);
+    let (eth, xlm) = (Symbol::new(&w.env, "ETH"), Symbol::new(&w.env, "XLM"));
+    w.vault.set_funding(&BTC, &-43_800);
+    w.vault.set_funding(&eth, &1_000);
+    w.vault.set_funding(&xlm, &2_000);
+    w.vault.start_round();
+    let targets: Vec<bool> = {
+        let mut v = Vec::new(&w.env);
+        for m in w.vault.state().markets.iter() {
+            v.push_back(m.target > 0);
+        }
+        v
+    };
+    assert_eq!(targets, vec![&w.env, false, false, true, false]);
+    assert!(w.vault.try_propose(&eth, &w.note(1)).is_err());
+    let id = w.vault.propose(&xlm, &w.note(1));
+    w.vault.sign_off(&id, &w.note(2));
+    w.vault.execute(&id, &(w.price(&xlm) / PRICE * U * 99 / 100), &w.att(&xlm), &w.note(3));
+    assert!(w.vault.noether_leg(&xlm).unwrap().aside >= 10 * U);
+}
+
+#[test]
+fn a_large_deposit_spreads_from_the_best_rate_down() {
+    let w = World::new();
+    w.vault.deposit(&w.user, &(1_000 * U), &0);
+    for (i, (n, ..)) in MARKETS.iter().enumerate() {
+        w.vault.set_funding(&Symbol::new(&w.env, n), &(1_000 + i as i128));
+    }
+    let values = w.vault.state().markets;
+    // Caps of 30, 25, 25 and 20%: SOL, XLM and ETH rank first, BTC takes what is left.
+    for m in values.iter() {
+        assert!(m.target > 0, "{:?}", m.symbol);
+    }
+}
+
+#[test]
+fn no_round_starts_when_nothing_is_big_enough() {
+    let w = World::new();
+    w.vault.deposit(&w.user, &(40 * U), &0);
+    w.vault.set_funding(&BTC, &1_000);
+    assert!(w.vault.try_start_round().is_err());
+    w.vault.deposit(&w.user, &(4 * U), &0);
+    w.vault.start_round();
+    w.open(&BTC);
 }

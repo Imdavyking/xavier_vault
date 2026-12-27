@@ -26,7 +26,7 @@ use soroban_sdk::{
     token::TokenClient,
     vec,
     xdr::ToXdr,
-    Address, BytesN, Env, IntoVal, MuxedAddress, String, Symbol, Val, Vec,
+    Address, BytesN, Env, IntoVal, Map, MuxedAddress, String, Symbol, Val, Vec,
 };
 use stellar_tokens::fungible::{Base, FungibleToken};
 use xavier_common::{mul_div, price_of, value, DeskClient, BPS, PRICE, TTL_MAX, TTL_MIN};
@@ -314,9 +314,52 @@ fn funding(env: &Env, r: &Rules, symbol: &Symbol) -> Option<i128> {
     (env.ledger().timestamp() <= f.at + r.max_price_age).then_some(f.rate_bps)
 }
 
+/// The fewest dollars (spot plus margin) that can open a position Noether accepts,
+/// with one dollar spare for rounding.
+fn min_budget(env: &Env, r: &Rules) -> i128 {
+    let all = BPS + r.margin_bps as i128 + r.slippage_bps as i128;
+    mul_div(env, noether::MIN_COLLATERAL, all, r.margin_bps as i128) + 10_000_000
+}
+
+/// Splits the dollars not yet in a position across markets, highest funding first.
+/// A market gets up to its cap, or the smallest workable position if the cap is
+/// below that. A remainder too small to open anything goes with the last one.
+/// Equal rates keep the order the markets were listed in.
+fn allocate(env: &Env, c: &Config, r: &Rules, nav: i128) -> Map<Symbol, i128> {
+    let mut left = mul_div(env, nav, BPS - r.buffer_bps as i128, BPS);
+    let deployable = left;
+    let mut waiting: Vec<(Symbol, i128)> = Vec::new(env);
+    for s in markets(env).iter() {
+        if let Some(l) = leg(env, &s) {
+            left -= value(env, l.units, price_of(env, &c.oracle, &s, r.max_price_age)) + l.aside;
+        } else if let Some(rate) = funding(env, r, &s).filter(|x| *x >= r.enter_rate_bps) {
+            let at = waiting.iter().position(|(_, other)| rate > other).map_or(waiting.len(), |i| i as u32);
+            waiting.insert(at, (s, rate));
+        }
+    }
+    let least = min_budget(env, r);
+    let mut out = Map::new(env);
+    for (s, _) in waiting.iter() {
+        if left < least {
+            break;
+        }
+        let cap: u32 = env.storage().instance().get(&Key::Weight(s.clone())).unwrap_or(0);
+        if cap == 0 {
+            continue;
+        }
+        let mut budget = mul_div(env, deployable, cap as i128, BPS).max(least).min(left);
+        if left - budget < least {
+            budget = left;
+        }
+        left -= budget;
+        out.set(s, budget);
+    }
+    out
+}
+
 /// Hedge size the rules call for right now, in asset units. An open position is
 /// either kept or closed, never resized.
-fn target_of(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, nav: i128) -> (i128, i128, i128) {
+fn target_of(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, budgets: &Map<Symbol, i128>) -> (i128, i128, i128) {
     let price = price_of(env, &c.oracle, symbol, r.max_price_age);
     let rate = funding(env, r, symbol);
     let shown = rate.unwrap_or(0);
@@ -325,12 +368,7 @@ fn target_of(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, nav: i128) -> (i
         let exit = rate.is_some_and(|x| x < r.exit_rate_bps);
         return (if exit { 0 } else { held }, price, shown);
     }
-    if !rate.is_some_and(|x| x >= r.enter_rate_bps) {
-        return (0, price, shown);
-    }
-    let weight: u32 = env.storage().instance().get(&Key::Weight(symbol.clone())).unwrap_or(0);
-    let deployable = mul_div(env, nav, BPS - r.buffer_bps as i128, BPS);
-    let budget = mul_div(env, deployable, weight as i128, BPS);
+    let budget = budgets.get(symbol.clone()).unwrap_or(0);
     // Each dollar of hedge needs one dollar of spot plus the margin.
     let notional = mul_div(env, budget, BPS, BPS + r.margin_bps as i128);
     (mul_div(env, notional, PRICE, price), price, shown)
@@ -583,6 +621,11 @@ impl Vault {
         if supply(&env) == 0 || any_open(&env) || (end > 0 && now < end + WITHDRAW_WINDOW) {
             panic_with_error!(&env, Error::Locked);
         }
+        let c = config(&env);
+        let r = rules(&env);
+        if allocate(&env, &c, &r, nav_of(&env, &c, &r)).is_empty() {
+            panic_with_error!(&env, Error::NothingToDo);
+        }
         env.storage().instance().set(&Key::RoundClose, &(now + length));
     }
 
@@ -593,11 +636,7 @@ impl Vault {
             list.push_back(symbol.clone());
         }
         env.storage().instance().set(&Key::Weight(symbol), &weight_bps);
-        let mut sum = 0u32;
-        for s in list.iter() {
-            sum += env.storage().instance().get::<_, u32>(&Key::Weight(s)).unwrap_or(0);
-        }
-        if sum > 10_000 || list.len() > MAX_MARKETS {
+        if weight_bps > 10_000 || list.len() > MAX_MARKETS {
             panic_with_error!(&env, Error::BadRules);
         }
         env.storage().instance().set(&Key::Markets, &list);
@@ -662,7 +701,7 @@ impl Vault {
             panic_with_error!(&env, Error::UnknownMarket);
         }
         let nav = nav_of(&env, &c, &r);
-        let (target, price, rate_bps) = target_of(&env, &c, &r, &symbol, nav);
+        let (target, price, rate_bps) = target_of(&env, &c, &r, &symbol, &allocate(&env, &c, &r, nav));
         let current = units(&env, &symbol);
         if target > current && !running(&env) {
             panic_with_error!(&env, Error::Locked);
@@ -741,7 +780,7 @@ impl Vault {
                 panic_with_error!(&env, Error::NoetherOpen);
             }
             let nav = nav_of(&env, &c, &r);
-            let (live_target, price, _) = target_of(&env, &c, &r, &p.symbol, nav);
+            let (live_target, price, _) = target_of(&env, &c, &r, &p.symbol, &allocate(&env, &c, &r, nav));
             if (price - p.price).abs() > mul_div(&env, p.price, r.price_band_bps as i128, BPS) {
                 panic_with_error!(&env, Error::PriceMoved);
             }
@@ -822,13 +861,14 @@ impl Vault {
         let r = rules(&env);
         let nav = nav_of(&env, &c, &r);
         let total = supply(&env);
+        let budgets = allocate(&env, &c, &r, nav);
         let mut views = Vec::new(&env);
         for s in markets(&env).iter() {
             let open = leg(&env, &s);
             let held = open.as_ref().map_or(0, |l| l.units);
             let perp_equity = open.as_ref().map_or(0, |l| equity(&noether_market(&env, &c), l));
             let perp_pnl = open.as_ref().map_or(0, |l| perp_equity - l.aside);
-            let (target, price, rate_bps) = target_of(&env, &c, &r, &s, nav);
+            let (target, price, rate_bps) = target_of(&env, &c, &r, &s, &budgets);
             views.push_back(MarketView {
                 weight_bps: env.storage().instance().get(&Key::Weight(s.clone())).unwrap_or(0),
                 symbol: s,

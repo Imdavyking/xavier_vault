@@ -16,7 +16,11 @@ loop("keeper", env.loopSeconds * 2, async () => {
   if ((await ensureFunded(key)) === "funded")
     console.log(`[keeper] funded publisher ${key.publicKey()} from friendbot`);
   const d = deployments();
-  const rates = fundingRates();
+  // Without rates nothing new opens, but prices and the safety net must carry on.
+  const rates = await fundingRates().catch((error: Error) => {
+    console.warn(`[keeper] no funding rates: ${error.message}`);
+    return new Map<string, bigint>();
+  });
   // Price what the deployed vault holds, which may differ from what this code would deploy.
   for (const m of (await getState()).markets) {
     const last = await read<{ price: bigint } | undefined>(

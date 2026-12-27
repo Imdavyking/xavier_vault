@@ -5,14 +5,14 @@ import { review, type Evidence } from '../src/policy.ts';
 import { validate } from '../src/sponsor.ts';
 import { parseAmount } from '../src/vault.ts';
 import { toFeed } from '../src/prices.ts';
-import { fundingRates } from '../src/funding.ts';
+import { parseRates } from '../src/funding.ts';
 
 const U = 10_000_000n;
 const base = (): Evidence => ({
   proposal: { id: 1n, symbol: 'BTC', current: 0n, target: U, price: toFeed(4000), rate_bps: 3000n, expires: 0n, adds_risk: true, status: 0 },
   rules: { enter_rate_bps: 500n } as Evidence['rules'],
   nav: 10_000n * U, peakSharePrice: U, sharePrice: U, weightBps: 4000,
-  livePrice: toFeed(4000), referencePrice: 4001, requireReference: true,
+  livePrice: toFeed(4000), referencePrice: 4001, requireReference: true, noetherRate: 3000n,
 });
 
 test('a sound proposal passes', () => assert.deepEqual(review(base()), []));
@@ -25,14 +25,28 @@ test('each hazard produces a veto', () => {
     { sharePrice: (U * 9n) / 10n },
     { nav: 100n * U },
     { proposal: { ...base().proposal, rate_bps: 100n } },
+    { noetherRate: null },
+    { noetherRate: -43_800n },
+    { noetherRate: 9000n },
   ];
   for (const change of cases) assert.ok(review({ ...base(), ...change }).length > 0, Object.keys(change).join());
 });
 
-test('funding rates parse strictly', () => {
-  assert.deepEqual(fundingRates('BTC=900, ETH=-5'), new Map([['BTC', 900n], ['ETH', -5n]]));
-  assert.equal(fundingRates('').size, 0);
-  assert.throws(() => fundingRates('BTC=lots'));
+test('funding events become annual rates', () => {
+  const event = (asset: string, fundingRate: string, ledgerCloseTs: number, contractId = 'M') =>
+    ({ contractId, ledgerCloseTs, payload: { asset, fundingRate } });
+  const rates = parseRates(
+    [
+      event('XLM', '100', 9_000),
+      event('XLM', '5000', 10_000),
+      event('BTC', '-5000', 10_000),
+      event('SOL', '5000', 10_000, 'someone else'),
+      event('ETH', '5000', 1),
+    ],
+    'M',
+    10_100,
+  );
+  assert.deepEqual(rates, new Map([['XLM', 43_800n], ['BTC', -43_800n]]));
 });
 
 test('amounts parse exactly', () => {
