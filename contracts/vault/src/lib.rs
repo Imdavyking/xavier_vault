@@ -33,6 +33,8 @@ enum Key {
     Units(Symbol),
     Supply,
     Paused,
+    TestnetMode,
+    TestnetUsdc,
     Proposal(u64),
     ProposalCount,
     Record(u64),
@@ -351,6 +353,47 @@ impl Vault {
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::Rules, &rules);
         Base::set_metadata(&env, 7, String::from_str(&env, "Xavier xvUSD"), String::from_str(&env, "xvUSD"));
+    }
+
+    /// Testnet only: Noether's perp takes its own USDC, not the one users deposit.
+    /// The reserve of it held here is never counted in the share price.
+    pub fn set_testnet_mode(env: Env, on: bool, reserve_token: Address) {
+        let c = config(&env);
+        c.admin.require_auth();
+        if reserve_token == c.usd {
+            panic_with_error!(&env, Error::BadRules);
+        }
+        env.storage().instance().set(&Key::TestnetMode, &on);
+        env.storage().instance().set(&Key::TestnetUsdc, &reserve_token);
+    }
+
+    pub fn testnet_mode(env: Env) -> bool {
+        env.storage().instance().get(&Key::TestnetMode).unwrap_or(false)
+    }
+
+    /// Adds to the reserve. No shares are minted: this is not a deposit.
+    pub fn fund_reserve(env: Env, from: Address, amount: i128) {
+        from.require_auth();
+        if !Self::testnet_mode(env.clone()) || amount <= 0 {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        let token: Address = env.storage().instance().get(&Key::TestnetUsdc).unwrap();
+        TokenClient::new(&env, &token).transfer(&from, &env.current_contract_address(), &amount);
+    }
+
+    pub fn testnet_reserve(env: Env) -> i128 {
+        match env.storage().instance().get::<_, Address>(&Key::TestnetUsdc) {
+            Some(token) => TokenClient::new(&env, &token).balance(&env.current_contract_address()),
+            None => 0,
+        }
+    }
+
+    /// The admin can take the reserve back, also after testnet mode is off.
+    pub fn withdraw_reserve(env: Env, amount: i128) {
+        let c = config(&env);
+        c.admin.require_auth();
+        let token: Address = env.storage().instance().get(&Key::TestnetUsdc).unwrap();
+        TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &c.admin, &amount);
     }
 
     pub fn add_market(env: Env, symbol: Symbol, weight_bps: u32) {

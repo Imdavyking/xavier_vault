@@ -8,6 +8,7 @@ import { Ledger } from "./components/Ledger.tsx";
 import { Send } from "./components/Send.tsx";
 import { SentinelDebug } from "./components/SentinelDebug.tsx";
 import { Money } from "./components/Money.tsx";
+import { TestnetReserve } from "./components/TestnetReserve.tsx";
 import { Stats } from "./components/Stats.tsx";
 import { copy } from "./clipboard.ts";
 import { explorer } from "./format.ts";
@@ -155,6 +156,14 @@ export function App() {
                 )
               }
             />
+            {config && (
+              <TestnetReserve
+                config={config}
+                address={address}
+                busy={busy}
+                run={(action) => run("reserve", "Reserve funded.", action)}
+              />
+            )}
             <Send
               config={config}
               onPrivate={(done, action) => run("send", done, action)}

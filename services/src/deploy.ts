@@ -131,6 +131,9 @@ const feed = await deploy(admin, 'price_feed', [
   addr(roles.publisher.address),
   sourceMap([]),
 ]);
+// Noether's test USDC, for the perp. TESTNET_MODE=off leaves the reserve disabled.
+const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
+const testnetMode = env.passphrase.startsWith('Test SDF') && process.env.TESTNET_MODE !== 'off';
 const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
 const perp = await deploy(admin, 'perp', [
   addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u32(500), u32(10), u64(1800),
@@ -151,6 +154,7 @@ console.log('Seeding liquidity and markets');
 for (const [to, amount] of [[desk, SEED.desk], [perp, SEED.pool]] as const) {
   await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(to), usd(amount)]);
 }
+if (testnetMode) await invoke(roles.admin, vault, 'set_testnet_mode', [xdr.ScVal.scvBool(true), addr(NOETHER_USDC)]);
 for (const a of assets) {
   // Start from the live quote (the seed if there is none), so the keeper's first update is no jump.
   const start = await keeperPrice(a.symbol, null);
