@@ -1,0 +1,28 @@
+name: Scout static analysis
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - name: Install Scout
+        run: cargo +stable install cargo-scout-audit dylint-link cargo-dylint --locked
+      - name: Scan each contract
+        run: |
+          mkdir -p docs/scout
+          for c in vault price-feed spot-desk; do
+            (cd contracts/$c && cargo scout-audit --output-format md --output-path "$GITHUB_WORKSPACE/docs/scout/$c.md") \
+              > docs/scout/$c.log 2>&1 || echo "exit $?" >> docs/scout/$c.log
+            tail -c 6000 docs/scout/$c.log > /tmp/tail && mv /tmp/tail docs/scout/$c.log
+          done
+      - name: Save the reports
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/scout
+          git commit -m "Scout reports" && git push
