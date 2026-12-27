@@ -1,8 +1,6 @@
 name: Scout static analysis
 on:
-  push:
-    branches: [security/audit-prep]
-    paths: [.github/workflows/scout.yml, "contracts/**"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

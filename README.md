@@ -8,16 +8,16 @@ These match [`deployments.json`](deployments.json). Transaction hashes are in [D
 
 | Contract | Address |
 | --- | --- |
-| Vault and xvUSD token | [`CDZKE3MLIVWFLKJOV5ZADTJR67DQXYD5JJACLAFGKNT7YLXLVNA4UIOU`](https://stellar.expert/explorer/testnet/contract/CDZKE3MLIVWFLKJOV5ZADTJR67DQXYD5JJACLAFGKNT7YLXLVNA4UIOU) |
-| Price feed | [`CBZENW7EMF6Z2HBPIOVCQTDTQKNE3L4VBBOOJEKTLJ7AKU3IX7Y73B4G`](https://stellar.expert/explorer/testnet/contract/CBZENW7EMF6Z2HBPIOVCQTDTQKNE3L4VBBOOJEKTLJ7AKU3IX7Y73B4G) |
-| Spot desk | [`CDK37EAV5BA4WEWBD2HCP36TAWAJ2FQEMMYX7E3XL5LBHG5VAUIRO7SA`](https://stellar.expert/explorer/testnet/contract/CDK37EAV5BA4WEWBD2HCP36TAWAJ2FQEMMYX7E3XL5LBHG5VAUIRO7SA) |
-| Confidential xvUSD | [`CDT6GTUKW7JP2INPLVHQ5FYCDEMMJMQ6GMJFFBBS64GBLE5D7WJPBEPN`](https://stellar.expert/explorer/testnet/contract/CDT6GTUKW7JP2INPLVHQ5FYCDEMMJMQ6GMJFFBBS64GBLE5D7WJPBEPN) |
-| Confidential verifier | [`CBIU3VMBXEW36KTG2V2OK2WZNOUGJJES74T25EHXXZOTW4Z5WC53TDTM`](https://stellar.expert/explorer/testnet/contract/CBIU3VMBXEW36KTG2V2OK2WZNOUGJJES74T25EHXXZOTW4Z5WC53TDTM) |
-| Confidential auditor | [`CCQDVZXZNDOZWSJLRZZZDJIU5GSQOY7Y2YR33GYDRUPCHIMAHOUSXVF7`](https://stellar.expert/explorer/testnet/contract/CCQDVZXZNDOZWSJLRZZZDJIU5GSQOY7Y2YR33GYDRUPCHIMAHOUSXVF7) |
-| Admin account (post-quantum) | [`CBKPG2LAKU2XEPWVQ7GYFDURMC5MJMV2XMGTPWAKOQPCECWFS3NJERK2`](https://stellar.expert/explorer/testnet/contract/CBKPG2LAKU2XEPWVQ7GYFDURMC5MJMV2XMGTPWAKOQPCECWFS3NJERK2) |
-| Strategist account | [`CBGXPEG5TK7UI3TNXJLPO64ZVYVVDULV3DOBF5EGTNP2C73T2YYTDWSQ`](https://stellar.expert/explorer/testnet/contract/CBGXPEG5TK7UI3TNXJLPO64ZVYVVDULV3DOBF5EGTNP2C73T2YYTDWSQ) |
-| Sentinel account | [`CC36EKL52JVQEIHLBXOUI4JZWECY2WYZFKF5N663O73SPNNUBSZODRRY`](https://stellar.expert/explorer/testnet/contract/CC36EKL52JVQEIHLBXOUI4JZWECY2WYZFKF5N663O73SPNNUBSZODRRY) |
-| Publisher account | [`CAROXHSF4YAWUUWBGQGNQA3SAMA2NG5HVCPPLGSJG4SXS76OSTMMXT7J`](https://stellar.expert/explorer/testnet/contract/CAROXHSF4YAWUUWBGQGNQA3SAMA2NG5HVCPPLGSJG4SXS76OSTMMXT7J) |
+| Vault and xvUSD token | [`CCY3CK7BZGMFGMPLSUBXUBQMJ7JJT6P4VOIO4OQ7MLHDYFGXKMIXSLC5`](https://stellar.expert/explorer/testnet/contract/CCY3CK7BZGMFGMPLSUBXUBQMJ7JJT6P4VOIO4OQ7MLHDYFGXKMIXSLC5) |
+| Price feed | [`CCQMFI56UJYSBOBE73ELGJR5PUOX3LTS56ZGV7V4JQW4HR2TK7IWCKQP`](https://stellar.expert/explorer/testnet/contract/CCQMFI56UJYSBOBE73ELGJR5PUOX3LTS56ZGV7V4JQW4HR2TK7IWCKQP) |
+| Spot desk | [`CCN4UALB3KSXGQLJ77W7P2DNDI7TNDEQUPGH574Q6JQRRWP7RPFPB2QG`](https://stellar.expert/explorer/testnet/contract/CCN4UALB3KSXGQLJ77W7P2DNDI7TNDEQUPGH574Q6JQRRWP7RPFPB2QG) |
+| Confidential xvUSD | [`CD2QNR7PED7F5TJHE57JJC7CMVMX4JGDWZ65IPYVI35IBLJN6O5HKICE`](https://stellar.expert/explorer/testnet/contract/CD2QNR7PED7F5TJHE57JJC7CMVMX4JGDWZ65IPYVI35IBLJN6O5HKICE) |
+| Confidential verifier | [`CC23JV456HQMOKCT5LQXAFWKHU6UUUTBGHAZS3U3V636RMPIMAHTBV6S`](https://stellar.expert/explorer/testnet/contract/CC23JV456HQMOKCT5LQXAFWKHU6UUUTBGHAZS3U3V636RMPIMAHTBV6S) |
+| Confidential auditor | [`CCGM6GAQNAPUAIU6VBBTSKPXD6ISZURRY3LLI4CY6GD6QWQLIX2ZXVL2`](https://stellar.expert/explorer/testnet/contract/CCGM6GAQNAPUAIU6VBBTSKPXD6ISZURRY3LLI4CY6GD6QWQLIX2ZXVL2) |
+| Admin account (post-quantum) | [`CCPD5EPL6KX3DTVR3VWAAG2HYYANYPLPET5QZYXUUDYGHAZFIZ7L5GBT`](https://stellar.expert/explorer/testnet/contract/CCPD5EPL6KX3DTVR3VWAAG2HYYANYPLPET5QZYXUUDYGHAZFIZ7L5GBT) |
+| Strategist account | [`CDGRE3D2HJEXVSEJ72HEYQSY53D5B5YGD5EL4I2TQFHK7Y6ML54OALOH`](https://stellar.expert/explorer/testnet/contract/CDGRE3D2HJEXVSEJ72HEYQSY53D5B5YGD5EL4I2TQFHK7Y6ML54OALOH) |
+| Sentinel account | [`CB5ON2CDGDCISKEIPOQPS5DK37455YH4SISEBVMBHU7P23GILEU6IEPT`](https://stellar.expert/explorer/testnet/contract/CB5ON2CDGDCISKEIPOQPS5DK37455YH4SISEBVMBHU7P23GILEU6IEPT) |
+| Publisher account | [`CCJUBVN7KALDEXPSQBNYOBFYNOOTCBSVQ3S34NT5UX2TMMUR7RRKIUTW`](https://stellar.expert/explorer/testnet/contract/CCJUBVN7KALDEXPSQBNYOBFYNOOTCBSVQ3S34NT5UX2TMMUR7RRKIUTW) |
 | BTC test asset | [`CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM`](https://stellar.expert/explorer/testnet/contract/CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM) |
 | ETH test asset | [`CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG`](https://stellar.expert/explorer/testnet/contract/CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG) |
 | XLM test asset | [`CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2`](https://stellar.expert/explorer/testnet/contract/CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2) |
@@ -178,6 +178,18 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 | Redeploy everything to testnet | Replaces the vault and confidential tokens and commits the new IDs |
 | Post-quantum testnet check | Tests the hybrid account on testnet |
 | Read Noether contract interfaces | Prints Noether's contract functions, read-only |
+
+## Security
+
+Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
+
+The main open risks:
+
+- The spot desk admin can withdraw the dollars the vault paid for spot, which leaves positions unable to close.
+- The publisher key sets prices and funding rates, and anyone can trade with the desk at those prices.
+- Every role key derives from `MASTER_SECRET`.
+
+The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
 
 ## Requirements
 
