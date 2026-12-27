@@ -6,7 +6,6 @@ use soroban_sdk::{contractclient, contracterror, contracttype, panic_with_error,
 
 pub const PRICE: i128 = 100_000_000_000_000;
 pub const BPS: i128 = 10_000;
-pub const YEAR: i128 = 31_536_000;
 
 pub const DAY_LEDGERS: u32 = 17_280;
 pub const TTL_MIN: u32 = 30 * DAY_LEDGERS;
@@ -36,17 +35,6 @@ pub struct PriceData {
     pub timestamp: u64,
 }
 
-#[contracttype]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PositionView {
-    pub size: i128,
-    pub entry_value: i128,
-    /// Margin with funding applied up to now.
-    pub margin: i128,
-    pub pnl: i128,
-    pub equity: i128,
-}
-
 #[contractclient(name = "OracleClient")]
 pub trait Oracle {
     fn decimals(env: Env) -> u32;
@@ -60,17 +48,6 @@ pub trait Desk {
     fn buy(env: Env, trader: Address, symbol: Symbol, units: i128, max_usd: i128) -> i128;
     fn sell(env: Env, trader: Address, symbol: Symbol, units: i128, min_usd: i128) -> i128;
     fn token(env: Env, symbol: Symbol) -> Address;
-}
-
-#[contractclient(name = "PerpClient")]
-pub trait Perp {
-    fn open(env: Env, owner: Address, symbol: Symbol, is_long: bool, size: i128, margin: i128);
-    fn close(env: Env, owner: Address, symbol: Symbol, is_long: bool, size: i128) -> i128;
-    fn add_margin(env: Env, owner: Address, symbol: Symbol, is_long: bool, amount: i128);
-    fn position(env: Env, owner: Address, symbol: Symbol, is_long: bool) -> PositionView;
-    /// Annualised rate in basis points. Positive means longs pay shorts.
-    fn funding_rate(env: Env, symbol: Symbol) -> i128;
-    fn fee_bps(env: Env) -> u32;
 }
 
 pub fn mul_div(env: &Env, a: i128, b: i128, c: i128) -> i128 {

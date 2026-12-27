@@ -82,7 +82,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <List items={[
         'Funding can turn negative and the vault can lose money.',
         'A false price could be used to take value from the vault.',
-        'The perpetual market is our own testnet market. If its pool runs short, positions cannot close.',
+        'Shorts are on Noether, a testnet exchange. If it cannot pay or is frozen, positions cannot close and money stays locked.',
         'Testnet traders paying funding are seeded by us, so the rate does not show real demand.',
       ]} />
     ),

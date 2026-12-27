@@ -4,7 +4,7 @@ import { NAMES } from '../format.ts';
 import { Card, Skeleton } from './ui.tsx';
 
 const KINDS: Record<string, string> = {
-  propose: 'Proposed', approve: 'Approved', veto: 'Vetoed', execute: 'Executed', topup: 'Added margin', delever: 'Reduced hedge',
+  propose: 'Proposed', approve: 'Approved', veto: 'Vetoed', execute: 'Executed', topup: 'Added margin', close: 'Closed',
 };
 const DOT: Record<string, string> = { veto: 'bg-alert', execute: 'bg-held', approve: 'bg-held' };
 

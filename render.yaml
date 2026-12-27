@@ -22,3 +22,5 @@ services:
         sync: false
       - key: PINATA_GATEWAY
         sync: false
+      - key: NOETHER_FUNDING_BPS
+        sync: false

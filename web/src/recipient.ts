@@ -50,7 +50,7 @@ export async function assertCanSend(c: Config, asset: SendAsset, from: string, t
   if (problem) throw new Error(problem);
   if (to.startsWith('M')) throw new Error('Use a G or C address. Addresses starting with M are not supported.');
   if (to === from) throw new Error('That is this wallet. Enter another address.');
-  const system = [c.vault, c.desk, c.perp, c.priceFeed, tokenOf(c, 'USDC'), tokenOf(c, 'XLM')];
+  const system = [c.vault, c.desk, c.router, c.priceFeed, tokenOf(c, 'USDC'), tokenOf(c, 'XLM')];
   if (system.includes(to)) throw new Error('That is a system contract, not a wallet.');
   // Contracts need no setup, and neither does xvUSD, which is a contract token.
   if (to.startsWith('C') || asset === 'xvUSD') return;

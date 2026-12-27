@@ -31,6 +31,5 @@ register() {
 register vault vault
 register price-feed priceFeed
 register spot-desk desk
-register perp perp
 
 echo "Done. Look one up with: stellar registry fetch-contract-id unverified/$prefix-vault"

@@ -36,7 +36,9 @@ export interface Deployments {
   vault: string;
   priceFeed: string;
   desk: string;
-  perp: string;
+  /** Noether's router and its testnet USDC. */
+  router: string;
+  reserve: string;
   usd: { contract: string; code: string; issuer: string };
   assets: { symbol: string; contract: string }[];
   accountWasmHash: string;

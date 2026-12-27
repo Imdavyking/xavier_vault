@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 stellar contract build
 ./scripts/build-pq.sh
 OUT=target/wasm32v1-none/release
-for name in price_feed spot_desk perp vault; do
+for name in price_feed spot_desk vault; do
   npx --yes -p binaryen@134.0.0 wasm-opt -Oz --mvp-features --enable-mutable-globals --enable-sign-ext \
     --strip-debug "$OUT/xavier_$name.wasm" -o "target/$name.opt.wasm"
   size=$(wc -c < "target/$name.opt.wasm")

@@ -2222,14 +2222,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xavier-perp"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
- "xavier-common",
-]
-
-[[package]]
 name = "xavier-price-feed"
 version = "0.1.0"
 dependencies = [
@@ -2252,7 +2244,6 @@ dependencies = [
  "soroban-sdk",
  "stellar-tokens",
  "xavier-common",
- "xavier-perp",
  "xavier-price-feed",
  "xavier-spot-desk",
 ]

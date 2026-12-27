@@ -9,7 +9,7 @@ import { saveNote } from './notes.ts';
 import { LIMITS, review } from './policy.ts';
 import { lastQuotes, referencePrice } from './prices.ts';
 import { recordCheck } from './debug.ts';
-import { Status, getRules, getState, marketInfo, num, price, recentProposals } from './vault.ts';
+import { Status, getRules, getState, num, price, recentProposals } from './vault.ts';
 
 const role = loadRole('sentinel');
 let peak = 0n;
@@ -46,7 +46,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
     const reasons = review({
       proposal: p, rules, nav: state.nav, peakSharePrice: peak, sharePrice: state.share_price,
       weightBps: m.weight_bps, livePrice: m.price, referencePrice: reference,
-      requireReference: env.priceMode === 'live', market: await marketInfo(p.symbol),
+      requireReference: env.priceMode === 'live',
     });
     if (reasons.length === 0) {
       const opinion = await secondOpinion(
@@ -64,7 +64,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
     const checked = reference === null ? ' Price source check skipped (no independent source in sim mode).' : ` Price checked against $${reference}.`;
     const facts = reasons.length
       ? `Sentinel vetoed proposal ${p.id} on ${p.symbol}. ${reasons.join(' ')}`
-      : `Sentinel approved proposal ${p.id} on ${p.symbol}: size is within limits, the price held steady and funding still pays after our trade.${checked}`;
+      : `Sentinel approved proposal ${p.id} on ${p.symbol}: size is within limits, the price held steady and funding is above the entry level.${checked}`;
     const note = bytes(await saveNote(await explain(facts)));
     const { hash } = await invoke(role.signer, d.vault, reasons.length ? 'veto' : 'sign_off', [u64(p.id), note]);
     console.log(`[sentinel] ${reasons.length ? 'vetoed' : 'approved'} #${p.id} in ${hash}`);

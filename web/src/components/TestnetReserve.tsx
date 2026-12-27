@@ -10,7 +10,7 @@ interface Props {
   run: (action: () => Promise<string>) => Promise<boolean>;
 }
 
-/** Testnet mode only: tops up the vault's Noether USDC with the passkey wallet. */
+/** Tops up the vault's Noether USDC with the passkey wallet. */
 export function TestnetReserve({ config, address, busy, run }: Props) {
   const [reserve, setReserve] = useState<bigint>();
   const [amount, setAmount] = useState("");
@@ -19,12 +19,10 @@ export function TestnetReserve({ config, address, busy, run }: Props) {
   const load = useCallback(async () => {
     try {
       const vault = (await contract.Client.from({ contractId: config.vault, rpcUrl: config.rpcUrl, networkPassphrase: config.passphrase })) as any;
-      if ((await vault.testnet_mode()).result) {
-        setReserve((await vault.testnet_reserve()).result);
-        setBuffer((await vault.testnet_buffer()).result);
-      }
+      setReserve((await vault.testnet_reserve()).result);
+      setBuffer((await vault.testnet_buffer()).result);
     } catch {
-      // An older deployment has no testnet mode: show nothing.
+      // An older deployment has no reserve: show nothing.
     }
   }, [config]);
 

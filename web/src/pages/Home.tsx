@@ -12,7 +12,7 @@ const STEPS = [
   ['Deposit USDC', 'Sign in with a passkey, such as your fingerprint or face. There is no seed phrase to write down and no network fee to pay. You receive xvUSD, your share of the vault.'],
   ['The vault hedges it', 'It buys crypto test tokens and opens a short of exactly the same size, so price moves cancel out.'],
   ['Funding comes in', 'When more traders are long with leverage than short, they pay a fee to keep those bets open. The vault’s short collects it.'],
-  ['Withdraw when you like', 'One transaction closes your share of every position and returns USDC. There is no lock-up.'],
+  ['Withdraw between rounds', 'Money is locked while a round runs. When it ends, every position closes and you can withdraw your share in USDC.'],
 ];
 
 const SAFEGUARDS = [
@@ -25,7 +25,7 @@ const SAFEGUARDS = [
 const RISKS = [
   ['Funding can turn negative', 'Then the short pays instead of earning. The vault closes positions, but can lose money first.'],
   ['It depends on prices', 'A wrong price can cost depositors.'],
-  ['The market may not pay out', 'The perpetual market is our own. If its pool runs short, positions cannot close.'],
+  ['The market may not pay out', 'Shorts are on Noether, a testnet exchange. If it cannot pay or is frozen, positions cannot close and money stays locked.'],
 ];
 
 function Calculator() {

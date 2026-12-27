@@ -1,11 +1,6 @@
-//! Testnet only: the short leg on Noether, which takes its own USDC.
-//!
-//! The vault swaps one for one with a reserve it holds. Opening spends Noether
-//! USDC and sets aside as much of the depositors' USDC. On close they get back
-//! what Noether returned: a loss moves to the reserve owner's buffer, a profit is
-//! paid from it, and anything the buffer cannot cover is recorded as owed.
+//! The parts of Noether's testnet contracts the vault calls.
 
-use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, Map, Symbol, Val, Vec};
+use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, Symbol, Val, Vec};
 
 /// Noether rejects less collateral than this.
 pub const MIN_COLLATERAL: i128 = 10 * 10_000_000;
@@ -34,6 +29,25 @@ pub struct NoetherLeg {
     pub aside: i128,
 }
 
+/// Noether's position record. Field names and types must match its contract.
+#[contracttype]
+#[derive(Clone)]
+pub struct Position {
+    pub asset: Symbol,
+    pub collateral: i128,
+    /// Noether's `Direction` enum, which encodes as a u32.
+    pub direction: u32,
+    pub entry_cumulative_funding: i128,
+    pub entry_price: i128,
+    pub id: u64,
+    pub leverage: u32,
+    pub liquidation_price: i128,
+    pub margin_mode: u32,
+    pub size: i128,
+    pub timestamp: u64,
+    pub trader: Address,
+}
+
 #[contractclient(name = "RouterClient")]
 pub trait Router {
     fn open_with_price(
@@ -44,7 +58,7 @@ pub trait Router {
         direction: u32,
         acceptable_price: i128,
         att: PriceAttestation,
-    ) -> Map<Symbol, Val>;
+    ) -> Position;
     fn close_with_price(env: Env, trader: Address, position_id: u64, acceptable_price: i128, att: PriceAttestation)
         -> i128;
     fn get_market(env: Env) -> Address;
@@ -54,4 +68,5 @@ pub trait Router {
 pub trait Market {
     fn get_position(env: Env, position_id: u64) -> Option<Val>;
     fn get_position_equity(env: Env, position_id: u64) -> i128;
+    fn add_collateral(env: Env, trader: Address, position_id: u64, amount: i128);
 }
