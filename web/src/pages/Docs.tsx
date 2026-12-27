@@ -48,7 +48,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: 'withdraw', title: 'Withdraw',
-    body: <P>Switch to <strong>Withdraw</strong>, enter an amount of xvUSD and confirm with your passkey. The vault closes your share of every position and pays you USDC in the same transaction. You may receive slightly less than the quoted value because closing has trading costs. The app cancels the withdrawal if it would be more than 1% short.</P>,
+    body: <P>Switch to <strong>Withdraw</strong>, enter an amount of xvUSD and confirm with your passkey. Between rounds the vault pays your share of its dollars, and the app cancels if that would be more than 1% under the quote. During a round you can leave early: the vault closes your share of every position and pays you USDC in the same transaction. You pay the trading costs, and the app cancels if you would get more than 2% under the quote. Noether keeps a minimum in each position, so a small position may have to close completely, which you also pay for.</P>,
   },
   {
     id: 'earn', title: 'Where the return comes from',

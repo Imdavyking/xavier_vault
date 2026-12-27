@@ -2,8 +2,9 @@
 //! Xavier vault. Takes a settlement dollar, issues xvUSD, and holds each
 //! tokenized asset against a short of the same size on Noether.
 //!
-//! The vault runs in rounds. Money moves in and out between rounds, when no
-//! position is open. Positions open during a round and all close when it ends.
+//! The vault runs in rounds. Positions open during a round and all close when it
+//! ends. Deposits and plain withdrawals happen between rounds; leaving during one
+//! goes through `withdraw_early`, which unwinds the leaver's share.
 //!
 //! Position sizes come only from the on-chain rules. The strategist picks when
 //! to sync a market; it cannot pick how much. Any trade that adds risk needs
@@ -186,6 +187,7 @@ pub enum Error {
     ReserveShort = 114,
     Locked = 115,
     UnknownMarket = 116,
+    MissingPrice = 117,
 }
 
 #[contractevent]
@@ -431,7 +433,7 @@ fn open_pair(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, add: i128, price
 }
 
 /// Sells the spot, closes the short if Noether still has it, and settles.
-fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128, att: &PriceAttestation) {
+fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128, att: &PriceAttestation) -> (i128, i128) {
     let me = env.current_contract_address();
     // Anyone may close after a round, so the limit is bounded by the signed price.
     let signed = att.prices.get(0).unwrap_or(0);
@@ -443,7 +445,7 @@ fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128
     let desk = DeskClient::new(env, &c.desk);
     let floor = mul_div(env, desk.quote_sell(&l.symbol, &l.units), BPS - r.slippage_bps as i128, BPS);
     allow_transfer(env, &desk.token(&l.symbol), &c.desk, l.units);
-    desk.sell(&me, &l.symbol, &l.units, &floor);
+    let proceeds = desk.sell(&me, &l.symbol, &l.units, &floor);
 
     let token = TokenClient::new(env, &c.reserve);
     let before = token.balance(&me);
@@ -460,13 +462,95 @@ fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128
         ]);
         router.close_with_price(&me, &l.position, &acceptable, att);
     }
-    let gain = token.balance(&me) - before - l.aside;
+    let returned = token.balance(&me) - before;
+    settle(env, returned - l.aside);
+    env.storage().instance().remove(&Key::Leg(l.symbol.clone()));
+    (proceeds, returned)
+}
 
+/// Books a short's gain or loss against the reserve owner's buffer.
+fn settle(env: &Env, gain: i128) {
     let buffer = get(env, &Key::Buffer);
     let paid = gain.min(buffer);
     env.storage().instance().set(&Key::Buffer, &(buffer - paid));
     env.storage().instance().set(&Key::Owed, &(get(env, &Key::Owed) + gain - paid));
-    env.storage().instance().remove(&Key::Leg(l.symbol.clone()));
+}
+
+/// Unwinds `shares / total` of one pair for someone leaving early and returns the
+/// dollars that are theirs.
+///
+/// Noether keeps at least its minimum collateral in a position. Where a slice would
+/// leave less, the whole pair closes: the leaver still gets only their share, and
+/// pays the whole cost of closing so the holders who stay do not.
+fn exit_slice(
+    env: &Env,
+    c: &Config,
+    r: &Rules,
+    l: &NoetherLeg,
+    shares: i128,
+    total: i128,
+    att: &PriceAttestation,
+) -> i128 {
+    // The leaver picks the signed round, so every price in it must agree with the oracle.
+    let oracle = price_of(env, &c.oracle, &l.symbol, r.max_price_age);
+    let band = mul_div(env, oracle, r.price_band_bps as i128, BPS);
+    if att.prices.is_empty() || att.prices.iter().any(|p| (mul_div(env, p, 10_000_000, 1) - oracle).abs() > band) {
+        panic_with_error!(env, Error::PriceMoved);
+    }
+
+    let me = env.current_contract_address();
+    let router = noether_router(env, c);
+    let market = router.get_market();
+    let client = MarketClient::new(env, &market);
+    let position = client.get_position(&l.position);
+    let free_before = free(env, c);
+
+    // Some only when Noether will let this slice come off by itself. A short with
+    // nothing left in it closes whole.
+    let slice = position.as_ref().filter(|_| equity(&client, l) > 0).and_then(|p| {
+        let close_size = mul_div(env, p.size, shares, total);
+        let left = p.collateral - mul_div(env, p.collateral, close_size, p.size);
+        (close_size < p.size && left >= noether::MIN_COLLATERAL).then_some(close_size)
+    });
+
+    let Some(close_size) = slice else {
+        let equity_before = equity(&client, l);
+        let acceptable = mul_div(env, att.prices.get_unchecked(0), BPS + 100, BPS);
+        let (proceeds, returned) = close_pair(env, c, r, l, acceptable, att);
+        let cost = (value(env, l.units, oracle) - proceeds).max(0) + (equity_before - returned).max(0);
+        seal(env, symbol_short!("close"), 0, &l.symbol, &BytesN::from_array(env, &[0; 32]));
+        return mul_div(env, free(env, c) - free_before, shares, total) - mul_div(env, cost, total - shares, total);
+    };
+
+    let units = mul_div(env, l.units, shares, total);
+    if close_size == 0 || units == 0 {
+        return 0;
+    }
+    let aside = mul_div(env, l.aside, shares, total);
+
+    let desk = DeskClient::new(env, &c.desk);
+    let floor = mul_div(env, desk.quote_sell(&l.symbol, &units), BPS - r.slippage_bps as i128, BPS);
+    allow_transfer(env, &desk.token(&l.symbol), &c.desk, units);
+    desk.sell(&me, &l.symbol, &units, &floor);
+
+    let token = TokenClient::new(env, &c.reserve);
+    let before = token.balance(&me);
+    let args: Vec<Val> = (me.clone(), l.position, close_size).into_val(env);
+    env.authorize_as_current_contract(vec![
+        env,
+        InvokerContractAuthEntry::Contract(SubContractInvocation {
+            context: ContractContext { contract: market, fn_name: Symbol::new(env, "close_position_partial"), args },
+            sub_invocations: vec![env],
+        }),
+    ]);
+    router.close_partial_with_price(&me, &l.position, &close_size, att);
+    // The call's return value leaves out funding and fees, so measure what arrived.
+    settle(env, token.balance(&me) - before - aside);
+    set_leg(
+        env,
+        &NoetherLeg { symbol: l.symbol.clone(), units: l.units - units, position: l.position, aside: l.aside - aside },
+    );
+    free(env, c) - free_before
 }
 
 fn seal(env: &Env, kind: Symbol, proposal: u64, symbol: &Symbol, note: &BytesN<32>) {
@@ -684,6 +768,44 @@ impl Vault {
         let amount = mul_div(&env, idle(&env, &c), shares, total);
         if amount < min_amount {
             panic_with_error!(&env, Error::Slippage);
+        }
+        Base::update(&env, Some(&from), None, shares);
+        set_supply(&env, total - shares);
+        TokenClient::new(&env, &c.usd).transfer(&env.current_contract_address(), &from, &amount);
+        Withdraw { from, amount, shares }.publish(&env);
+        amount
+    }
+
+    /// Leaves while a round is running: unwinds the caller's share of every open pair
+    /// and pays what it returned, plus their share of the idle dollars. The caller
+    /// bears the trading costs. `atts` needs a fresh signed price for each open market.
+    /// Works while paused.
+    pub fn withdraw_early(
+        env: Env,
+        from: Address,
+        shares: i128,
+        min_amount: i128,
+        atts: Vec<PriceAttestation>,
+    ) -> i128 {
+        from.require_auth();
+        let c = config(&env);
+        let r = rules(&env);
+        let total = supply(&env);
+        if shares <= 0 || shares > total {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        let mut amount = mul_div(&env, free(&env, &c), shares, total);
+        for s in markets(&env).iter() {
+            let Some(l) = leg(&env, &s) else { continue };
+            let Some(att) = atts.iter().find(|a| a.asset == s) else { panic_with_error!(&env, Error::MissingPrice) };
+            amount += exit_slice(&env, &c, &r, &l, shares, total, &att);
+        }
+        if amount <= 0 || amount < min_amount {
+            panic_with_error!(&env, Error::Slippage);
+        }
+        // Never dip into the dollars set aside for the shorts that stay open.
+        if amount > free(&env, &c) {
+            panic_with_error!(&env, Error::ReserveShort);
         }
         Base::update(&env, Some(&from), None, shares);
         set_supply(&env, total - shares);

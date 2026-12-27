@@ -86,7 +86,8 @@ test('the sponsor pays only for user actions on the vault', () => {
   assert.throws(() => validate(act(vault, 'unpause', wallet), [entry], allowed));
   assert.throws(() => validate(act(other, 'deposit', wallet), [entry], allowed));
   // No authorisation, or a classic account as the one acting.
-  for (const fn of ['deposit', 'withdraw', 'transfer']) {
+  assert.ok(validate(act(vault, 'withdraw_early', wallet), [entry], allowed));
+  for (const fn of ['deposit', 'withdraw', 'withdraw_early', 'transfer']) {
     assert.throws(() => validate(act(vault, fn, wallet), [], allowed));
     assert.throws(() => validate(act(vault, fn, Keypair.random().publicKey()), [entry], allowed));
   }
