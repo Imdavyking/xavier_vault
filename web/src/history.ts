@@ -26,4 +26,15 @@ export function saveChat(address: string | null, chat: Chat): Chat[] {
   return chats;
 }
 
+/** Deletes one chat, or all of this wallet's chats, and returns what is left. */
+export function removeChats(address: string | null, id?: string): Chat[] {
+  const chats = id ? loadChats(address).filter((c) => c.id !== id) : [];
+  try {
+    localStorage.setItem(key(address), JSON.stringify(chats));
+  } catch {
+    // Storage is blocked: there is nothing saved to remove.
+  }
+  return chats;
+}
+
 export const title = (chat: Chat) => (chat.log.find((t) => t.me)?.text ?? 'Chat').replace(/^> .*\n+/, '').slice(0, 40);
