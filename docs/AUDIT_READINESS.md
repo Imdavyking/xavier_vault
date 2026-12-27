@@ -23,6 +23,6 @@ No errors. Six warnings, all in the vault, none a security problem:
 
 ## Running Scout
 
-Not run yet. Copy [scout-workflow.yml](scout-workflow.yml) to `.github/workflows/scout.yml` on the
-`security/audit-prep` branch (GitHub web editor). The push starts the scan, and the reports are committed
-to `docs/scout/`.
+Not run yet. Copy [scout-workflow.yml](scout-workflow.yml) to `.github/workflows/scout.yml` on `main`
+(GitHub web editor), then run **Scout static analysis** from the Actions tab. The reports are committed to
+`docs/scout/`.
