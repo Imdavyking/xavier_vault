@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { Docs } from './pages/Docs.tsx';
 import { Home } from './pages/Home.tsx';
 import './index.css';
+import { addThemeSwitch } from './theme.ts';
 
 (globalThis as { Buffer?: typeof Buffer }).Buffer ??= Buffer;
 
@@ -17,12 +18,14 @@ const page = path === '/app' ? <App /> : path === '/docs' ? <Docs /> : <Home />;
 if (path === '/app') document.title = 'Xavier app';
 if (path === '/docs') document.title = 'How Xavier works';
 
+addThemeSwitch();
+
 // Public pages only. The app page holds wallet details and changes as you use it,
 // which translation would send to Google and can break.
 if (path !== '/app') {
   const box = document.body.appendChild(document.createElement('div'));
   box.id = 'translate';
-  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:20;background:#fff;padding:4px 8px;border-radius:8px';
+  box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:20;background:var(--color-white);padding:4px 8px;border-radius:8px';
   const w = window as unknown as { google?: any; startTranslate?: () => void };
   w.startTranslate = () => new w.google.translate.TranslateElement({ pageLanguage: 'en' }, box.id);
   const script = document.createElement('script');

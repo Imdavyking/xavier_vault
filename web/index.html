@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A vault on Stellar that holds gold and stock tokens, shorts the same amount and keeps the funding. Testnet." />
     <title>Xavier: earn the funding, not the price risk</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('xavier-theme');
+        if (saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
