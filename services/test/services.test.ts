@@ -49,9 +49,32 @@ const call = (contract: string, fn: string) =>
   ).toXdr('base64');
 
 test('the sponsor pays only for user actions on the vault', () => {
-  assert.ok(validate(call(vault, 'deposit'), [], allowed));
-  assert.throws(() => validate(call(vault, 'unpause'), [], allowed));
-  assert.throws(() => validate(call(other, 'deposit'), [], allowed));
+  const wallet = StrKey.encodeContract(Buffer.alloc(32, 5));
+  const act = (contract: string, fn: string, from: string) =>
+    xdr.HostFunction.hostFunctionTypeInvokeContract(
+      new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args: [new Address(from).toScVal()] }),
+    ).toXdr('base64');
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(wallet).toScAddress(), nonce: 1n, signatureExpirationLedger: 1, signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: new Address(vault).toScAddress(), functionName: 'deposit', args: [] }),
+      ),
+      subInvocations: [],
+    }),
+  }).toXdr('base64');
+  assert.ok(validate(act(vault, 'deposit', wallet), [entry], allowed));
+  assert.throws(() => validate(act(vault, 'unpause', wallet), [entry], allowed));
+  assert.throws(() => validate(act(other, 'deposit', wallet), [entry], allowed));
+  // No authorisation, or a classic account as the one acting.
+  for (const fn of ['deposit', 'withdraw', 'transfer']) {
+    assert.throws(() => validate(act(vault, fn, wallet), [], allowed));
+    assert.throws(() => validate(act(vault, fn, Keypair.random().publicKey()), [entry], allowed));
+  }
 });
 
 test('the sponsor pays for token sends only out of a smart wallet', () => {
