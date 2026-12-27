@@ -1,5 +1,5 @@
 name: Partial close simulation and full build
-# Builds and tests everything, then runs the read-only Noether simulation on testnet.
+# Builds and tests everything (including early withdrawal), then runs the read-only Noether simulation on testnet.
 on:
   workflow_dispatch:
   push:
