@@ -308,7 +308,7 @@ Everything below is still open.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
 - **Test assets.** BTC, ETH, XLM and SOL are issued by the deploy script.
-- **Not yet run against Noether.** The contract tests use a stand-in.
+- **No automated Noether test.** The flow has been tested by hand on testnet through the web app. The contract tests use a stand-in.
 - **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
 - **Sponsor spend has no per-user cap.**
 - **Private balances depend on RPC history.** The RPC keeps events for about 7 days.
