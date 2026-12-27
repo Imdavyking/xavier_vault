@@ -11,6 +11,7 @@ import { chat, outcome, type ChatInput } from "./assistant.ts";
 import { complete, feeFor } from "./cctp.ts";
 import { CCTP, deployments, env, root, secret } from "./config.ts";
 import { sponsor } from "./sponsor.ts";
+import { exitPrices } from "./noether.ts";
 import { readChecks } from "./debug.ts";
 import { json, runTool } from "./tools.ts";
 import { localFacilitator, paywall } from "./x402.ts";
@@ -127,6 +128,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   }
   if (route === "GET /api/vault")
     return reply(res, 200, await runTool("get_vault", {}));
+  if (route === "GET /api/exit-prices") {
+    limit(`exit:${ip}`, 60, 600_000);
+    const { markets } = await getState();
+    return reply(res, 200, await exitPrices(markets.filter((m) => m.units > 0n).map((m) => m.symbol)));
+  }
   if (route === "GET /api/rules")
     return reply(res, 200, await runTool("get_rules", {}));
   if (route === "GET /api/decisions") return reply(res, 200, await decisions());

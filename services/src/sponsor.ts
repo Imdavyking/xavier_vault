@@ -19,7 +19,7 @@ export interface Allowed {
   /** Confidential tokens whose user actions are sponsored. */
   confidential?: string[];
 }
-const USER_ACTIONS = new Set(["deposit", "withdraw", "transfer", "fund_reserve", "fund_buffer"]);
+const USER_ACTIONS = new Set(["deposit", "withdraw", "withdraw_early", "transfer", "fund_reserve", "fund_buffer"]);
 const CONFIDENTIAL_ACTIONS = new Set(["register", "deposit", "merge", "withdraw", "confidential_transfer"]);
 const MAX_FEE = 30_000_000n; // 3 XLM
 
