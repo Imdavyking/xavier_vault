@@ -49,13 +49,13 @@ export async function vaultCall(c: Config, method: 'deposit' | 'withdraw' | 'wit
   return result.hash;
 }
 
-/** True while a round is running or a position is still open. */
+/** True while a position is open. */
 export function isLocked(vault: Vault) {
-  return Date.now() / 1000 < vault.roundEndsAt || vault.markets.some((m) => m.shortUnits > 0);
+  return vault.markets.some((m) => m.shortUnits > 0);
 }
 
 /**
- * Withdraws between rounds, or unwinds the caller's share during one. Leaving early
+ * Withdraws dollars, or unwinds the caller's share while positions are open. Leaving early
  * pays the trading costs, so it accepts 2% under the quote instead of 1%.
  */
 export async function withdraw(c: Config, vault: Vault, from: string, shares: bigint) {
@@ -107,20 +107,4 @@ export async function tokenCall(c: Config, token: string, method: string, args: 
   const result = await getKit(c).signAndSubmit(tx);
   if (!result.success) throw new Error(result.error.message);
   return result.hash;
-}
-
-/** If the vault runs in rounds, the user accepts the date their money is locked until. */
-export async function acceptRound(c: Config) {
-  let end = 0n;
-  try {
-    const vault = (await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase })) as any;
-    end = (await vault.round_close()).result;
-  } catch {
-    return; // an older deployment has no rounds
-  }
-  if (Number(end) * 1000 <= Date.now()) return; // no round is running
-  const date = new Date(Number(end) * 1000).toLocaleString();
-  if (!window.confirm(`A round runs until ${date}. Leaving before then costs more, because your share of each position has to be closed. After it ends you have one day to withdraw before the next round. Accept?`)) {
-    throw new Error("Deposit cancelled.");
-  }
 }

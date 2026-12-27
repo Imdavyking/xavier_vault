@@ -27,8 +27,6 @@ const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
 const NOETHER_ROUTER = 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
 /** Real testnet USDC can't be minted, so the spot desk is seeded small. */
 const SEED_TOTAL = 5;
-/** A round, unless ROUND_SECONDS says otherwise. */
-const ROUND_SECONDS = BigInt(process.env.ROUND_SECONDS || 7 * 86_400);
 
 /** Keys are generated once and reused, so a failed run can be repeated. */
 function key(name: string): Keypair {
@@ -147,7 +145,6 @@ const vault = await deploy(admin, 'vault', [
     exit_rate_bps: i128(0n),  slippage_bps: u32(50), price_band_bps: u32(100),
     proposal_ttl: u64(900), max_price_age: u64(1800), min_deposit: usd(1),
   }),
-  u64(ROUND_SECONDS),
 ]);
 
 console.log('Seeding the spot desk and listing markets');

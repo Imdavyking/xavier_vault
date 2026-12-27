@@ -2,9 +2,9 @@
 //! Xavier vault. Takes a settlement dollar, issues xvUSD, and holds each
 //! tokenized asset against a short of the same size on Noether.
 //!
-//! The vault runs in rounds. Positions open during a round and all close when it
-//! ends. Deposits are open at any time. Plain withdrawals happen between rounds;
-//! leaving during one goes through `withdraw_early`, which unwinds the leaver's share.
+//! Positions stay open while funding is worth it. Deposits are open at any time.
+//! Plain withdrawals need every position closed; otherwise `withdraw_early`
+//! unwinds the leaver's share.
 //!
 //! Position sizes come only from the on-chain rules. The strategist picks when
 //! to sync a market; it cannot pick how much. Any trade that adds risk needs
@@ -48,8 +48,6 @@ enum Key {
     Paused,
     Buffer,
     Owed,
-    RoundLength,
-    RoundClose,
     Proposal(u64),
     ProposalCount,
     Record(u64),
@@ -263,20 +261,8 @@ fn free(env: &Env, c: &Config) -> i128 {
     idle(env, c) - markets(env).iter().filter_map(|s| leg(env, &s)).map(|l| l.aside).sum::<i128>()
 }
 
-/// How long after a round closes users have to move money before the next may start.
-const WITHDRAW_WINDOW: u64 = 86_400;
-
-fn round_end(env: &Env) -> u64 {
-    env.storage().instance().get(&Key::RoundClose).unwrap_or(0)
-}
-fn running(env: &Env) -> bool {
-    env.ledger().timestamp() < round_end(env)
-}
-/// Plain withdrawals wait until the round is over and every position is closed.
-fn require_between_rounds(env: &Env) {
-    if running(env) {
-        panic_with_error!(env, Error::Locked);
-    }
+/// A plain withdrawal pays out dollars only, so no position may be open.
+fn require_closed(env: &Env) {
     if any_open(env) {
         panic_with_error!(env, Error::NoetherOpen);
     }
@@ -435,7 +421,7 @@ fn open_pair(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, add: i128, price
 /// Sells the spot, closes the short if Noether still has it, and settles.
 fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128, att: &PriceAttestation) -> (i128, i128) {
     let me = env.current_contract_address();
-    // Anyone may close after a round, so the limit is bounded by the signed price.
+    // The caller picks the limit, so it is bounded by the signed price.
     let signed = att.prices.get(0).unwrap_or(0);
     let cap = mul_div(env, signed, BPS + 100, BPS);
     if att.asset != l.symbol || acceptable <= 0 || acceptable > cap {
@@ -603,14 +589,13 @@ fn check_rules(env: &Env, r: &Rules) {
 
 #[contractimpl]
 impl Vault {
-    pub fn __constructor(env: Env, config: Config, rules: Rules, round_length: u64) {
+    pub fn __constructor(env: Env, config: Config, rules: Rules) {
         check_rules(&env, &rules);
-        if config.reserve == config.usd || round_length == 0 {
+        if config.reserve == config.usd {
             panic_with_error!(&env, Error::BadRules);
         }
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::Rules, &rules);
-        env.storage().instance().set(&Key::RoundLength, &round_length);
         Base::set_metadata(&env, 7, String::from_str(&env, "Xavier xvUSD"), String::from_str(&env, "xvUSD"));
     }
 
@@ -679,40 +664,6 @@ impl Vault {
         env.storage().instance().set(&Key::Funding(symbol), &Funding { rate_bps, at });
     }
 
-    pub fn set_round_length(env: Env, seconds: u64) {
-        config(&env).admin.require_auth();
-        if seconds == 0 {
-            panic_with_error!(&env, Error::BadRules);
-        }
-        env.storage().instance().set(&Key::RoundLength, &seconds);
-    }
-
-    /// When the running (or last) round closes, or zero before the first one.
-    pub fn round_close(env: Env) -> u64 {
-        round_end(&env)
-    }
-
-    pub fn start_round(env: Env) {
-        config(&env).strategist.require_auth();
-        // A round locks withdrawals, so a paused vault never starts one.
-        if paused(&env) {
-            panic_with_error!(&env, Error::Paused);
-        }
-        let length: u64 = env.storage().instance().get(&Key::RoundLength).unwrap_or(0);
-        let end = round_end(&env);
-        let now = env.ledger().timestamp();
-        // An empty vault has nothing to run a round with.
-        if supply(&env) == 0 || any_open(&env) || (end > 0 && now < end + WITHDRAW_WINDOW) {
-            panic_with_error!(&env, Error::Locked);
-        }
-        let c = config(&env);
-        let r = rules(&env);
-        if allocate(&env, &c, &r, nav_of(&env, &c, &r)).is_empty() {
-            panic_with_error!(&env, Error::NothingToDo);
-        }
-        env.storage().instance().set(&Key::RoundClose, &(now + length));
-    }
-
     pub fn add_market(env: Env, symbol: Symbol, weight_bps: u32) {
         config(&env).admin.require_auth();
         let mut list = markets(&env);
@@ -742,7 +693,7 @@ impl Vault {
         if amount < r.min_deposit {
             panic_with_error!(&env, Error::BadAmount);
         }
-        // Priced on everything held, so joining mid-round neither dilutes nor gifts holders.
+        // Priced on everything held, so joining while positions are open neither dilutes nor gifts holders.
         let nav = nav_of(&env, &c, &r);
         let total = supply(&env);
         let shares = mul_div(&env, amount, total + VIRTUAL, nav + VIRTUAL);
@@ -760,7 +711,7 @@ impl Vault {
     pub fn withdraw(env: Env, from: Address, shares: i128, min_amount: i128) -> i128 {
         from.require_auth();
         let c = config(&env);
-        require_between_rounds(&env);
+        require_closed(&env);
         let total = supply(&env);
         if shares <= 0 || shares > total {
             panic_with_error!(&env, Error::BadAmount);
@@ -776,7 +727,7 @@ impl Vault {
         amount
     }
 
-    /// Leaves while a round is running: unwinds the caller's share of every open pair
+    /// Leaves while positions are open: unwinds the caller's share of every open pair
     /// and pays what it returned, plus their share of the idle dollars. The caller
     /// bears the trading costs. `atts` needs a fresh signed price for each open market.
     /// Works while paused.
@@ -825,9 +776,6 @@ impl Vault {
         let nav = nav_of(&env, &c, &r);
         let (target, price, rate_bps) = target_of(&env, &c, &r, &symbol, &allocate(&env, &c, &r, nav));
         let current = units(&env, &symbol);
-        if target > current && !running(&env) {
-            panic_with_error!(&env, Error::Locked);
-        }
         if target == current {
             panic_with_error!(&env, Error::NothingToDo);
         }
@@ -892,9 +840,6 @@ impl Vault {
             if p.status != Status::Approved {
                 panic_with_error!(&env, Error::NotApproved);
             }
-            if !running(&env) {
-                panic_with_error!(&env, Error::Locked);
-            }
             if paused(&env) {
                 panic_with_error!(&env, Error::Paused);
             }
@@ -922,12 +867,12 @@ impl Vault {
         seal(&env, symbol_short!("execute"), id, &p.symbol, &note);
     }
 
-    /// Closes one pair without a proposal. Anyone may once the round is over;
-    /// during a round only the strategist, Sentinel or admin.
+    /// Closes one pair without a proposal. Only the strategist, Sentinel or admin;
+    /// everyone else leaves with `withdraw_early`.
     pub fn close(env: Env, caller: Address, symbol: Symbol, acceptable_price: i128, att: PriceAttestation) {
         let c = config(&env);
         caller.require_auth();
-        if running(&env) && caller != c.strategist && caller != c.sentinel && caller != c.admin {
+        if caller != c.strategist && caller != c.sentinel && caller != c.admin {
             panic_with_error!(&env, Error::NotGuardian);
         }
         let Some(l) = leg(&env, &symbol) else { panic_with_error!(&env, Error::NothingToDo) };

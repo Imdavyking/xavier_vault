@@ -164,7 +164,6 @@ mod mock {
 
 const U: i128 = 10_000_000;
 const BTC: Symbol = symbol_short!("BTC");
-const ROUND: u64 = 7 * 86_400;
 const MARKETS: [(&str, i128, u32); 4] = [("BTC", 4_000, 3_000), ("ETH", 2_000, 2_500), ("XLM", 1, 2_500), ("SOL", 100, 2_000)];
 
 struct World {
@@ -223,7 +222,7 @@ impl World {
             max_price_age: 600,
             min_deposit: U,
         };
-        let vault_id = env.register(Vault, (config, rules, ROUND));
+        let vault_id = env.register(Vault, (config, rules));
         let vault = VaultClient::new(&env, &vault_id);
 
         let usd_admin = StellarAssetClient::new(&env, &usd);
@@ -283,11 +282,10 @@ impl World {
     fn close(&self, caller: &Address, s: &Symbol) {
         self.vault.close(caller, s, &(self.price(s) / PRICE * U * 101 / 100), &self.att(s));
     }
-    /// Deposit, then start the first round.
+    /// Deposit, with BTC funding worth opening.
     fn start(&self, dollars: i128) {
         self.vault.deposit(&self.user, &(dollars * U), &0);
         self.vault.set_funding(&BTC, &1_000);
-        self.vault.start_round();
     }
     fn usd_of(&self, a: &Address) -> i128 {
         TokenClient::new(&self.env, &self.usd).balance(a)
@@ -313,22 +311,19 @@ fn all_four_markets_open_with_matching_legs() {
 }
 
 #[test]
-fn plain_withdrawals_wait_for_the_round_to_end() {
+fn plain_withdrawals_need_every_position_closed() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
     assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
-    w.wait(ROUND);
-    // Round over but a position is still open.
-    assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
-    w.close(&w.user, &BTC);
+    w.close(&w.strategist, &BTC);
     let shares = w.vault.balance(&w.user);
     let got = w.vault.withdraw(&w.user, &shares, &0);
     assert!(got > 998 * U && got <= 1_000 * U, "{got}");
 }
 
 #[test]
-fn deposits_are_open_during_a_round_at_the_full_value() {
+fn deposits_are_open_with_positions_at_the_full_value() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
@@ -339,13 +334,10 @@ fn deposits_are_open_during_a_round_at_the_full_value() {
     // Half the money buys about half the shares, although most dollars are in the position.
     assert!(got > held * 49 / 100 && got < held * 51 / 100, "{got}");
     assert!((w.vault.state().share_price - before).abs() <= 10);
-    // Also after the round, while the position is still open.
-    w.wait(ROUND);
-    w.vault.deposit(&w.user, &(10 * U), &0);
 }
 
 #[test]
-fn a_stranger_cannot_close_during_a_round() {
+fn a_stranger_cannot_close() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
@@ -358,33 +350,7 @@ fn a_close_cannot_overpay() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
-    w.wait(ROUND);
-    assert!(w.vault.try_close(&w.user, &BTC, &(5_000 * U), &w.att(&BTC)).is_err());
-}
-
-#[test]
-fn the_next_round_waits_for_the_withdraw_window() {
-    let w = World::new();
-    w.start(1_000);
-    w.wait(ROUND);
-    assert!(w.vault.try_start_round().is_err());
-    w.wait(86_400);
-    w.vault.set_funding(&BTC, &1_000);
-    w.vault.start_round();
-}
-
-#[test]
-fn a_paused_vault_cannot_start_a_round() {
-    let w = World::new();
-    w.vault.deposit(&w.user, &(100 * U), &0);
-    w.vault.pause(&w.sentinel);
-    assert!(w.vault.try_start_round().is_err());
-}
-
-#[test]
-fn an_empty_vault_cannot_start_a_round() {
-    let w = World::new();
-    assert!(w.vault.try_start_round().is_err());
+    assert!(w.vault.try_close(&w.strategist, &BTC, &(5_000 * U), &w.att(&BTC)).is_err());
 }
 
 #[test]
@@ -423,8 +389,7 @@ fn a_loss_goes_to_the_reserve_owner() {
     w.start(1_000);
     w.open(&BTC);
     w.set_price(&BTC, 4_400);
-    w.wait(ROUND);
-    w.close(&w.user, &BTC);
+    w.close(&w.strategist, &BTC);
     assert!(w.vault.testnet_buffer() > 0);
     assert_eq!(w.vault.testnet_owed(), 0);
 }
@@ -435,8 +400,7 @@ fn a_profit_comes_from_the_buffer_and_the_rest_is_owed() {
     w.start(1_000);
     w.open(&BTC);
     w.set_price(&BTC, 3_600);
-    w.wait(ROUND);
-    w.close(&w.user, &BTC);
+    w.close(&w.strategist, &BTC);
     assert_eq!(w.vault.testnet_buffer(), 0);
     let owed = w.vault.testnet_owed();
     assert!(owed > 0);
@@ -451,7 +415,6 @@ fn a_liquidated_short_can_still_be_cleared() {
     w.start(1_000);
     w.open(&BTC);
     w.set_price(&BTC, 6_000);
-    w.wait(ROUND);
     assert!(w.vault.state().markets.get(0).unwrap().perp_equity == 0);
 }
 
@@ -513,7 +476,6 @@ fn a_small_deposit_goes_to_the_best_funded_market() {
     w.vault.set_funding(&BTC, &-43_800);
     w.vault.set_funding(&eth, &1_000);
     w.vault.set_funding(&xlm, &2_000);
-    w.vault.start_round();
     let targets: Vec<bool> = {
         let mut v = Vec::new(&w.env);
         for m in w.vault.state().markets.iter() {
@@ -544,13 +506,12 @@ fn a_large_deposit_spreads_from_the_best_rate_down() {
 }
 
 #[test]
-fn no_round_starts_when_nothing_is_big_enough() {
+fn nothing_opens_until_the_vault_is_big_enough() {
     let w = World::new();
     w.vault.deposit(&w.user, &(40 * U), &0);
     w.vault.set_funding(&BTC, &1_000);
-    assert!(w.vault.try_start_round().is_err());
+    assert!(w.vault.try_propose(&BTC, &w.note(1)).is_err());
     w.vault.deposit(&w.user, &(4 * U), &0);
-    w.vault.start_round();
     w.open(&BTC);
 }
 
@@ -562,7 +523,7 @@ impl World {
         }
         v
     }
-    /// A second depositor, then a round with BTC open.
+    /// A second depositor, then BTC open.
     fn shared(&self, dollars: i128) -> Address {
         let other = Address::generate(&self.env);
         StellarAssetClient::new(&self.env, &self.usd).mint(&other, &(dollars * U));
@@ -606,8 +567,6 @@ fn a_slice_below_noethers_minimum_closes_the_pair_at_the_leavers_cost() {
     let small = Address::generate(&w.env);
     StellarAssetClient::new(&w.env, &w.usd).mint(&small, &(10 * U));
     w.vault.deposit(&small, &(10 * U), &0);
-    w.vault.set_funding(&BTC, &1_000);
-    w.vault.start_round();
     w.open(&BTC);
     let price_before = w.vault.state().share_price;
 
@@ -620,7 +579,7 @@ fn a_slice_below_noethers_minimum_closes_the_pair_at_the_leavers_cost() {
 }
 
 #[test]
-fn everyone_can_leave_during_a_round() {
+fn everyone_can_leave_with_a_position_open() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);

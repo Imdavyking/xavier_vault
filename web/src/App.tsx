@@ -146,7 +146,6 @@ export function App() {
                     ? "Deposit confirmed."
                     : "Withdrawal confirmed.",
                   async () => {
-                    if (mode === "deposit") await wallet.acceptRound(config!);
                     return mode === "deposit"
                       ? wallet.vaultCall(config!, "deposit", { from: address, amount: value, min_shares: minimum })
                       : wallet.withdraw(config!, vault.data!, address!, value);

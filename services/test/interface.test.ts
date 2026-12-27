@@ -25,7 +25,7 @@ test('constructor arguments', { skip }, () => {
     buffer_bps: 500, margin_bps: 3333, min_margin_bps: 1500, enter_rate_bps: 500n, exit_rate_bps: 0n,
     slippage_bps: 50, price_band_bps: 100, proposal_ttl: 900n, max_price_age: 600n, min_deposit: 1n,
   };
-  same('vault', '__constructor', { config, rules, round_length: 60n }, [
+  same('vault', '__constructor', { config, rules }, [
     struct({
       admin: addr(G), strategist: addr(G), sentinel: addr(G), publisher: addr(G), usd: addr(C), oracle: addr(C), desk: addr(C), router: addr(C), reserve: addr(C),
     }),
@@ -34,7 +34,6 @@ test('constructor arguments', { skip }, () => {
       exit_rate_bps: i128(0n), slippage_bps: u32(50), price_band_bps: u32(100),
       proposal_ttl: u64(900), max_price_age: u64(600), min_deposit: i128(1n),
     }),
-    u64(60),
   ]);
   same('spot_desk', '__constructor', { admin: G, usd: C, oracle: C, fee_bps: 5, max_age: 600n },
     [addr(G), addr(C), addr(C), u32(5), u64(600)]);

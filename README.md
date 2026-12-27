@@ -38,17 +38,17 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 ## How it works
 
 1. At any time, you deposit USDC and receive xvUSD at the current value per share.
-2. The **Strategist** starts a round. It lasts 7 days by default. You can still leave early, see below.
+2. The **Strategist** watches funding rates and opens a market when the rules call for it.
 3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
 4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
 6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable.
-7. When the round ends, every position closes. Anyone can close one, so users do not depend on the agents.
-8. You then have at least a day to withdraw your share in USDC before the next round can start.
+7. A position stays open until funding falls below the exit rate, then it is closed.
+8. You can withdraw at any time. With positions open, see below.
 
 Closing needs no approval. Anyone can call `protect` to top up a short whose margin has thinned.
 
-### Leaving early
+### Withdrawing with positions open
 
 `withdraw_early` unwinds your share of every open pair in one transaction: it sells that share of the spot, closes that share of the short and adds your share of the idle dollars. You pay the trading costs. It needs a signed price under 60 seconds old for each open market, within the price band of the vault's oracle.
 
@@ -80,7 +80,6 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Rule | Value |
 | --- | --- |
 | Dollar buffer | 5% |
-| Round length | 7 days |
 | Short margin | 33.33% (about 3x) |
 | Protect below | 15% margin |
 | Smallest position | 10 USDC of margin |
@@ -89,7 +88,7 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Price move allowed before execution | 1% |
 | Cap per market | 40% of the vault, highest funding first |
 
-A round needs about 44 USDC deposited. Below that none starts, so nothing is locked.
+A position needs about 44 USDC deposited. Below that nothing opens.
 
 ## The web app
 
@@ -170,7 +169,7 @@ Then:
 
 1. **Create passkey wallet** and get Noether's test USDC from https://testnet.noether.exchange/faucet.
 2. Fund the reserve on `/app`.
-3. **Deposit**. The Strategist then starts a round.
+3. **Deposit**. The Strategist then opens a position.
 
 Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
 
@@ -231,7 +230,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 
 - Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
 - Plain withdrawals happen only when the vault holds dollars alone.
-- Leaving during a round costs more, and depends on Noether and a fresh signed price. A round starts only when funding is high enough to open something.
+- Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. An open position is never resized, so later deposits can sit in dollars until a market can open.
 - Early withdrawal across four open markets has not been measured against network transaction limits.
 - When an exchange is closed, the last quote is re-published and counts as fresh.
 - In live mode, if the Sentinel cannot reach its price source, it vetoes new risk.
