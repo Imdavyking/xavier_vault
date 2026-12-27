@@ -153,7 +153,7 @@ Turn on **Private** under **Send to another address** in the app. To add the wra
 - The operator's auditor key (derived from `MASTER_SECRET` or `AUDITOR_SEED`) can read every private amount.
 - Both sides must turn on the private balance first.
 - Keys come from the passkey's WebAuthn PRF output, so the browser and authenticator must support it.
-- The balance is rebuilt from network events, which the RPC keeps for about 7 days. A new browser, cleared site data, or a week away while receiving funds can leave the private balance unspendable until an event indexer is added.
+- The balance is rebuilt by the `stellar-confidential-token-sdk` package from contract events that the RPC keeps for about 7 days. A new browser, cleared site data, or a week away while receiving funds can leave the private balance unspendable until an event indexer is added.
 - Testnet only. The proofs are not fully zero-knowledge yet.
 
 ## Deposit from another chain
