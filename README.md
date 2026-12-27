@@ -54,7 +54,9 @@ Noether's testnet perps take their own USDC, not Circle's. The vault swaps the t
 
 ### Funding rates
 
-Noether's contracts have no call that returns the funding rate, so the publisher posts it to the vault. For now it is set by hand with `NOETHER_FUNDING_BPS`. A market with no fresh rate is never opened, and the Sentinel has no independent check on the figure.
+Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events in [Noether's public API](https://docs.noether.exchange) and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the API separately and vetoes a rate that does not match. Both rely on that one API.
+
+A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM, SOL. An open position is not moved to a better rate until it closes.
 
 ## Post-quantum signatures
 
@@ -79,9 +81,9 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 | Open when funding is at least | 5% a year |
 | Close when funding is below | 0% |
 | Price move allowed before execution | 1% |
-| Weights | BTC 100%; ETH, XLM and SOL 0% |
+| Cap per market | 40% of the vault, highest funding first |
 
-With these weights, BTC needs about 43 USDC deposited to open. The other markets are listed but get nothing.
+A round needs about 44 USDC deposited. Below that none starts, so nothing is locked.
 
 ## The web app
 
@@ -102,7 +104,7 @@ With these weights, BTC needs about 43 USDC deposited to open. The other markets
 | BTC, ETH, XLM, SOL | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
 | Perp market | **Noether testnet.** Its USDC is swapped from a project-funded reserve |
-| Funding rate | Posted by the publisher, set by hand |
+| Funding rate | Read from Noether's API, posted by the publisher |
 | Asset prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
 | Sentinel reference | CoinGecko: bitcoin, ethereum, stellar and solana |
 | USDC from other chains | Real Circle CCTP testnet transfers |
@@ -160,10 +162,9 @@ This builds the contracts, deploys to testnet on the first run, and starts the w
 
 Then:
 
-1. Add `NOETHER_FUNDING_BPS` to `.env` (see `.env.example`) and restart.
-2. **Create passkey wallet** and get Noether's test USDC from https://testnet.noether.exchange/faucet.
-3. Fund the reserve on `/app`.
-4. **Deposit**. The Strategist then starts a round.
+1. **Create passkey wallet** and get Noether's test USDC from https://testnet.noether.exchange/faucet.
+2. Fund the reserve on `/app`.
+3. **Deposit**. The Strategist then starts a round.
 
 Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
 
@@ -234,7 +235,7 @@ Everything below is still open.
 
 - **No users or traction yet.** There are no live deposits and no published performance record.
 - **No documented fee schedule.** The only fees described are x402 payments, which go into the vault.
-- **Funding rates are set by hand.** Nothing checks them against Noether.
+- **Funding rates rest on one source.** They come from Noether's API, not from a contract call.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
 - **Test assets.** BTC, ETH, XLM and SOL are issued by the deploy script.

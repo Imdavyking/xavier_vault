@@ -47,8 +47,10 @@ loop('strategist', env.loopSeconds, async () => {
   }
   if (state.nav === 0n) return;
 
-  // Reductions first.
-  const ordered = [...state.markets].sort((a, b) => Number(a.target > a.units) - Number(b.target > b.units));
+  // Reductions first, then the best-funded market.
+  const ordered = [...state.markets].sort(
+    (a, b) => Number(a.target > a.units) - Number(b.target > b.units) || Number(b.rate_bps - a.rate_bps),
+  );
   for (const m of ordered) {
     const change = m.target - m.units;
     if (change === 0n) continue;

@@ -3,6 +3,7 @@
 import { addr, bytes, invoke, u64 } from './chain.ts';
 import { deployments, env } from './config.ts';
 import { loadRole } from './roles.ts';
+import { fundingRates } from './funding.ts';
 import { complete, explain } from './llm.ts';
 import { loop } from './loop.ts';
 import { saveNote } from './notes.ts';
@@ -43,7 +44,10 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
     if (p.status !== Status.Pending || !p.adds_risk || p.expires <= now) continue;
     const m = state.markets.find((x) => x.symbol === p.symbol)!;
     const reference = await referencePrice(p.symbol);
+    // Its own reading, not the one the keeper published.
+    const noetherRate = await fundingRates().then((r) => r.get(p.symbol) ?? null, () => null);
     const reasons = review({
+      noetherRate,
       proposal: p, rules, nav: state.nav, peakSharePrice: peak, sharePrice: state.share_price,
       weightBps: m.weight_bps, livePrice: m.price, referencePrice: reference,
       requireReference: env.priceMode === 'live',

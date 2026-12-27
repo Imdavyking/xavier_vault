@@ -13,9 +13,14 @@ export interface Evidence {
   /** A price from a source the keeper does not use. Null if unavailable. */
   referencePrice: number | null;
   requireReference: boolean;
+  /** Annual funding in basis points as the Sentinel read it. Null if unavailable. */
+  noetherRate: bigint | null;
 }
 
 export const LIMITS = { referenceGapBps: 600, moveSinceProposalBps: 75, drawdownBps: 300 };
+
+/** About the smallest position Noether accepts, spot and margin together. */
+const SMALLEST = 450_000_000n;
 
 const gapBps = (a: number, b: number) => (Math.abs(a - b) / b) * 10_000;
 
@@ -44,11 +49,24 @@ export function review(e: Evidence): string[] {
   }
 
   const value = (e.proposal.target * e.proposal.price) / 100_000_000_000_000n;
-  const cap = (e.nav * BigInt(e.weightBps)) / 10_000n;
+  // A market may take its cap, or the smallest workable position if that is more,
+  // plus a remainder too small to open anything else.
+  const share = (e.nav * BigInt(e.weightBps)) / 10_000n;
+  const cap = (share > SMALLEST ? share : SMALLEST) + SMALLEST;
   if (value > cap) reasons.push('The position would be larger than this market is allowed to be.');
 
   if (e.proposal.rate_bps < e.rules.enter_rate_bps) {
     reasons.push('Funding is below the level needed to open.');
+  }
+
+  if (e.noetherRate === null) {
+    reasons.push('Noether has no recent funding rate to check against.');
+  } else {
+    const gap = e.noetherRate - e.proposal.rate_bps;
+    const allowed = e.proposal.rate_bps / 10n > 500n ? e.proposal.rate_bps / 10n : 500n;
+    if (e.noetherRate < e.rules.enter_rate_bps || gap > allowed || -gap > allowed) {
+      reasons.push(`Noether's funding rate is ${Number(e.noetherRate) / 100}% a year, not what was published.`);
+    }
   }
   return reasons;
 }

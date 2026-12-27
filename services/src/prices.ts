@@ -3,10 +3,10 @@
 import { env } from './config.ts';
 
 export const MARKETS = [
-  { symbol: 'BTC', name: 'Bitcoin', seed: 90000, yahoo: 'BTC-USD', coingecko: 'bitcoin', weightBps: 10_000 },
-  { symbol: 'ETH', name: 'Ethereum', seed: 3000, yahoo: 'ETH-USD', coingecko: 'ethereum', weightBps: 0 },
-  { symbol: 'XLM', name: 'Stellar Lumens', seed: 0.25, yahoo: 'XLM-USD', coingecko: 'stellar', weightBps: 0 },
-  { symbol: 'SOL', name: 'Solana', seed: 150, yahoo: 'SOL-USD', coingecko: 'solana', weightBps: 0 },
+  { symbol: 'BTC', name: 'Bitcoin', seed: 90000, yahoo: 'BTC-USD', coingecko: 'bitcoin', weightBps: 4000 },
+  { symbol: 'ETH', name: 'Ethereum', seed: 3000, yahoo: 'ETH-USD', coingecko: 'ethereum', weightBps: 4000 },
+  { symbol: 'XLM', name: 'Stellar Lumens', seed: 0.25, yahoo: 'XLM-USD', coingecko: 'stellar', weightBps: 4000 },
+  { symbol: 'SOL', name: 'Solana', seed: 150, yahoo: 'SOL-USD', coingecko: 'solana', weightBps: 4000 },
 ];
 
 /** Markets of earlier deployments. Their prices must keep flowing until they are redeployed. */
