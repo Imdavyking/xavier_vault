@@ -6,8 +6,12 @@
 //! to sync a market; it cannot pick how much. Any trade that adds risk needs
 //! the Sentinel's approval, and every step is sealed into a hash chain.
 
+mod noether;
 #[cfg(test)]
 mod test;
+
+pub use noether::{NoetherLeg, PriceAttestation};
+use noether::{MarketClient, RouterClient};
 
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
@@ -35,6 +39,10 @@ enum Key {
     Paused,
     TestnetMode,
     TestnetUsdc,
+    Router,
+    Leg,
+    Buffer,
+    Owed,
     Proposal(u64),
     ProposalCount,
     Record(u64),
@@ -157,6 +165,8 @@ pub enum Error {
     BadRules = 110,
     Healthy = 111,
     NotGuardian = 112,
+    NoetherOpen = 113,
+    ReserveShort = 114,
 }
 
 #[contractevent]
@@ -216,7 +226,17 @@ fn paused(env: &Env) -> bool {
     env.storage().instance().get(&Key::Paused).unwrap_or(false)
 }
 fn idle(env: &Env, c: &Config) -> i128 {
-    TokenClient::new(env, &c.usd).balance(&env.current_contract_address())
+    TokenClient::new(env, &c.usd).balance(&env.current_contract_address()) - get(env, &Key::Buffer)
+}
+fn get(env: &Env, key: &Key) -> i128 {
+    env.storage().instance().get(key).unwrap_or(0)
+}
+fn leg(env: &Env) -> Option<NoetherLeg> {
+    env.storage().instance().get(&Key::Leg)
+}
+/// Idle dollars that are not set aside for an open Noether short.
+fn free(env: &Env, c: &Config) -> i128 {
+    idle(env, c) - leg(env).map_or(0, |l| l.aside)
 }
 
 fn nav_of(env: &Env, c: &Config, r: &Rules) -> i128 {
@@ -230,7 +250,28 @@ fn nav_of(env: &Env, c: &Config, r: &Rules) -> i128 {
             total += perp.position(&me, &s, &false).equity.max(0);
         }
     }
+    if let Some(l) = leg(env) {
+        total += value(env, l.units, price_of(env, &c.oracle, &l.symbol, r.max_price_age));
+        let market = noether_market(env);
+        let equity = match market.get_position(&l.position) {
+            Some(_) => market.get_position_equity(&l.position).max(0),
+            None => 0, // liquidated
+        };
+        // `idle` already holds the set-aside dollars, so add only the gain or loss,
+        // and no more gain than the buffer can pay.
+        total += (equity - l.aside).min(get(env, &Key::Buffer));
+    }
     total
+}
+
+fn noether_router(env: &Env) -> RouterClient<'static> {
+    RouterClient::new(env, &env.storage().instance().get(&Key::Router).unwrap())
+}
+fn noether_market(env: &Env) -> MarketClient<'static> {
+    MarketClient::new(env, &noether_router(env).get_market())
+}
+fn reserve_token(env: &Env) -> Address {
+    env.storage().instance().get(&Key::TestnetUsdc).unwrap()
 }
 
 /// Hedge size the rules call for right now, in asset units.
@@ -264,6 +305,9 @@ fn allow_transfer(env: &Env, token: &Address, to: &Address, amount: i128) {
 
 /// Adds `add` units of spot and the same size of short.
 fn increase(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, add: i128, price: i128) {
+    if leg(env).is_some_and(|l| l.symbol == *symbol) {
+        panic_with_error!(env, Error::NoetherOpen);
+    }
     let me = env.current_contract_address();
     let desk = DeskClient::new(env, &c.desk);
     let cost = desk.quote_buy(symbol, &add);
@@ -396,6 +440,167 @@ impl Vault {
         TokenClient::new(&env, &token).transfer(&env.current_contract_address(), &c.admin, &amount);
     }
 
+    pub fn set_noether(env: Env, router: Address) {
+        config(&env).admin.require_auth();
+        if leg(&env).is_some() {
+            panic_with_error!(&env, Error::NoetherOpen);
+        }
+        env.storage().instance().set(&Key::Router, &router);
+    }
+
+    /// Depositor-token buffer that pays Noether profits. It pays what is owed first.
+    pub fn fund_buffer(env: Env, from: Address, amount: i128) {
+        from.require_auth();
+        if !Self::testnet_mode(env.clone()) || amount <= 0 {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        TokenClient::new(&env, &config(&env).usd).transfer(&from, &env.current_contract_address(), &amount);
+        let owed = get(&env, &Key::Owed);
+        let paid = owed.min(amount);
+        env.storage().instance().set(&Key::Owed, &(owed - paid));
+        env.storage().instance().set(&Key::Buffer, &(get(&env, &Key::Buffer) + amount - paid));
+    }
+
+    pub fn withdraw_buffer(env: Env, amount: i128) {
+        let c = config(&env);
+        c.admin.require_auth();
+        let buffer = get(&env, &Key::Buffer);
+        // Not while a short is open: its profit may need the buffer.
+        if amount <= 0 || amount > buffer || leg(&env).is_some() {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        env.storage().instance().set(&Key::Buffer, &(buffer - amount));
+        TokenClient::new(&env, &c.usd).transfer(&env.current_contract_address(), &c.admin, &amount);
+    }
+
+    pub fn testnet_buffer(env: Env) -> i128 {
+        get(&env, &Key::Buffer)
+    }
+
+    pub fn testnet_owed(env: Env) -> i128 {
+        get(&env, &Key::Owed)
+    }
+
+    pub fn noether_leg(env: Env) -> Option<NoetherLeg> {
+        leg(&env)
+    }
+
+    /// Carries out an approved proposal with the short on Noether: buys the spot
+    /// and opens the short in one call. One such pair can be open at a time.
+    pub fn open_noether(env: Env, id: u64, acceptable_price: i128, att: PriceAttestation, note: BytesN<32>) {
+        let c = config(&env);
+        c.strategist.require_auth();
+        let r = rules(&env);
+        let mut p = proposal(&env, id);
+        if !p.adds_risk || p.status != Status::Approved {
+            panic_with_error!(&env, Error::NotApproved);
+        }
+        if paused(&env) {
+            panic_with_error!(&env, Error::Paused);
+        }
+        if env.ledger().timestamp() > p.expires {
+            panic_with_error!(&env, Error::Expired);
+        }
+        if leg(&env).is_some() || units(&env, &p.symbol) > 0 {
+            panic_with_error!(&env, Error::NoetherOpen);
+        }
+        if !Self::testnet_mode(env.clone()) || att.asset != p.symbol {
+            panic_with_error!(&env, Error::BadStatus);
+        }
+        let nav = nav_of(&env, &c, &r);
+        let (live_target, price, _) = target_of(&env, &c, &r, &p.symbol, nav);
+        if (price - p.price).abs() > mul_div(&env, p.price, r.price_band_bps as i128, BPS) {
+            panic_with_error!(&env, Error::PriceMoved);
+        }
+        let spare = idle(&env, &c) - mul_div(&env, nav, r.buffer_bps as i128, BPS);
+        let overhead = BPS + r.margin_bps as i128 + r.slippage_bps as i128;
+        let affordable = mul_div(&env, mul_div(&env, spare.max(0), BPS, overhead), PRICE, price);
+        let add = p.target.min(live_target).min(affordable);
+        let margin = mul_div(&env, value(&env, add.max(0), price), r.margin_bps as i128, BPS);
+        if margin < noether::MIN_COLLATERAL {
+            panic_with_error!(&env, Error::NothingToDo);
+        }
+        let token = reserve_token(&env);
+        let me = env.current_contract_address();
+        let before = TokenClient::new(&env, &token).balance(&me);
+        if before < margin {
+            panic_with_error!(&env, Error::ReserveShort);
+        }
+
+        let desk = DeskClient::new(&env, &c.desk);
+        let cost = desk.quote_buy(&p.symbol, &add);
+        allow_transfer(&env, &c.usd, &c.desk, cost);
+        desk.buy(&me, &p.symbol, &add, &cost);
+
+        // The market is two calls deep, so its require_auth and the transfer need authorising.
+        let router = noether_router(&env);
+        let market = router.get_market();
+        let args: Vec<Val> =
+            (me.clone(), p.symbol.clone(), margin, noether::LEVERAGE, noether::SHORT, acceptable_price).into_val(&env);
+        let pay: Vec<Val> = (me.clone(), market.clone(), margin).into_val(&env);
+        env.authorize_as_current_contract(vec![
+            &env,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext { contract: market, fn_name: Symbol::new(&env, "open_position"), args },
+                sub_invocations: vec![
+                    &env,
+                    InvokerContractAuthEntry::Contract(SubContractInvocation {
+                        context: ContractContext { contract: token.clone(), fn_name: symbol_short!("transfer"), args: pay },
+                        sub_invocations: vec![&env],
+                    }),
+                ],
+            }),
+        ]);
+        let opened = router.open_with_price(&me, &margin, &noether::LEVERAGE, &noether::SHORT, &acceptable_price, &att);
+        let position: u64 = opened.get(symbol_short!("id")).unwrap().into_val(&env);
+        let aside = before - TokenClient::new(&env, &token).balance(&me);
+        env.storage().instance().set(&Key::Leg, &NoetherLeg { symbol: p.symbol.clone(), units: add, position, aside });
+
+        p.status = Status::Executed;
+        save_proposal(&env, &p);
+        seal(&env, symbol_short!("execute"), id, &p.symbol, &note);
+    }
+
+    /// Sells the spot, closes the short if Noether still has it, and settles.
+    pub fn close_noether(env: Env, caller: Address, acceptable_price: i128, att: PriceAttestation) {
+        let c = config(&env);
+        caller.require_auth();
+        if caller != c.strategist && caller != c.sentinel && caller != c.admin {
+            panic_with_error!(&env, Error::NotGuardian);
+        }
+        let Some(l) = leg(&env) else { panic_with_error!(&env, Error::NothingToDo) };
+        let r = rules(&env);
+        let me = env.current_contract_address();
+
+        let desk = DeskClient::new(&env, &c.desk);
+        let floor = mul_div(&env, desk.quote_sell(&l.symbol, &l.units), BPS - r.slippage_bps as i128, BPS);
+        allow_transfer(&env, &desk.token(&l.symbol), &c.desk, l.units);
+        desk.sell(&me, &l.symbol, &l.units, &floor);
+
+        let token = TokenClient::new(&env, &reserve_token(&env));
+        let before = token.balance(&me);
+        let router = noether_router(&env);
+        let market = router.get_market();
+        if MarketClient::new(&env, &market).get_position(&l.position).is_some() {
+            let args: Vec<Val> = (me.clone(), l.position, acceptable_price).into_val(&env);
+            env.authorize_as_current_contract(vec![
+                &env,
+                InvokerContractAuthEntry::Contract(SubContractInvocation {
+                    context: ContractContext { contract: market, fn_name: Symbol::new(&env, "close_position"), args },
+                    sub_invocations: vec![&env],
+                }),
+            ]);
+            router.close_with_price(&me, &l.position, &acceptable_price, &att);
+        }
+        let gain = token.balance(&me) - before - l.aside;
+
+        let buffer = get(&env, &Key::Buffer);
+        let paid = gain.min(buffer);
+        env.storage().instance().set(&Key::Buffer, &(buffer - paid));
+        env.storage().instance().set(&Key::Owed, &(get(&env, &Key::Owed) + gain - paid));
+        env.storage().instance().remove(&Key::Leg);
+    }
+
     pub fn add_market(env: Env, symbol: Symbol, weight_bps: u32) {
         config(&env).admin.require_auth();
         let mut list = markets(&env);
@@ -448,6 +653,9 @@ impl Vault {
         from.require_auth();
         let c = config(&env);
         let r = rules(&env);
+        if leg(&env).is_some() {
+            panic_with_error!(&env, Error::NoetherOpen);
+        }
         let total = supply(&env);
         if shares <= 0 || shares > total {
             panic_with_error!(&env, Error::BadAmount);
@@ -554,7 +762,7 @@ impl Vault {
             // Never exceed what was approved, what the rules allow now, or
             // what the idle dollars can pay for above the buffer.
             let goal = p.target.min(live_target);
-            let spare = idle(&env, &c) - mul_div(&env, nav, r.buffer_bps as i128, BPS);
+            let spare = free(&env, &c) - mul_div(&env, nav, r.buffer_bps as i128, BPS);
             let overhead = BPS + r.margin_bps as i128 + r.slippage_bps as i128;
             let affordable = mul_div(&env, mul_div(&env, spare.max(0), BPS, overhead), PRICE, price);
             let add = (goal - held).min(affordable);
@@ -588,7 +796,7 @@ impl Vault {
             panic_with_error!(&env, Error::Healthy);
         }
         let need = mul_div(&env, notional, r.margin_bps as i128, BPS) - pos.equity;
-        let kind = if idle(&env, &c) >= need {
+        let kind = if free(&env, &c) >= need {
             allow_transfer(&env, &c.usd, &c.perp, need);
             perp.add_margin(&me, &symbol, &false, &need);
             symbol_short!("topup")
