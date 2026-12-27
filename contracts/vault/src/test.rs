@@ -296,3 +296,20 @@ fn four_markets_is_the_limit() {
     assert!(w.vault.try_add_market(&symbol_short!("DOGE"), &0).is_err());
     assert!(w.vault.try_add_market(&symbol_short!("SOL"), &2_001).is_err());
 }
+
+#[test]
+fn testnet_reserve_stays_out_of_the_share_price() {
+    let w = World::new();
+    let admin = Address::generate(&w.env);
+    let other = w.env.register_stellar_asset_contract_v2(admin).address();
+    let funder = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &other).mint(&funder, &(500 * U));
+    assert!(w.vault.try_fund_reserve(&funder, &U).is_err());
+    w.vault.set_testnet_mode(&true, &other);
+    let nav = w.vault.state().nav;
+    w.vault.fund_reserve(&funder, &(500 * U));
+    assert_eq!(w.vault.testnet_reserve(), 500 * U);
+    assert_eq!(w.vault.state().nav, nav);
+    w.vault.withdraw_reserve(&(500 * U));
+    assert_eq!(w.vault.testnet_reserve(), 0);
+}

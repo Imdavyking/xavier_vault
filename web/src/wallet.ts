@@ -40,7 +40,7 @@ export async function signOut(c: Config) {
 }
 
 /** Builds the vault call, asks for the passkey once, and submits it. */
-export async function vaultCall(c: Config, method: 'deposit' | 'withdraw', args: Record<string, unknown>) {
+export async function vaultCall(c: Config, method: 'deposit' | 'withdraw' | 'fund_reserve', args: Record<string, unknown>) {
   const client = await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
   const tx = await (client as any)[method](args);
   const result = await getKit(c).signAndSubmit(tx);
