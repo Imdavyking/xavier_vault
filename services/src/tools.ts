@@ -16,7 +16,7 @@ async function vaultSummary() {
     xvUsdPrice: num(s.share_price), paused: s.paused,
     markets: s.markets.map((m) => ({
       market: m.symbol, spotUnits: num(m.units), shortUnits: num(m.perp_size), priceUsd: price(m.price),
-      spotValueUsd: num(m.spot_value), perpEquityUsd: num(m.perp_equity),
+      spotValueUsd: num(m.spot_value), perpEquityUsd: num(m.perp_equity), perpPnlUsd: num(m.perp_pnl),
       fundingPercentPerYear: Number(m.rate_bps) / 100, targetUnits: num(m.target),
     })),
   };
