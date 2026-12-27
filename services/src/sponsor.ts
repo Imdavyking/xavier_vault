@@ -42,7 +42,14 @@ export function validate(funcXdr: string, authXdr: string[], allowed: Allowed) {
     const call = func.invokeContract;
     const target = Address.fromScAddress(call.contractAddress).toString();
     const fn = String(call.functionName);
-    const vaultAction = target === allowed.vault && USER_ACTIONS.has(fn);
+    // Vault actions: the first argument is the smart wallet acting, with its own
+    // authorisation. With none, assembling the transaction fills in the sponsor's.
+    const vaultAction =
+      target === allowed.vault &&
+      USER_ACTIONS.has(fn) &&
+      auth.length === 1 &&
+      call.args[0]?.type === "scvAddress" &&
+      Address.fromScVal(call.args[0]).toString().startsWith("C");
     // Token sends: only out of a contract wallet, signed by one authorisation.
     const walletSend =
       allowed.tokens.includes(target) &&
