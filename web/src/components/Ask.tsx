@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { perform } from "../actions.ts";
 import type { Config, Vault } from "../api.ts";
 import { streamChat, type Action, type Outcome } from "../chat.ts";
-import { loadChats, saveChat, title } from "../history.ts";
+import { loadChats, removeChats, saveChat, title } from "../history.ts";
 import { ActionCard } from "./ActionCard.tsx";
 import { Button, Card } from "./ui.tsx";
 
@@ -105,6 +105,19 @@ export function Ask({ address, config, vault, busy, run }: {
     setQuestion("");
   }
 
+  /** Deletes the open chat, or every chat for this wallet. */
+  function remove(all: boolean) {
+    if (!window.confirm(all ? "Delete all chats?" : "Delete this chat?")) return;
+    const rest = removeChats(address, all ? undefined : id);
+    const next = rest[0];
+    setChats(rest);
+    setId(next?.id ?? crypto.randomUUID());
+    setLog(next?.log ?? []);
+    thread.current = next?.thread;
+    setQuote("");
+    setQuestion("");
+  }
+
   /** Sends a question or an action's result, and writes the reply as it arrives. */
   async function reply(input: { message: string } | { result: Outcome }) {
     setWaiting(true);
@@ -189,6 +202,16 @@ export function Ask({ address, config, vault, busy, run }: {
           <Button type="button" variant="outline" className="shrink-0" disabled={waiting || !!pending || !log.length} onClick={() => open(crypto.randomUUID())}>
             New chat
           </Button>
+        </div>
+      )}
+      {chats.length > 0 && (
+        <div className="mb-3 flex justify-end gap-4 text-sm text-soft">
+          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={waiting || !!pending || !chats.some((c) => c.id === id)} onClick={() => remove(false)}>
+            Delete chat
+          </button>
+          <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={waiting || !!pending} onClick={() => remove(true)}>
+            Clear all
+          </button>
         </div>
       )}
       <div
