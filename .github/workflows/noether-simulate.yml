@@ -5,7 +5,7 @@ on:
     branches: [crypto-markets]
     paths: ['services/src/simulate-noether.ts', '.github/workflows/noether-simulate.yml']
 permissions:
-  contents: read
+  contents: write # only to commit the result file below
 jobs:
   simulate:
     runs-on: ubuntu-latest
@@ -25,7 +25,9 @@ jobs:
           npx tsx src/simulate-noether.ts > out.txt 2>&1
           status=$?
           cat out.txt
-          # Also as an annotation, so the result is readable without downloading logs.
-          body=$(head -c 60000 out.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::notice title=simulation::$body"
+          # Keep the result on the branch. This file is not in the paths filter, so it does not re-run.
+          cp out.txt noether-simulation.txt
+          git add noether-simulation.txt
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -m "Noether simulation result (exit $status)"
+          git push
           exit $status
