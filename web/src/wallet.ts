@@ -59,7 +59,9 @@ export function isLocked(vault: Vault) {
  * pays the trading costs, so it accepts 2% under the quote instead of 1%.
  */
 export async function withdraw(c: Config, vault: Vault, from: string, shares: bigint) {
-  const early = isLocked(vault);
+  // Older vaults have no `withdraw_early`: their `withdraw` closes the positions itself.
+  const client = await contract.Client.from({ contractId: c.vault, rpcUrl: c.rpcUrl, networkPassphrase: c.passphrase });
+  const early = isLocked(vault) && 'withdraw_early' in client;
   const quote = (Number(shares) / 1e7) * vault.xvUsdPrice;
   const min_amount = toUnits((quote * (early ? 0.98 : 0.99)).toFixed(7));
   if (!early) return vaultCall(c, 'withdraw', { from, shares, min_amount });
