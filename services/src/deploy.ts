@@ -155,6 +155,11 @@ console.log('Seeding liquidity and markets');
 for (const [to, amount] of [[desk, SEED.desk], [perp, SEED.pool]] as const) {
   await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(to), usd(amount)]);
 }
+const roundSeconds = BigInt(process.env.ROUND_SECONDS ?? 0);
+if (roundSeconds > 0n) {
+  await invoke(roles.admin, vault, 'set_round_length', [u64(roundSeconds)]);
+  await invoke(roles.strategist, vault, 'start_round', []);
+}
 if (testnetMode) {
   await invoke(roles.admin, vault, 'set_testnet_mode', [xdr.ScVal.scvBool(true), addr(NOETHER_USDC)]);
   await invoke(roles.admin, vault, 'set_noether', [addr(NOETHER_ROUTER)]);

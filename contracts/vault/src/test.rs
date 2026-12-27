@@ -443,3 +443,20 @@ fn a_noether_profit_comes_from_the_buffer_and_the_rest_is_owed() {
     let (gain, _, owed) = noether_round_trip(120, 0);
     assert_eq!(owed, gain);
 }
+
+#[test]
+fn a_round_locks_withdrawals_until_it_closes() {
+    let w = World::new();
+    w.vault.set_round_length(&1_000);
+    assert!(w.vault.try_deposit(&w.user, &(100 * U), &0).is_err()); // no round yet
+    w.vault.start_round();
+    w.vault.deposit(&w.user, &(100 * U), &0);
+    assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
+    w.env.ledger().set_timestamp(w.vault.round_close());
+    assert!(w.vault.try_deposit(&w.user, &(100 * U), &0).is_err());
+    assert!(w.vault.try_start_round().is_err()); // users get a day to leave first
+    w.vault.withdraw(&w.user, &U, &0);
+    w.env.ledger().set_timestamp(w.vault.round_close() + 86_400);
+    w.vault.start_round();
+    assert!(w.vault.try_withdraw(&w.user, &U, &0).is_err());
+}
