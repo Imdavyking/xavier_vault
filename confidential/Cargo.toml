@@ -1,6 +1,6 @@
-# A separate workspace: these contracts follow OpenZeppelin v0.9.0-rc.1, which is
-# on soroban-sdk 28. The circuits, verification keys and the TypeScript SDK move
-# together, so change the tag and the SDK commit at the same time.
+# A separate workspace for the OpenZeppelin confidential contracts, pinned to an
+# unreleased commit on soroban-sdk 30. The circuits, verification keys and the
+# TypeScript SDK move together, so check all of them when changing the commit.
 [workspace]
 resolver = "2"
 members = ["token", "verifier", "auditor"]
@@ -9,11 +9,11 @@ members = ["token", "verifier", "auditor"]
 edition = "2021"
 
 [workspace.dependencies]
-soroban-sdk = "28.0.0"
-stellar-access = { git = "https://github.com/OpenZeppelin/stellar-contracts", tag = "v0.9.0-rc.1" }
-stellar-confidential = { git = "https://github.com/OpenZeppelin/stellar-contracts", tag = "v0.9.0-rc.1" }
-stellar-contract-utils = { git = "https://github.com/OpenZeppelin/stellar-contracts", tag = "v0.9.0-rc.1" }
-stellar-macros = { git = "https://github.com/OpenZeppelin/stellar-contracts", tag = "v0.9.0-rc.1" }
+soroban-sdk = "=30.0.0"
+stellar-access = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "bb10b0a51dd331e6cacb6adf7bf87b706e413a12" }
+stellar-confidential = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "bb10b0a51dd331e6cacb6adf7bf87b706e413a12" }
+stellar-contract-utils = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "bb10b0a51dd331e6cacb6adf7bf87b706e413a12" }
+stellar-macros = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "bb10b0a51dd331e6cacb6adf7bf87b706e413a12" }
 
 [profile.release]
 opt-level = "z"
