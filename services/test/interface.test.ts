@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Keypair, contract, xdr } from '@stellar/stellar-sdk';
-import { addr, bytes, i128, otherAsset, sourceMap, struct, sym, u32, u64 } from '../src/chain.ts';
+import { addr, bytes, i128, str, struct, sym, u32, u64 } from '../src/chain.ts';
 
 const wasm = (name: string) => new URL(`../../target/${name}.opt.wasm`, import.meta.url);
 const skip = !existsSync(wasm('vault'));
@@ -37,8 +37,14 @@ test('constructor arguments', { skip }, () => {
   ]);
   same('spot_desk', '__constructor', { admin: G, usd: C, oracle: C, fee_bps: 5, max_age: 600n },
     [addr(G), addr(C), addr(C), u32(5), u64(600)]);
-  same('price_feed', '__constructor', { publisher: G, sources: new Map([[{ tag: 'Other', values: ['BTC'] }, C]]) },
-    [addr(G), sourceMap([['BTC', C]])]);
+  const feed = {
+    reflector: C, redstone: C, feeds: new Map([['BTC', 'BTC']]),
+    reflector_max_age: 900n, redstone_max_age: 93600n, max_gap_bps: 200,
+  };
+  same('price_feed', '__constructor', { config: feed }, [struct({
+    reflector: addr(C), redstone: addr(C), feeds: struct({ BTC: str('BTC') }),
+    reflector_max_age: u64(900), redstone_max_age: u64(93600), max_gap_bps: u32(200),
+  })]);
 });
 
 test('vault calls', { skip }, () => {
@@ -58,6 +64,5 @@ test('vault calls', { skip }, () => {
 });
 
 test('market calls', { skip }, () => {
-  same('price_feed', 'set_price', { asset: { tag: 'Other', values: ['BTC'] }, price: 5n }, [otherAsset('BTC'), i128(5n)]);
   same('spot_desk', 'list', { symbol: 'BTC', token: C }, [sym('BTC'), addr(C)]);
 });

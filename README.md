@@ -2,7 +2,7 @@
 
 **A vault run by agents that cannot choose position sizes or withdraw your money.** The contract sets the size, a second agent can veto new risk, and every decision is sealed on chain.
 
-A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM, SOL), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
+A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
 
 > **Tried on testnet (27 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in about 40 seconds: 0.0213 ETH held and 0.0213 ETH short on Noether. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/7840cdebb361ccd8b4d4a87b81aae5f900079e3f8d9b9420eb41802e6e96e4e3), [propose](https://stellar.expert/explorer/testnet/tx/ff41afa914c59b8f94b9cf40c226e8b6aeaefc1f154d11323e9be25df9da7514), [approve](https://stellar.expert/explorer/testnet/tx/adf8b788ac7682f58b6eda25423f6344fa8b7fd0c0ca8456773b340f06933f52), [execute](https://stellar.expert/explorer/testnet/tx/be555f99db2d6ab05ecf844d5be31afce4d63e8e71376a0d503391ced8f8efd2).
 
@@ -34,7 +34,6 @@ These match [`deployments.json`](deployments.json). Transaction hashes are in [D
 | BTC test asset | [`CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM`](https://stellar.expert/explorer/testnet/contract/CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM) |
 | ETH test asset | [`CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG`](https://stellar.expert/explorer/testnet/contract/CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG) |
 | XLM test asset | [`CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2`](https://stellar.expert/explorer/testnet/contract/CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2) |
-| SOL test asset | [`CC3HYYQP2SLQB5GIWXNOE6QPMV22AGT7QLUQLZGRQYY3PM5VI5FQW3X2`](https://stellar.expert/explorer/testnet/contract/CC3HYYQP2SLQB5GIWXNOE6QPMV22AGT7QLUQLZGRQYY3PM5VI5FQW3X2) |
 | USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | Noether router | [`CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG`](https://stellar.expert/explorer/testnet/contract/CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG) |
 | Noether test USDC | [`CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4`](https://stellar.expert/explorer/testnet/contract/CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4) |
@@ -95,13 +94,13 @@ Noether's testnet perps take their own USDC, not Circle's. The vault swaps the t
 
 Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events in [Noether's public API](https://docs.noether.exchange) and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the API separately and vetoes a rate that does not match. Both rely on that one API.
 
-A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM, SOL. An open position is not moved to a better rate until it closes.
+A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM. An open position is not moved to a better rate until it closes.
 
 ### What the Sentinel checks
 
 It vetoes a proposal to open if any of these is true:
 
-- the on-chain price is more than 6% from CoinGecko, or in live mode CoinGecko has no recent price
+- the on-chain price is more than 6% from CoinGecko, or CoinGecko has no recent price
 - the price has moved more than 0.75% since the proposal
 - the share price is more than 3% below the peak it has seen
 - the position is larger than the market is allowed
@@ -111,7 +110,7 @@ With `OPENROUTER_API_KEY` set, a model can add a veto but cannot overturn one. T
 
 ## Post-quantum signatures
 
-The admin, strategist, Sentinel and price publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
+The admin, strategist, Sentinel and funding publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
 
 ```bash
 cargo test --manifest-path pq-account/Cargo.toml
@@ -158,12 +157,12 @@ The vault needs to hold about 44 USDC before anything opens. The app warns befor
 | Passkey smart wallet | OpenZeppelin smart account through `smart-account-kit` |
 | Gasless deposits | A sponsor account in the API pays fees for wallet creation, vault actions, token sends from smart wallets and private transfer actions |
 | USDC | Circle's testnet USDC |
-| BTC, ETH, XLM, SOL | **Test assets** issued by the deploy script |
+| BTC, ETH, XLM | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
 | Perp market | **Noether testnet.** Its USDC is swapped from a project-funded reserve |
 | Funding rate | Read from Noether's API, posted by the publisher |
-| Asset prices | Published by this project from public quotes. `PRICE_MODE=sim` simulates them |
-| Sentinel reference | CoinGecko: bitcoin, ethereum, stellar and solana |
+| Asset prices | Reflector, checked on chain against RedStone. No price if either is stale or they differ by more than 2% |
+| Sentinel reference | CoinGecko: bitcoin, ethereum and stellar |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
 ## Ask Xavier
@@ -215,7 +214,9 @@ Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) 
 The main open risks:
 
 - The spot desk admin can withdraw the dollars the vault paid for spot, which leaves positions unable to close.
-- The publisher key sets prices and funding rates, and anyone can trade with the desk at those prices.
+- The publisher key sets funding rates. It cannot set prices.
+- While the two oracles disagree, or either is stale, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
+- Neither oracle reports the liquidity behind a price, and the contracts do not check it.
 - Every role key derives from `MASTER_SECRET`.
 
 The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
@@ -255,7 +256,6 @@ All optional for a local run. See [.env.example](.env.example).
 | --- | --- |
 | `MASTER_SECRET` | 32 characters or more. Account keys, post-quantum seeds and the auditor key come from it |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Model-written explanations and free-form chat. Default model `anthropic/claude-haiku-5.5` |
-| `PRICE_MODE` | `live` (default) or `sim` |
 | `COINGECKO_API_KEY` | Higher rate limit for the Sentinel's price check |
 | `PINATA_JWT`, `PINATA_GATEWAY` | Pin decision notes to IPFS and read them back |
 | `NOETHER_API_URL` | Where funding rates are read |
@@ -320,9 +320,9 @@ The contract tests run against a stand-in for Noether. The interface test checks
 - Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
 - Plain withdrawals happen only when the vault holds dollars alone.
 - Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. Resizing closes and reopens a position, which costs trading fees. Caps still apply, so deposits can sit in dollars when only one market pays enough.
-- Early withdrawal across four open markets has not been measured against network transaction limits.
-- When an exchange is closed, the last quote is re-published and counts as fresh.
-- In live mode, if the Sentinel cannot reach its price source, it vetoes new risk.
+- Early withdrawal across every open market has not been measured against network transaction limits.
+- RedStone writes on a price move or a slow heartbeat, so its value may be up to 26 hours old when compared.
+- If the Sentinel cannot reach its price source, it vetoes new risk.
 
 ## Product gaps
 
@@ -335,7 +335,7 @@ Everything below is still open.
 - **Funding rates rest on one source.** They come from Noether's API, not from a contract call.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
-- **Test assets.** BTC, ETH, XLM and SOL are issued by the deploy script.
+- **Test assets.** BTC, ETH and XLM are issued by the deploy script.
 - **No automated Noether test.** The flow has been tested by hand on testnet through the web app. The contract tests use a stand-in.
 - **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
 - **Sponsor spend has no per-user cap.**

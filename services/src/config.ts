@@ -14,7 +14,6 @@ export const env = {
   passphrase: process.env.NETWORK_PASSPHRASE ?? 'Test SDF Network ; September 2015',
   port: Number(process.env.PORT ?? 8787),
   webUrl: process.env.WEB_URL ?? `http://localhost:${process.env.PORT ?? 8787}`,
-  priceMode: (process.env.PRICE_MODE === 'sim' ? 'sim' : 'live') as 'sim' | 'live',
   llmKey: process.env.OPENROUTER_API_KEY,
   llmModel: process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5',
   loopSeconds: Number(process.env.LOOP_SECONDS ?? 30),
