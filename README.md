@@ -6,6 +6,15 @@ A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The va
 
 > **Tried on testnet (27 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in about 40 seconds: 0.0213 ETH held and 0.0213 ETH short on Noether. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/7840cdebb361ccd8b4d4a87b81aae5f900079e3f8d9b9420eb41802e6e96e4e3), [propose](https://stellar.expert/explorer/testnet/tx/ff41afa914c59b8f94b9cf40c226e8b6aeaefc1f154d11323e9be25df9da7514), [approve](https://stellar.expert/explorer/testnet/tx/adf8b788ac7682f58b6eda25423f6344fa8b7fd0c0ca8456773b340f06933f52), [execute](https://stellar.expert/explorer/testnet/tx/be555f99db2d6ab05ecf844d5be31afce4d63e8e71376a0d503391ced8f8efd2).
 
+**Withdrawal with the position open (28 December 2026):** 3 xvUSD returned 2.95 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/d600c0c190f424fcffd30d3538f6e62e1cfdb45f88a4c9b9acc4939577cde8f4)).
+
+**USDC from other chains over Circle CCTP (28 December 2026):** 5 USDC sent from each chain to a passkey wallet.
+
+| From | Source transaction | Arrived on Stellar |
+| --- | --- | --- |
+| Arbitrum Sepolia | [0xada0ca9d…](https://sepolia.arbiscan.io/tx/0xada0ca9dfd0b71c319798c205fef6cd780fd5d44f1e3c99ecfbd846b206de8b1) | [4.99935 USDC](https://stellar.expert/explorer/testnet/tx/6e330c6bcee4c8612577f0fd20e2deee811301b70b6da2640f448448263d0f62) |
+| Solana Devnet | [fdz1c7nq…](https://explorer.solana.com/tx/fdz1c7nqAs6WiDVeRQ2zvi4JvZKSGvPtXui7EHRKBTSKofVPmdpQB5TEiDDnzLVxKhAXfn84GC4BxYERZz1xodn?cluster=devnet) | [4.9995 USDC](https://stellar.expert/explorer/testnet/tx/0212776c44db2a9e35102067e403a02dff43f2242d7fec6100ff8f4c29570af2) |
+
 ## Testnet contracts
 
 These match [`deployments.json`](deployments.json). Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
