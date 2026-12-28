@@ -166,6 +166,8 @@ pub struct State {
     pub supply: i128,
     /// Dollars per xvUSD, 7 decimals.
     pub share_price: i128,
+    /// What a new deposit pays per xvUSD; above `share_price` while gains are unpaid.
+    pub deposit_price: i128,
     pub paused: bool,
     pub markets: Vec<MarketView>,
 }
@@ -289,6 +291,13 @@ fn equity(market: &MarketClient, l: &NoetherLeg) -> i128 {
 }
 
 fn nav_of(env: &Env, c: &Config, r: &Rules) -> i128 {
+    navs(env, c, r).0
+}
+
+/// The value that can be paid out now, and the value new shares are priced on.
+/// The second also counts gains the buffer cannot cover yet, so a depositor
+/// cannot buy in cheaply just before the buffer is topped up.
+fn navs(env: &Env, c: &Config, r: &Rules) -> (i128, i128) {
     let mut total = idle(env, c);
     let mut gain = 0;
     for s in markets(env).iter() {
@@ -299,7 +308,9 @@ fn nav_of(env: &Env, c: &Config, r: &Rules) -> i128 {
         }
     }
     // No more gain than the buffer can pay.
-    total + gain.min(get(env, &Key::Buffer))
+    let buffer = get(env, &Key::Buffer);
+    let paid = total + gain.min(buffer);
+    (paid, paid + get(env, &Key::Owed) + (gain - buffer).max(0))
 }
 
 fn noether_router(env: &Env, c: &Config) -> RouterClient<'static> {
@@ -717,7 +728,7 @@ impl Vault {
             panic_with_error!(&env, Error::BadAmount);
         }
         // Priced on everything held, so joining while positions are open neither dilutes nor gifts holders.
-        let nav = nav_of(&env, &c, &r);
+        let (_, nav) = navs(&env, &c, &r);
         let total = supply(&env);
         let shares = mul_div(&env, amount, total + VIRTUAL, nav + VIRTUAL);
         if shares <= 0 || shares < min_shares {
@@ -949,7 +960,7 @@ impl Vault {
     pub fn state(env: Env) -> State {
         let c = config(&env);
         let r = rules(&env);
-        let nav = nav_of(&env, &c, &r);
+        let (nav, deposit_nav) = navs(&env, &c, &r);
         let total = supply(&env);
         let budgets = allocate(&env, &c, &r, nav);
         let mut views = Vec::new(&env);
@@ -977,6 +988,7 @@ impl Vault {
             idle: idle(&env, &c),
             supply: total,
             share_price: mul_div(&env, nav + VIRTUAL, 10_000_000, total + VIRTUAL),
+            deposit_price: mul_div(&env, deposit_nav + VIRTUAL, 10_000_000, total + VIRTUAL),
             paused: paused(&env),
             markets: views,
         }
