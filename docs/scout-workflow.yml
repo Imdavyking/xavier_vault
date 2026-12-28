@@ -7,9 +7,26 @@ jobs:
   scout:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
     steps:
       - uses: actions/checkout@v4
       - run: rustup show
+      # Scout's build installs the newest dylint-link on an older nightly, which fails.
+      # Wrap that nightly's cargo so the install uses a locked version.
+      - name: Pin Scout's dylint-link
+        run: |
+          rustup toolchain install nightly-2025-09-18 --profile minimal
+          cargo_bin="$(rustup which cargo --toolchain nightly-2025-09-18)"
+          mv "$cargo_bin" "$cargo_bin.real"
+          cat > "$cargo_bin" <<'SH'
+          #!/usr/bin/env bash
+          if [[ " $* " == *" install "* && " $* " == *" dylint-link "* ]]; then
+            exec "$0.real" "$@" --version 6.7.0 --locked
+          fi
+          exec "$0.real" "$@"
+          SH
+          chmod +x "$cargo_bin"
       - name: Install Scout
         run: |
           set -o pipefail
