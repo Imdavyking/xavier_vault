@@ -130,9 +130,11 @@ await scene('Passkey wallet', 'Created in the browser with WebAuthn. No seed phr
   wallet = await page.evaluate(() => navigator.clipboard.readText());
 });
 
-await scene('Bring USDC from Base Sepolia', 'Circle CCTP: burn on Base, mint native USDC on Stellar', async () => {
+await scene('Bring USDC from Arbitrum Sepolia', 'Circle CCTP: burn on Arbitrum, mint native USDC on Stellar', async () => {
   const bridge = card(page, 'Bring USDC from another chain');
   await click(bridge.getByRole('button', { name: 'Connect EVM wallet to see balances' }));
+  // The form starts on Base Sepolia (domain 6); domain 3 is Arbitrum Sepolia.
+  await bridge.getByLabel('Source chain').selectOption('3');
   await pause(3000);
   await type(bridge.getByLabel('USDC amount'), BRIDGE);
   await click(bridge.getByRole('button', { name: 'Send to Stellar' }));
