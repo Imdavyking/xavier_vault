@@ -1,5 +1,5 @@
 export interface Config {
-  vault: string; desk: string; router: string; priceFeed: string; usd: { contract: string }; rpcUrl: string; passphrase: string; accountWasmHash: string; webauthnVerifier: string;
+  vault: string; desk: string; router: string; priceFeed: string; usd: { contract: string }; rpcUrl: string; passphrase: string; accountWasmHash: string; webauthnVerifier: string; priceMode: string;
   confidential?: { verifier: string; auditor: string; fromLedger: number; tokens: { xvUSD: string } };
 }
 export interface Market {
@@ -7,7 +7,7 @@ export interface Market {
   perpEquityUsd: number; perpPnlUsd: number; fundingPercentPerYear: number; targetUnits: number;
 }
 export interface Vault {
-  totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; depositPrice?: number; paused: boolean; markets: Market[];
+  totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; paused: boolean; markets: Market[];
 }
 /** A signed oracle round for one open market. */
 export interface ExitPrice {

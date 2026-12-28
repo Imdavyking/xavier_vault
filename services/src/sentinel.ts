@@ -50,7 +50,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
       noetherRate,
       proposal: p, rules, nav: state.nav, peakSharePrice: peak, sharePrice: state.share_price,
       weightBps: m.weight_bps, livePrice: m.price, referencePrice: reference,
-      requireReference: true,
+      requireReference: env.priceMode === 'live',
     });
     if (reasons.length === 0) {
       const opinion = await secondOpinion(
@@ -65,7 +65,7 @@ loop('sentinel', Math.max(5, Math.floor(env.loopSeconds / 3)), async () => {
       coingeckoError: quote?.error ?? null, decision: reasons.length ? 'veto' : 'approve',
       reasons, checkedAt: new Date().toISOString(),
     });
-    const checked = reference === null ? ' Price source check skipped.' : ` Price checked against $${reference}.`;
+    const checked = reference === null ? ' Price source check skipped (no independent source in sim mode).' : ` Price checked against $${reference}.`;
     const facts = reasons.length
       ? `Sentinel vetoed proposal ${p.id} on ${p.symbol}. ${reasons.join(' ')}`
       : `Sentinel approved proposal ${p.id} on ${p.symbol}: size is within limits, the price held steady and funding is above the entry level.${checked}`;

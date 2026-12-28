@@ -17,7 +17,7 @@ export function Money({ address, balances, vault, busy, onSubmit }: {
   const deposit = mode === 'deposit';
   const available = deposit ? balances?.usdc : balances?.xvUsd;
   const valid = /^\d{1,12}(\.\d{1,7})?$/.test(text) && Number(text) > 0;
-  const quote = valid && vault ? (deposit ? Number(text) / (vault.depositPrice ?? vault.xvUsdPrice) : Number(text) * vault.xvUsdPrice) : 0;
+  const quote = valid && vault ? (deposit ? Number(text) / vault.xvUsdPrice : Number(text) * vault.xvUsdPrice) : 0;
   const tooMuch = valid && available !== undefined && Number(text) > available;
 
   // Deposits are always open. Withdrawals with positions open unwind them, at a cost.

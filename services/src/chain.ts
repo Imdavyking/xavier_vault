@@ -12,12 +12,16 @@ export const i128 = (v: bigint) => nativeToScVal(v, { type: 'i128' });
 export const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
 export const u64 = (v: bigint | number) => nativeToScVal(BigInt(v), { type: 'u64' });
 export const bytes = (b: Buffer) => xdr.ScVal.scvBytes(b);
-export const str = (s: string) => xdr.ScVal.scvString(s);
 export const bool = (b: boolean) => xdr.ScVal.scvBool(b);
 /** A #[contracttype] struct is a map keyed by symbols in sorted order. */
 export const struct = (fields: Record<string, xdr.ScVal>) =>
   xdr.ScVal.scvMap(
     Object.keys(fields).sort().map((k) => new xdr.ScMapEntry({ key: sym(k), val: fields[k] })),
+  );
+/** Which assets the price feed reads from an upstream oracle. */
+export const sourceMap = (entries: [string, string][]) =>
+  xdr.ScVal.scvMap(
+    entries.map(([symbol, oracle]) => new xdr.ScMapEntry({ key: otherAsset(symbol), val: addr(oracle) })),
   );
 export const otherAsset = (symbol: string) => xdr.ScVal.scvVec([sym('Other'), sym(symbol)]);
 
