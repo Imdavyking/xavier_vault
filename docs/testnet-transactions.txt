@@ -1,5 +1,0 @@
-2026-12-27T15:14:30Z mint CDAQAD7EUXPKMX6APGEZHU4FYK7IVWVKLFMKW3FDWFSSNV3KKJIWTGUV https://stellar.expert/explorer/testnet/tx/7840cdebb361ccd8b4d4a87b81aae5f900079e3f8d9b9420eb41802e6e96e4e3
-2026-12-27T15:14:30Z deposit CDAQAD7EUXPKMX6APGEZHU4FYK7IVWVKLFMKW3FDWFSSNV3KKJIWTGUV https://stellar.expert/explorer/testnet/tx/7840cdebb361ccd8b4d4a87b81aae5f900079e3f8d9b9420eb41802e6e96e4e3
-2026-12-27T15:14:40Z sealed propose ETH https://stellar.expert/explorer/testnet/tx/ff41afa914c59b8f94b9cf40c226e8b6aeaefc1f154d11323e9be25df9da7514
-2026-12-27T15:14:55Z sealed approve ETH https://stellar.expert/explorer/testnet/tx/adf8b788ac7682f58b6eda25423f6344fa8b7fd0c0ca8456773b340f06933f52
-2026-12-27T15:15:20Z sealed execute ETH https://stellar.expert/explorer/testnet/tx/be555f99db2d6ab05ecf844d5be31afce4d63e8e71376a0d503391ced8f8efd2
