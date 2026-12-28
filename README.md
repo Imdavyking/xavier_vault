@@ -242,7 +242,7 @@ See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow 
 
 ## Security
 
-Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
+Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status. Static analysis reports are in [docs/scout](docs/scout); the arithmetic findings are reviewed in [docs/SCOUT_TRIAGE.md](docs/SCOUT_TRIAGE.md).
 
 The main open risks:
 
