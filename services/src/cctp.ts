@@ -21,7 +21,7 @@ export function checkMessage(message: Buffer, sourceDomain: number) {
   }
 }
 
-export type Progress = { state: 'waiting' } | { state: 'done'; hash: string };
+export type Progress = { state: 'waiting' } | { state: 'done'; hash?: string };
 
 const done = new Map<string, string>();
 
@@ -30,6 +30,9 @@ export async function feeFor(sourceDomain: number) {
   if (!res.ok) throw new Error(`Circle fee lookup failed (${res.status})`);
   return res.json();
 }
+
+/** Circle's NonceAlreadyUsed: this message has been received on Stellar before. */
+export const alreadyReceived = (error: unknown) => /Error\(Contract, #6908\)/.test((error as Error).message);
 
 export async function complete(key: Keypair, sourceDomain: number, txHash: string): Promise<Progress> {
   const id = `${sourceDomain}:${txHash}`;
@@ -50,11 +53,17 @@ export async function complete(key: Keypair, sourceDomain: number, txHash: strin
   const hash = await inTurn(async () => {
     const already = done.get(id);
     if (already) return already;
-    const { hash } = await send(key, Operation.invokeContractFunction({
-      contract: CCTP.forwarder, function: 'mint_and_forward', args: [bytes(message), bytes(hex(found.attestation))],
-    }));
-    done.set(id, hash);
-    return hash;
+    try {
+      const { hash } = await send(key, Operation.invokeContractFunction({
+        contract: CCTP.forwarder, function: 'mint_and_forward', args: [bytes(message), bytes(hex(found.attestation))],
+      }));
+      done.set(id, hash);
+      return hash;
+    } catch (error) {
+      if (!alreadyReceived(error)) throw error;
+      // An earlier call delivered it, so the USDC is there but its hash is unknown.
+      return undefined;
+    }
   });
   return { state: 'done', hash };
 }
