@@ -30,6 +30,8 @@ jobs:
         working-directory: services
         env:
           MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+          # Only needed once a threshold key is committed (docs/PQ.md).
+          FROST_AGE_IDENTITY: ${{ secrets.FROST_AGE_IDENTITY }}
           VAULT: ${{ inputs.vault }}
           DESTINATION: ${{ inputs.destination }}
           DRY_RUN: ${{ inputs.dry_run }}

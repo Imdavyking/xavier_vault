@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pq-account/**', 'services/src/pq*.ts', 'services/src/chain.ts']
+    paths: ['pq-account/**', 'threshold-account/**', 'services/src/pq*.ts', 'services/src/frost.ts', 'services/src/chain.ts']
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -15,6 +15,7 @@ jobs:
       - uses: stellar/stellar-cli@v30.0.1
       - run: rustup show
       - run: cargo test --locked --manifest-path pq-account/Cargo.toml
+      - run: cargo test --locked --manifest-path threshold-account/Cargo.toml
       - run: bash ./scripts/build-pq.sh
       - run: npm ci && npm run pq:smoke
         working-directory: services

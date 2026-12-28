@@ -1,5 +1,6 @@
 // Moves a testnet vault's Noether USDC reserve to another address. Works on earlier vaults too.
 import { Address, Keypair } from '@stellar/stellar-sdk';
+import { withThreshold } from './admin.ts';
 import { addr, i128, invoke, read } from './chain.ts';
 import { pqSeedFor, secret } from './config.ts';
 import { pqKeys, type HybridSigner } from './pq.ts';
@@ -24,7 +25,7 @@ let signer: Keypair | HybridSigner = key;
 if (admin.startsWith('C')) {
   const seed = pqSeedFor('ADMIN_PQ_SEED');
   if (!seed) throw new Error('ADMIN_PQ_SEED or MASTER_SECRET is missing.');
-  signer = { key, address: admin, pqSecret: pqKeys(seed).secretKey };
+  signer = await withThreshold({ key, address: admin, pqSecret: pqKeys(seed).secretKey });
 } else if (admin !== key.publicKey()) {
   throw new Error('This MASTER_SECRET does not hold the vault admin.');
 }

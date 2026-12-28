@@ -4,9 +4,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Address, Keypair, Operation, xdr } from '@stellar/stellar-sdk';
 import { H, pointToBytes, scalarMul } from 'stellar-confidential-token-sdk';
+import { withThreshold } from './admin.ts';
 import { addr, bytes, invoke, send, server, u32 } from './chain.ts';
 import { auditorScalar, deploymentsPath, deployments, env, pqSeedFor, root, secret } from './config.ts';
-import { pqKeys, seedVar, type HybridSigner } from './pq.ts';
+import { pqKeys, seedVar } from './pq.ts';
 
 if (env.passphrase !== 'Test SDF Network ; September 2015') {
   throw new Error('The confidential contracts are not production ready. Testnet only.');
@@ -24,7 +25,7 @@ const seed = pqSeedFor(seedVar('admin'));
 if (!seed) throw new Error('The admin post-quantum seed is missing. Set MASTER_SECRET or use the original .env.');
 const pq = pqKeys(seed);
 const key = Keypair.fromSecret(secret('ADMIN_SECRET'));
-const admin: HybridSigner = { key, address: current.accounts.admin, pqSecret: pq.secretKey };
+const admin = await withThreshold({ key, address: current.accounts.admin, pqSecret: pq.secretKey });
 
 const record: [string, string, string][] = [];
 async function deploy(name: string, wasmName: string, args: xdr.ScVal[]) {
