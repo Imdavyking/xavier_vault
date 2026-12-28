@@ -13,7 +13,7 @@ async function vaultSummary() {
   const s = await getState();
   return {
     totalValueUsd: num(s.nav), idleUsd: num(s.idle), xvUsdSupply: num(s.supply),
-    xvUsdPrice: num(s.share_price), paused: s.paused,
+    xvUsdPrice: num(s.share_price), depositPrice: num(s.deposit_price ?? s.share_price), paused: s.paused,
     markets: s.markets.map((m) => ({
       market: m.symbol, spotUnits: num(m.units), shortUnits: num(m.perp_size), priceUsd: price(m.price),
       spotValueUsd: num(m.spot_value), perpEquityUsd: num(m.perp_equity), perpPnlUsd: num(m.perp_pnl),
@@ -35,7 +35,7 @@ async function prepare(kind: 'deposit' | 'withdraw', from: string, amountText: s
   const s = await getState();
   // Accept at most 1% less than the current quote.
   const args = kind === 'deposit'
-    ? depositArgs(from, amount, (((amount * (s.supply + 1000n)) / (s.nav + 1000n)) * 99n) / 100n)
+    ? depositArgs(from, amount, (((amount * 10_000_000n) / (s.deposit_price ?? s.share_price)) * 99n) / 100n)
     : withdrawArgs(from, amount, (((amount * s.share_price) / 10_000_000n) * 99n) / 100n);
   return {
     action: kind,
