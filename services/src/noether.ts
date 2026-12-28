@@ -79,5 +79,5 @@ export async function close(symbol: string) {
 
 if (process.argv[1]?.endsWith('noether.ts')) {
   if (process.argv[2] === 'close' && process.argv[3]) console.log((await close(process.argv[3])).hash);
-  else console.log('usage: tsx src/noether.ts close <BTC|ETH|XLM|SOL>');
+  else console.log('usage: tsx src/noether.ts close <BTC|ETH|XLM>');
 }

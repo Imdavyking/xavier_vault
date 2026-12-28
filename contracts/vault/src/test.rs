@@ -4,10 +4,10 @@ use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, IntoVal, Map, Symbol, Val, Vec,
+    vec, Address, BytesN, Env, IntoVal, Map, String, Symbol, Val, Vec,
 };
 use xavier_common::{Asset, PRICE};
-use xavier_price_feed::{PriceFeed, PriceFeedClient};
+use xavier_price_feed::{Config as FeedConfig, PriceFeed, PriceFeedClient};
 use xavier_spot_desk::{SpotDesk, SpotDeskClient};
 
 /// A stand-in for Noether with the same call shapes and nested authorisations.
@@ -162,6 +162,42 @@ mod mock {
     }
 }
 
+/// Stands in for both oracles, so they always agree.
+mod oracle {
+    use soroban_sdk::{contract, contractimpl, Env, String, Symbol, U256};
+    use xavier_common::{Asset, PriceData};
+    use xavier_price_feed::RedStonePrice;
+
+    #[contract]
+    pub struct MockOracle;
+
+    #[contractimpl]
+    impl MockOracle {
+        pub fn set(env: Env, asset: Symbol, price: i128) {
+            let data = PriceData { price, timestamp: env.ledger().timestamp() };
+            env.storage().instance().set(&asset, &data);
+            env.storage().instance().set(&String::from_str(&env, name(&env, &asset)), &data);
+        }
+        pub fn decimals(_env: Env) -> u32 {
+            14
+        }
+        pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
+            let Asset::Other(symbol) = asset else { return None };
+            env.storage().instance().get(&symbol)
+        }
+        pub fn read_price_data_for_feed(env: Env, feed_id: String) -> RedStonePrice {
+            let data: PriceData = env.storage().instance().get(&feed_id).unwrap();
+            let at = data.timestamp * 1_000;
+            let price = U256::from_u128(&env, (data.price / 1_000_000) as u128);
+            RedStonePrice { price, package_timestamp: at, write_timestamp: at }
+        }
+    }
+
+    fn name(env: &Env, s: &Symbol) -> &'static str {
+        super::MARKETS.iter().find(|(n, ..)| *s == Symbol::new(env, n)).unwrap().0
+    }
+}
+
 const U: i128 = 10_000_000;
 const BTC: Symbol = symbol_short!("BTC");
 const MARKETS: [(&str, i128, u32); 4] = [("BTC", 4_000, 3_000), ("ETH", 2_000, 2_500), ("XLM", 1, 2_500), ("SOL", 100, 2_000)];
@@ -170,6 +206,8 @@ struct World {
     env: Env,
     vault: VaultClient<'static>,
     feed: PriceFeedClient<'static>,
+    oracle: oracle::MockOracleClient<'static>,
+    second: oracle::MockOracleClient<'static>,
     market: MockMarketClient<'static>,
     usd: Address,
     reserve: Address,
@@ -193,7 +231,23 @@ impl World {
 
         let usd = env.register_stellar_asset_contract_v2(admin.clone()).address();
         let reserve = env.register_stellar_asset_contract_v2(admin.clone()).address();
-        let feed_id = env.register(PriceFeed, (publisher.clone(), Map::<Asset, Address>::new(&env)));
+        let oracle_id = env.register(oracle::MockOracle, ());
+        let second_id = env.register(oracle::MockOracle, ());
+        let oracle = oracle::MockOracleClient::new(&env, &oracle_id);
+        let second = oracle::MockOracleClient::new(&env, &second_id);
+        let mut feeds = Map::new(&env);
+        for (name, ..) in MARKETS {
+            feeds.set(Symbol::new(&env, name), String::from_str(&env, name));
+        }
+        let feed_config = FeedConfig {
+            reflector: oracle_id.clone(),
+            redstone: second_id.clone(),
+            feeds,
+            reflector_max_age: 1_000_000,
+            redstone_max_age: 1_000_000,
+            max_gap_bps: 200,
+        };
+        let feed_id = env.register(PriceFeed, (feed_config,));
         let feed = PriceFeedClient::new(&env, &feed_id);
         let desk_id = env.register(SpotDesk, (admin.clone(), usd.clone(), feed_id.clone(), 5u32, 600u64));
         let market_id = env.register(MockMarket, (reserve.clone(),));
@@ -238,11 +292,14 @@ impl World {
             let token = env.register_stellar_asset_contract_v2(admin.clone()).address();
             StellarAssetClient::new(&env, &token).mint(&desk_id, &(1_000_000 * U));
             SpotDeskClient::new(&env, &desk_id).list(&s, &token);
-            feed.set_price(&Asset::Other(s.clone()), &(price * PRICE));
+            oracle.set(&s, &(price * PRICE));
+            second.set(&s, &(price * PRICE));
             market.set_price(&s, &(price * U));
             vault.add_market(&s, &weight);
         }
-        World { env, vault, feed, market, usd, reserve, admin, user, sentinel, strategist }
+        // The test budget adds up across calls; the network limits each transaction on its own.
+        env.cost_estimate().budget().reset_unlimited();
+        World { env, vault, feed, oracle, second, market, usd, reserve, admin, user, sentinel, strategist }
     }
 
     fn note(&self, n: u8) -> BytesN<32> {
@@ -252,15 +309,19 @@ impl World {
         self.feed.lastprice(&Asset::Other(s.clone())).unwrap().price
     }
     fn set_price(&self, s: &Symbol, dollars: i128) {
-        self.feed.set_price(&Asset::Other(s.clone()), &(dollars * PRICE));
+        self.publish(s, dollars * PRICE);
         self.market.set_price(s, &(dollars * U));
+    }
+    fn publish(&self, s: &Symbol, price: i128) {
+        self.oracle.set(s, &price);
+        self.second.set(s, &price);
     }
     fn wait(&self, secs: u64) {
         let symbols = MARKETS.map(|(n, ..)| Symbol::new(&self.env, n));
         let prices = symbols.clone().map(|s| self.price(&s));
         self.env.ledger().set_timestamp(self.env.ledger().timestamp() + secs);
         for (s, p) in symbols.into_iter().zip(prices) {
-            self.feed.set_price(&Asset::Other(s), &p);
+            self.publish(&s, p);
         }
     }
     fn att(&self, s: &Symbol) -> PriceAttestation {
@@ -750,4 +811,24 @@ fn a_drained_desk_stops_open_positions_from_being_unwound() {
     SpotDeskClient::new(&w.env, &desk).withdraw(&w.usd, &held);
     assert!(w.vault.try_withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &w.atts()).is_err());
     assert!(w.vault.noether_leg(&BTC).is_some());
+}
+
+#[test]
+fn depositing_before_unpaid_gains_are_covered_earns_nothing() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    w.set_price(&BTC, 3_600);
+    let state = w.vault.state();
+    assert!(state.deposit_price > state.share_price);
+    w.close(&w.strategist, &BTC);
+    let owed = w.vault.testnet_owed();
+    assert!(owed > 0);
+
+    let late = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usd).mint(&late, &(1_000 * U));
+    let shares = w.vault.deposit(&late, &(1_000 * U), &0);
+    w.vault.fund_buffer(&w.user, &owed);
+    let got = w.vault.withdraw(&late, &shares, &0);
+    assert!(got <= 1_000 * U, "{got}");
 }

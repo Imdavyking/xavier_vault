@@ -128,7 +128,6 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
       ...deployments(),
       rpcUrl: env.rpcUrl,
       passphrase: env.passphrase,
-      priceMode: env.priceMode,
     });
   }
   if (route === "GET /api/vault")
