@@ -9,7 +9,7 @@ Checklist: https://stellar.gitbook.io/scf-handbook/supporting-programs/audit-ban
 | Integration tests | **Partial.** Contract tests use a mock Noether. There is no end-to-end testnet test. |
 | Threat model | Draft in [THREAT_MODEL.md](THREAT_MODEL.md). The team should review it. |
 | Data flow diagram | In the threat model, with trust boundaries. |
-| Tooling scan (optional) | Clippy run. Scout pending. |
+| Tooling scan (optional) | Clippy and Scout run. Scout findings are triaged below; none fixed. |
 
 ## Clippy (run on the vault, price feed and spot desk)
 
@@ -21,8 +21,24 @@ No errors. Six warnings, all in the vault, none a security problem:
 | Too many arguments (`open_pair`, 8 of 7) | 1 | Readability only. |
 | Trait `Router` / `Market` never used | 2 | They exist to generate the Noether contract clients. |
 
-## Running Scout
+## Scout (run 28 December 2026 on the vault, price feed and spot desk)
 
-Not run yet. Copy [scout-workflow.yml](scout-workflow.yml) to `.github/workflows/scout.yml` on `main`
-(GitHub web editor), then run **Scout static analysis** from the Actions tab. The reports are committed to
-`docs/scout/`.
+Reports are in [`docs/scout/`](scout/). Their line numbers for the vault refer to commit `71288fc`, when it was a single `lib.rs`.
+
+| Crate | Critical | Medium | Minor | Enhancement |
+| --- | --- | --- | --- | --- |
+| Vault | 52 | 9 | 0 | 17 |
+| Price feed | 5 | 1 | 0 | 2 |
+| Spot desk | 2 | 3 | 0 | 2 |
+
+### Critical: integer overflow or underflow (59)
+
+All the Critical findings are this one detector. The release profile in the root [`Cargo.toml`](../Cargo.toml) sets `overflow-checks = true`, so an overflow or underflow panics and the transaction reverts. It cannot wrap into a wrong balance. `mul_div` also multiplies and divides with `checked_mul` and `checked_div`.
+
+What remains is availability: a call whose arithmetic overflows fails. The code is unchanged.
+
+### Medium and Enhancement
+
+Not yet reviewed one by one. Medium covers unwraps, map access, storage growth, `Vec` input and front running.
+
+To run it again, use the **Scout static analysis** workflow in the Actions tab.
