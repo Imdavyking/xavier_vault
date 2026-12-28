@@ -210,11 +210,16 @@ await scene('AI agent', 'Ask questions, deposit and withdraw in plain English. O
     await show(chat);
     await answered(before);
   };
-  await ask('How is the vault doing?');
-  await ask('Why did the vault last trade?');
-  await act('Deposit 1 USDC');
-  // Part of the shares only: the Withdraw form takes out the rest later.
-  await act('Withdraw 0.5 xvUSD');
+  try {
+    await ask('How is the vault doing?');
+    await ask('Why did the vault last trade?');
+    await act('Deposit 1 USDC');
+    // Part of the shares only: the Withdraw form takes out the rest later.
+    await act('Withdraw 0.5 xvUSD');
+  } catch (error) {
+    console.log(`What the chat showed:\n${await chat.innerText().catch(() => 'nothing')}`);
+    throw error;
+  }
 });
 
 await scene('Private xvUSD', 'Zero-knowledge proofs in the browser hide balances and send amounts', async () => {

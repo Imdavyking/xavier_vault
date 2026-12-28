@@ -17,6 +17,14 @@ export async function virtualPasskey(page: Page) {
       hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true,
     },
   });
+  // The virtual device only gives a credential PRF if it was asked for at creation, and the
+  // wallet library does not ask. Passed as text, for the same reason as the wallet below.
+  await page.addInitScript({ content: `{
+    const create = navigator.credentials.create.bind(navigator.credentials);
+    navigator.credentials.create = (options) => create(options?.publicKey
+      ? { ...options, publicKey: { ...options.publicKey, extensions: { ...options.publicKey.extensions, prf: {} } } }
+      : options);
+  }` });
 }
 
 /** An injected EIP-1193 wallet on Arbitrum Sepolia that signs in this process; the key never enters the page. */
@@ -74,6 +82,8 @@ export async function caption(page: Page, title: string, detail = '') {
 
 /** Shows real program output as a terminal screen. */
 export async function terminal(page: Page, command: string, output: string) {
+  // Leaves the app's address behind, so the next scene knows it has to load the app again.
+  await page.goto('about:blank');
   await page.setContent('<body style="margin:0;background:#0d1117;color:#e6edf3;font:16px/1.5 DejaVu Sans Mono,monospace;'
     + 'padding:32px"><pre id="t" style="white-space:pre-wrap;word-break:break-all"></pre></body>');
   const lines = [`$ ${command}`, ...output.split('\n').slice(0, 24)];
