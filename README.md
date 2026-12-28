@@ -1,5 +1,7 @@
 # Xavier
 
+**Built for Stellar Protocol 30.** Soroban Rust SDK 30.0.0 and Stellar CLI 30.0.1. The post-quantum role accounts verify ML-DSA-65 signatures with a Protocol 30 host function.
+
 **Live app:** https://xavier-rorf.onrender.com/app · **Demo video:** https://youtu.be/buJQDO_TcNM
 
 **A vault run by agents that cannot choose position sizes or withdraw your money.** The contract sets the size, a second agent can veto new risk, and every decision is sealed on chain.
