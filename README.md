@@ -202,7 +202,7 @@ It needs `OPENROUTER_API_KEY`; without it the chat only gives fixed answers. Act
 
 ## Private transfers
 
-> **Versions for confidential transfers.** The source in `confidential/` builds on Soroban SDK 30.0.0 with OpenZeppelin `bb10b0a` (unreleased). The testnet contracts linked in [DEPLOYMENTS.md](DEPLOYMENTS.md) were deployed from the earlier v0.9.0-rc.1 (Soroban SDK 28) source and have not been redeployed. The client library uses JavaScript SDK 14.6.1; the rest of the project uses 17.4.0.
+> **Built for Stellar Protocol 30.** The confidential contracts use Soroban SDK 30.0.0 with OpenZeppelin `bb10b0a` (unreleased) and are deployed on testnet (see [DEPLOYMENTS.md](DEPLOYMENTS.md)).
 
 xvUSD can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). It has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.
 
