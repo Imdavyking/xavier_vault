@@ -10,7 +10,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { chromium, type Locator, type Page } from 'playwright';
 import { caption, evmWallet, terminal, virtualPasskey } from './browser.ts';
-import { encode, outputTime, type Span, type Voice } from './video.ts';
+import { encode, fit, outputTime, type Span, type Voice } from './video.ts';
 import { speak } from './voice.ts';
 import { deployments, preflight, wallets } from './wallets.ts';
 
@@ -334,6 +334,7 @@ await context.close();
 const raw = await video.path();
 await browser.close();
 encode(raw, `${OUT}xavier-demo.mp4`, waits, voices);
+fit(`${OUT}xavier-demo.mp4`);
 
 const table = [
   `Recorded from ${BASE}${wallet ? `, passkey wallet \`${wallet}\`` : ''}.`, '',
