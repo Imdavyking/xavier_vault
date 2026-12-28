@@ -13,6 +13,7 @@ jobs:
       - run: rustup show
       - run: cargo test --locked
       - run: cargo test --locked --manifest-path pq-account/Cargo.toml
+      - run: cargo test --locked --manifest-path threshold-account/Cargo.toml
   services:
     runs-on: ubuntu-latest
     steps:

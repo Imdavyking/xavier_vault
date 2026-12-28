@@ -17,18 +17,21 @@
     "agent": "tsx src/agent.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "pq:smoke": "tsx src/pq-smoke.ts"
+    "pq:smoke": "tsx src/pq-smoke.ts",
+    "frost:keygen": "tsx src/frost-keygen.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.5.7",
     "@langchain/langgraph": "^1.8.2",
     "@langchain/openai": "^1.9.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@noble/curves": "2.5.2",
     "@noble/post-quantum": "^0.8.1",
     "@stellar/stellar-sdk": "17.4.0",
     "@x402/core": "^2.35.0",
     "@x402/fetch": "^2.35.0",
     "@x402/stellar": "^2.35.0",
+    "age-encryption": "0.4.0",
     "dotenv": "^18.0.10",
     "stellar-confidential-token-sdk": "github:brozorec/stellar-confidential-token-sdk#341a5b9",
     "tsx": "^4.23.16",

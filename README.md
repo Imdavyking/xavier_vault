@@ -224,7 +224,9 @@ The main open risks:
 - The publisher key sets funding rates. It cannot set prices.
 - While no two of the three oracles are fresh and agree, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
 - Neither oracle reports the liquidity behind a price, and the contracts do not check it.
-- Every role key derives from `MASTER_SECRET`.
+- Every role key derives from `MASTER_SECRET`. [Threshold signatures](docs/PQ.md#threshold-signatures) remove this as a single point of failure. They are built but off until the keys are created, and the testnet contracts above do not use them.
+
+**Planned for mainnet:** the threshold key shares will be split across separate servers and providers. Key generation will run across those servers, so none ever holds all the shares, and each will check an action before signing its part. No single server or login will control the three needed to sign. Today each key's five shares sit in one encrypted file and are opened by one process.
 
 The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
 
@@ -262,6 +264,7 @@ All optional for a local run. See [.env.example](.env.example).
 | Variable | Effect |
 | --- | --- |
 | `MASTER_SECRET` | 32 characters or more. Account keys, post-quantum seeds and the auditor key come from it |
+| `FROST_ADMIN_AGE_IDENTITY`, `FROST_AGENTS_AGE_IDENTITY` | Open the threshold key shares. Needed only by deployments that require [threshold signatures](docs/PQ.md#threshold-signatures) |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Model-written explanations and free-form chat. Default model `anthropic/claude-haiku-5.5` |
 | `COINGECKO_API_KEY` | Higher rate limit for the Sentinel's price check |
 | `PINATA_JWT`, `PINATA_GATEWAY` | Pin decision notes to IPFS and read them back |
@@ -284,6 +287,7 @@ They are registered as `unverified/xavier-vault`, `-price-feed` and `-spot-desk`
 
 ```sh
 cargo test                                                  # contracts
+cargo test --manifest-path threshold-account/Cargo.toml      # threshold account
 cd services && npm test && npm run typecheck
 ```
 

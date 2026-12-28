@@ -3,6 +3,7 @@ node_modules/
 dist/
 data/
 .env
+identity*.txt
 test_snapshots/
 confidential/target/
 web/public/vendor/

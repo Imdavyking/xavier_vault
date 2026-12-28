@@ -15,6 +15,8 @@ export interface HybridSigner {
   /** The PqAccount contract that holds the role. */
   address: string;
   pqSecret: Uint8Array;
+  /** Third signature, for accounts that hold a threshold key. */
+  threshold?: (payload: Uint8Array) => Uint8Array | Promise<Uint8Array>;
 }
 
 export const seedVar = (role: RoleName) => `${role.toUpperCase()}_PQ_SEED`;
@@ -31,6 +33,13 @@ export const bytesPair = (ed25519: Uint8Array, mlDsa: Uint8Array) =>
     { type: { ed25519: ['symbol', null], ml_dsa: ['symbol', null] } },
   );
 
+/** Keys or signature of a threshold account: the pair plus the threshold part. */
+export const bytesTriple = (ed25519: Uint8Array, mlDsa: Uint8Array, threshold: Uint8Array) =>
+  nativeToScVal(
+    { ed25519, ml_dsa: mlDsa, threshold },
+    { type: { ed25519: ['symbol', null], ml_dsa: ['symbol', null], threshold: ['symbol', null] } },
+  );
+
 export function signAuth(
   entry: xdr.SorobanAuthorizationEntry,
   signer: HybridSigner,
@@ -39,12 +48,15 @@ export function signAuth(
 ) {
   return authorizeEntry(
     entry,
-    async (_preimage, payload) => ({
-      signatureScVal: bytesPair(
-        signer.key.sign(Buffer.from(payload)),
-        ml_dsa65.sign(payload, signer.pqSecret, { context }),
-      ),
-    }),
+    async (_preimage, payload) => {
+      const ed25519 = signer.key.sign(Buffer.from(payload));
+      const mlDsa = ml_dsa65.sign(payload, signer.pqSecret, { context });
+      return {
+        signatureScVal: signer.threshold
+          ? bytesTriple(ed25519, mlDsa, await signer.threshold(payload))
+          : bytesPair(ed25519, mlDsa),
+      };
+    },
     validUntilLedger,
     passphrase,
     signer.address,

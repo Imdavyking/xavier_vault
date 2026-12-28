@@ -12,6 +12,9 @@ services:
         value: "22"
       - key: MASTER_SECRET
         sync: false
+      # Needed once a deployment requires threshold signatures (docs/PQ.md).
+      - key: FROST_AGENTS_AGE_IDENTITY
+        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: COINGECKO_API_KEY

@@ -7,7 +7,8 @@ import { Address, Keypair, Operation } from '@stellar/stellar-sdk';
 import { invoke, send } from './chain.ts';
 import { env, root } from './config.ts';
 import { ensureFunded } from './fund.ts';
-import { bytesPair, pqKeys, type HybridSigner } from './pq.ts';
+import { generate, thresholdSign } from './frost.ts';
+import { bytesPair, bytesTriple, pqKeys, type HybridSigner } from './pq.ts';
 
 if (env.passphrase !== 'Test SDF Network ; September 2015') throw new Error('Testnet only.');
 
@@ -49,3 +50,35 @@ await refused('wrong Ed25519 key', {
   ...signer,
   key: { publicKey: () => key.publicKey(), sign: (data: Buffer) => other.sign(data) } as unknown as Keypair,
 });
+
+// The threshold account: all three signatures, with a fresh throwaway group key.
+const group = generate();
+const tripleKeys = bytesTriple(key.rawPublicKey(), pq.publicKey, group.publicKey);
+const thresholdWasm = readFileSync(`${root}target/threshold_account.opt.wasm`);
+await send(key, Operation.uploadContractWasm({ wasm: thresholdWasm }));
+const account = (await send(key, Operation.createCustomContract({
+  address: new Address(key.publicKey()),
+  wasmHash: createHash('sha256').update(thresholdWasm).digest(),
+  salt: randomBytes(32),
+  constructorArgs: [tripleKeys],
+}))).value as string;
+console.log(`threshold account ${account}`);
+
+const pair: HybridSigner = { key, address: account, pqSecret: pq.secretKey };
+const full: HybridSigner = { ...pair, threshold: (payload) => thresholdSign(group, payload) };
+const accepted = await invoke(full, account, 'rotate', [tripleKeys]);
+console.log(`PASS three signatures accepted: https://stellar.expert/explorer/testnet/tx/${accepted.hash}`);
+
+async function refusedByThreshold(label: string, bad: HybridSigner) {
+  try {
+    await invoke(bad, account, 'rotate', [tripleKeys]);
+  } catch (error) {
+    if (!/Auth|Crypto/.test((error as Error).message)) throw error;
+    console.log(`PASS refused: ${label}`);
+    return;
+  }
+  throw new Error(`FAIL: ${label} was accepted`);
+}
+await refusedByThreshold('Ed25519 and ML-DSA without the threshold signature', pair);
+const foreign = generate();
+await refusedByThreshold('another threshold key', { ...pair, threshold: (p) => thresholdSign(foreign, p) });
