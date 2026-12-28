@@ -1,6 +1,6 @@
-name: Create the threshold key
-# Needs only the AGE_RECIPIENT repository variable (a public key). The private identity
-# never has to be on GitHub for this run. It refuses to replace an existing key.
+name: Create the threshold keys
+# Needs only the AGE_ADMIN_RECIPIENT and AGE_AGENTS_RECIPIENT repository variables (public
+# keys). No private identity has to be on GitHub for this run. It never replaces a key.
 on: workflow_dispatch
 permissions:
   contents: write
@@ -15,10 +15,11 @@ jobs:
       - run: npm ci && npm run frost:keygen
         working-directory: services
         env:
-          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+          AGE_ADMIN_RECIPIENT: ${{ vars.AGE_ADMIN_RECIPIENT }}
+          AGE_AGENTS_RECIPIENT: ${{ vars.AGE_AGENTS_RECIPIENT }}
       - run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add threshold.json threshold-shares.age
-          git commit -m "Add the admin threshold key"
+          git add threshold-admin.json threshold-admin-shares.age threshold-agents.json threshold-agents-shares.age
+          git commit -m "Add the threshold keys"
           git push

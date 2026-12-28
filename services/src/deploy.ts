@@ -8,7 +8,7 @@ import { addr, i128, invoke, otherAsset, read, send, server, str, struct, submit
 import { CCTP, deploymentsPath, derivedSecret, env, pqSeedFor, root } from './config.ts';
 import { MARKETS } from './prices.ts';
 import { bytesPair, bytesTriple, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
-import { committedPublicKey, loadThresholdKey, thresholdSign } from './frost.ts';
+import { committedPublicKey, groupOf, GROUPS, loadThresholdKey, thresholdSign } from './frost.ts';
 
 /** Published stellar-accounts v0.8.0 testnet build and WebAuthn verifier. */
 const ACCOUNT_WASM_HASH = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
@@ -112,8 +112,13 @@ const facilitator = key('FACILITATOR_SECRET');
 // Read every seed before spending anything, so a missing one fails early.
 const pq = Object.fromEntries(ROLES.map((r) => [r, pqKeys(pqSeed(r))])) as Record<RoleName, ReturnType<typeof pqKeys>>;
 
-// With a committed threshold key, the admin account also requires that signature.
-const thresholdKey = committedPublicKey(root) ? await loadThresholdKey(root) : undefined;
+// With committed threshold keys, every role account also requires that signature.
+// Both are opened before anything is spent.
+const committed = GROUPS.filter((g) => committedPublicKey(root, g));
+if (committed.length === 1) throw new Error('Only one threshold key is committed. Both admin and agents are needed.');
+const groups = committed.length
+  ? { admin: await loadThresholdKey(root, 'admin'), agents: await loadThresholdKey(root, 'agents') }
+  : undefined;
 
 console.log('Funding accounts');
 for (const pair of [admin, strategist, sentinel, publisher, sponsor, crowd, facilitator]) await friendbot(pair);
@@ -136,7 +141,7 @@ console.log('Deploying role accounts');
 const roleKeys: Record<RoleName, Keypair> = { admin, strategist, sentinel, publisher };
 const roles = {} as Record<RoleName, HybridSigner>;
 for (const r of ROLES) {
-  const group = r === 'admin' ? thresholdKey : undefined;
+  const group = groups?.[groupOf(r)];
   const address = group
     ? await deploy(admin, 'threshold_account', [bytesTriple(roleKeys[r].rawPublicKey(), pq[r].publicKey, group.publicKey)])
     : await deploy(admin, 'pq_account', [bytesPair(roleKeys[r].rawPublicKey(), pq[r].publicKey)]);
@@ -197,6 +202,8 @@ writeFileSync(
       assets: assets.map((a) => ({ symbol: a.symbol, contract: a.id })),
       accountWasmHash: ACCOUNT_WASM_HASH, webauthnVerifier: WEBAUTHN_VERIFIER,
       accounts: Object.fromEntries(ROLES.map((r) => [r, roles[r].address])),
+      threshold: groups &&
+        Object.fromEntries(ROLES.map((r) => [r, Buffer.from(groups[groupOf(r)].publicKey).toString('hex')])),
     },
     null, 2,
   ),

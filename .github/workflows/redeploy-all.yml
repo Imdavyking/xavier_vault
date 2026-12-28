@@ -9,7 +9,8 @@ jobs:
     env:
       MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
       # Only needed once a threshold key is committed (docs/PQ.md).
-      FROST_AGE_IDENTITY: ${{ secrets.FROST_AGE_IDENTITY }}
+      FROST_ADMIN_AGE_IDENTITY: ${{ secrets.FROST_ADMIN_AGE_IDENTITY }}
+      FROST_AGENTS_AGE_IDENTITY: ${{ secrets.FROST_AGENTS_AGE_IDENTITY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -16,7 +16,7 @@ export interface HybridSigner {
   address: string;
   pqSecret: Uint8Array;
   /** Third signature, for accounts that hold a threshold key. */
-  threshold?: (payload: Uint8Array) => Uint8Array;
+  threshold?: (payload: Uint8Array) => Uint8Array | Promise<Uint8Array>;
 }
 
 export const seedVar = (role: RoleName) => `${role.toUpperCase()}_PQ_SEED`;
@@ -53,7 +53,7 @@ export function signAuth(
       const mlDsa = ml_dsa65.sign(payload, signer.pqSecret, { context });
       return {
         signatureScVal: signer.threshold
-          ? bytesTriple(ed25519, mlDsa, signer.threshold(payload))
+          ? bytesTriple(ed25519, mlDsa, await signer.threshold(payload))
           : bytesPair(ed25519, mlDsa),
       };
     },

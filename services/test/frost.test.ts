@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import * as age from 'age-encryption';
-import { generate, loadThresholdKey, thresholdPaths, thresholdSign, writeThresholdKey, MIN } from '../src/frost.ts';
+import { generate, loadThresholdKey, thresholdPaths, thresholdSign, thresholdSigner, writeThresholdKeys, MIN } from '../src/frost.ts';
 
 const message = new Uint8Array(32).fill(7);
 const verifies = (publicKey: Uint8Array, signature: Uint8Array) => {
@@ -24,17 +24,30 @@ test('any three of five shares sign; two do not', () => {
   assert.throws(() => thresholdSign({ ...key, shares: key.shares.slice(0, MIN - 1) }, message));
 });
 
-test('shares round-trip through age and need the right identity', async () => {
+test('admin and agents have separate keys, each opened only by its own identity', async () => {
   const dir = `${mkdtempSync(`${tmpdir()}/frost-`)}/`;
-  const identity = await age.generateIdentity();
-  const publicKey = await writeThresholdKey(dir, await age.identityToRecipient(identity));
-  const stored = readFileSync(thresholdPaths(dir).shares, 'utf8');
+  const admin = await age.generateIdentity();
+  const agents = await age.generateIdentity();
+  const recipients = { admin: await age.identityToRecipient(admin), agents: await age.identityToRecipient(agents) };
+  await assert.rejects(writeThresholdKeys(dir, { admin: recipients.admin, agents: recipients.admin }), /different/);
+  const publicKeys = await writeThresholdKeys(dir, recipients);
+  assert.notDeepEqual(publicKeys.admin, publicKeys.agents);
+
+  const stored = readFileSync(thresholdPaths(dir, 'agents').shares, 'utf8');
   assert.match(stored, /BEGIN AGE ENCRYPTED FILE/);
   assert.ok(!stored.includes('signingShare'));
-  const key = await loadThresholdKey(dir, identity);
-  assert.ok(verifies(publicKey, thresholdSign(key, message)));
-  await assert.rejects(loadThresholdKey(dir, await age.generateIdentity()));
-  await assert.rejects(loadThresholdKey(dir, ''), /FROST_AGE_IDENTITY/);
-  await assert.rejects(writeThresholdKey(dir, await age.identityToRecipient(identity)), /already exists/);
-  assert.ok(existsSync(thresholdPaths(dir).public));
+
+  const key = await loadThresholdKey(dir, 'agents', agents);
+  assert.ok(verifies(publicKeys.agents, thresholdSign(key, message)));
+  // The server's identity must not open the admin shares.
+  await assert.rejects(loadThresholdKey(dir, 'admin', agents));
+  await assert.rejects(writeThresholdKeys(dir, recipients), /already exists/);
+
+  const expected = Buffer.from(publicKeys.agents).toString('hex');
+  delete process.env.FROST_AGENTS_AGE_IDENTITY;
+  assert.throws(() => thresholdSigner(dir, 'agents', expected), /FROST_AGENTS_AGE_IDENTITY/);
+  process.env.FROST_AGENTS_AGE_IDENTITY = agents;
+  assert.throws(() => thresholdSigner(dir, 'agents', 'ab'.repeat(32)), /does not match/);
+  assert.ok(verifies(publicKeys.agents, await thresholdSigner(dir, 'agents', expected)(message)));
+  delete process.env.FROST_AGENTS_AGE_IDENTITY;
 });

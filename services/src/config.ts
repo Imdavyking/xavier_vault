@@ -46,6 +46,8 @@ export interface Deployments {
   webauthnVerifier: string;
   /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
   accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;
+  /** Group public keys of the roles that also need a threshold signature. */
+  threshold?: Partial<Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>>;
   /** Confidential wrapper for xvUSD, added by "npm run deploy:confidential". */
   confidential?: {
     verifier: string;
