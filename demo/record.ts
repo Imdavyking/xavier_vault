@@ -10,7 +10,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { chromium, type Locator, type Page } from 'playwright';
 import { caption, evmWallet, terminal, virtualPasskey } from './browser.ts';
-import { encode, type Span } from './video.ts';
+import { encode, outputTime, type Span, type Voice } from './video.ts';
+import { speak } from './voice.ts';
 import { deployments, preflight, wallets } from './wallets.ts';
 
 const BASE = (process.env.DEMO_URL || 'https://xavier-rorf.onrender.com').replace(/\/+$/, '').replace(/\/app$/, '');
@@ -22,6 +23,8 @@ const MINUTE = 60_000;
 await preflight(Number(BRIDGE));
 if (process.argv.includes('--preflight')) process.exit(0);
 mkdirSync(OUT, { recursive: true });
+
+const narration = speak(`${OUT}voice`);
 
 const { stellar, evm } = wallets();
 const size = { width: 1280, height: 720 };
@@ -79,12 +82,21 @@ async function confirmed(p: Page, expected: string, timeout = 4 * MINUTE) {
 }
 
 const results: { name: string; ok: boolean; note: string }[] = [];
+const voices: Voice[] = [];
 /** One feature. A failure is reported and the recording carries on to the next. */
 async function scene(name: string, detail: string, run: () => Promise<void>) {
   console.log(`\n== ${name}`);
+  const start = now();
+  const clip = narration.get(name);
   try {
     if (page.url().startsWith(BASE)) await caption(page, name, detail);
     await run();
+    if (clip) {
+      // Stay on screen until the voice has finished, so scenes never talk over each other.
+      const left = clip.seconds + 0.6 - (outputTime(now(), waits) - outputTime(start, waits));
+      if (left > 0) await pause(left * 1000);
+      voices.push({ file: clip.file, at: start });
+    }
     results.push({ name, ok: true, note: '' });
   } catch (error) {
     const note = (error as Error).message.split('\n')[0]!.slice(0, 300);
@@ -301,7 +313,7 @@ const video = page.video()!;
 await context.close();
 const raw = await video.path();
 await browser.close();
-encode(raw, `${OUT}xavier-demo.mp4`, waits);
+encode(raw, `${OUT}xavier-demo.mp4`, waits, voices);
 
 const table = [
   `Recorded from ${BASE}${wallet ? `, passkey wallet \`${wallet}\`` : ''}.`, '',
