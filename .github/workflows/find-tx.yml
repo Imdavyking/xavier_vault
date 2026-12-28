@@ -1,0 +1,62 @@
+name: Find vault transactions
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/find-tx.yml']
+permissions:
+  contents: write
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read testnet events and Circle's status
+        run: |
+          cat > /tmp/find.py <<'PY'
+          import json, urllib.request
+          def get(url, body=None):
+              req = urllib.request.Request(url, json.dumps(body).encode() if body else None,
+                                           {'content-type': 'application/json', 'user-agent': 'xavier'})
+              return json.load(urllib.request.urlopen(req, timeout=30))
+          out = []
+          transfers = [(3, '0xada0ca9dfd0b71c319798c205fef6cd780fd5d44f1e3c99ecfbd846b206de8b1'),
+                       (5, 'fdz1c7nqAs6WiDVeRQ2zvi4JvZKSGvPtXui7EHRKBTSKofVPmdpQB5TEiDDnzLVxKhAXfn84GC4BxYERZz1xodn')]
+          transfers += [(d, '0x6a89a87f651b770d977c80de5fe519b34de09578a2f249cf53e6e8c56324212a') for d in (0, 3, 6)]
+          for domain, tx in transfers:
+              try:
+                  m = get(f'https://iris-api-sandbox.circle.com/v2/messages/{domain}?transactionHash={tx}')['messages'][0]
+                  out.append(f"circle domain={domain} tx={tx[:12]} status={m.get('status')} decoded={json.dumps((m.get('decodedMessage') or {}).get('decodedMessageBody'))}")
+              except Exception as e:
+                  out.append(f'circle domain={domain} tx={tx[:12]} error={e}')
+          def rpc(method, params=None):
+              r = get('https://soroban-testnet.stellar.org', {'jsonrpc': '2.0', 'id': 1, 'method': method, **({'params': params} if params else {})})
+              if 'error' in r:
+                  raise SystemExit(r['error'])
+              return r['result']
+          latest = rpc('getLatestLedger')['sequence']
+          vault = json.load(open('deployments.json'))['vault']
+          forwarder = 'CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ'
+          for name, cid in (('vault', vault), ('forwarder', forwarder)):
+              base = {'filters': [{'type': 'contract', 'contractIds': [cid]}], 'xdrFormat': 'json'}
+              params, seen, total = {**base, 'startLedger': latest - 100000, 'pagination': {'limit': 1000}}, None, 0
+              for _ in range(100):
+                  res = rpc('getEvents', params)
+                  for e in res['events']:
+                      total += 1
+                      text = json.dumps([e['topicJson'], e['valueJson']])
+                      if name == 'vault' or 'CDAQAD7EUXPKMX6APGEZHU4FYK7IVWVKLFMKW3FDWFSSNV3KKJIWTGUV' in text:
+                          out.append(f"{name} {e['ledgerClosedAt']} {e['txHash']} {text}")
+                  cursor = res.get('cursor')
+                  if not cursor or cursor == seen:
+                      break
+                  seen, params = cursor, {**base, 'pagination': {'cursor': cursor, 'limit': 1000}}
+              out.append(f'{name} events scanned: {total}')
+          open('docs/testnet-check.txt', 'w').write('\n'.join(out) + '\n')
+          PY
+          python3 -I /tmp/find.py
+      - name: Save
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/testnet-check.txt
+          git commit -m "Testnet check" && git pull --rebase && git push
