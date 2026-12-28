@@ -36,13 +36,30 @@ impl Adapter {
     }
 }
 
+/// Chainlink: the decimals asked for, seconds. Panics for a feed with no data.
+#[contract]
+struct Proxy;
+
+#[contractimpl]
+impl Proxy {
+    pub fn set(env: Env, dollars: u32, timestamp: u64) {
+        env.storage().instance().set(&0u32, &(dollars, timestamp));
+    }
+    pub fn latest_round(env: Env, _data_id: BytesN<32>, decimals: u32) -> Round {
+        let (dollars, timestamp): (u32, u64) = env.storage().instance().get(&0u32).unwrap();
+        let answer = I256::from_i128(&env, dollars as i128 * 10i128.pow(decimals));
+        Round { round_id: 1, answer, timestamp }
+    }
+}
+
 const DOLLAR: i128 = 100_000_000_000_000;
 
-fn setup() -> (Env, PriceFeedClient<'static>, ReflectorClient<'static>, AdapterClient<'static>) {
+fn setup() -> (Env, PriceFeedClient<'static>, ReflectorClient<'static>, AdapterClient<'static>, ProxyClient<'static>) {
     let env = Env::default();
     env.ledger().set_timestamp(NOW);
     let reflector = env.register(Reflector, ());
     let redstone = env.register(Adapter, ());
+    let chainlink = env.register(Proxy, ());
     let config = Config {
         reflector: reflector.clone(),
         redstone: redstone.clone(),
@@ -50,6 +67,9 @@ fn setup() -> (Env, PriceFeedClient<'static>, ReflectorClient<'static>, AdapterC
         reflector_max_age: 900,
         redstone_max_age: 93_600,
         max_gap_bps: 200,
+        chainlink: chainlink.clone(),
+        chainlink_feeds: map![&env, (symbol_short!("BTC"), BytesN::from_array(&env, &[1; 32]))],
+        chainlink_max_age: 93_600,
     };
     let feed = env.register(PriceFeed, (config,));
     (
@@ -57,6 +77,7 @@ fn setup() -> (Env, PriceFeedClient<'static>, ReflectorClient<'static>, AdapterC
         PriceFeedClient::new(&env, &feed),
         ReflectorClient::new(&env, &reflector),
         AdapterClient::new(&env, &redstone),
+        ProxyClient::new(&env, &chainlink),
     )
 }
 
@@ -65,44 +86,55 @@ fn btc() -> Asset {
 }
 
 #[test]
-fn returns_reflector_only_when_redstone_agrees() {
-    let (_, feed, reflector, redstone) = setup();
-    reflector.set(&(10_000 * DOLLAR), &(NOW - 60));
-    redstone.set(&10_200, &(NOW - 3_600));
+fn takes_the_median_and_ignores_one_outlier() {
+    let (_, feed, reflector, redstone, chainlink) = setup();
+    reflector.set(&(10_000 * DOLLAR), &NOW);
+    redstone.set(&10_100, &(NOW - 3_600));
+    chainlink.set(&10_050, &(NOW - 3_600));
     let p = feed.lastprice(&btc()).unwrap();
-    assert_eq!((p.price, p.timestamp), (10_000 * DOLLAR, NOW - 60));
+    assert_eq!((p.price, p.timestamp), (10_050 * DOLLAR, NOW));
 
-    redstone.set(&10_201, &NOW);
-    assert_eq!(feed.lastprice(&btc()), None);
-    redstone.set(&9_799, &NOW);
+    chainlink.set(&20_000, &NOW);
+    assert_eq!(feed.lastprice(&btc()).unwrap().price, 10_100 * DOLLAR);
+    chainlink.set(&1, &NOW);
+    assert_eq!(feed.lastprice(&btc()).unwrap().price, 10_000 * DOLLAR);
+}
+
+#[test]
+fn any_two_agreeing_oracles_are_enough() {
+    let (_, feed, _, redstone, chainlink) = setup();
+    redstone.set(&10_000, &NOW);
+    assert_eq!(feed.lastprice(&btc()), None, "one oracle alone");
+    chainlink.set(&10_100, &NOW);
+    assert_eq!(feed.lastprice(&btc()).unwrap().price, 10_050 * DOLLAR);
+
+    let (_, feed, reflector, _, chainlink) = setup();
+    reflector.set(&(10_000 * DOLLAR), &NOW);
+    chainlink.set(&10_200, &NOW);
+    assert!(feed.lastprice(&btc()).is_some());
+    chainlink.set(&10_201, &NOW);
     assert_eq!(feed.lastprice(&btc()), None);
 }
 
 #[test]
-fn one_oracle_alone_gives_no_price() {
-    let (_, feed, reflector, redstone) = setup();
-    assert_eq!(feed.lastprice(&btc()), None);
+fn no_price_when_all_three_disagree() {
+    let (_, feed, reflector, redstone, chainlink) = setup();
     reflector.set(&(10_000 * DOLLAR), &NOW);
-    assert_eq!(feed.lastprice(&btc()), None, "RedStone fails");
+    redstone.set(&11_000, &NOW);
+    chainlink.set(&12_000, &NOW);
+    assert_eq!(feed.lastprice(&btc()), None);
+}
 
-    let (_, other, _, adapter) = setup();
-    adapter.set(&10_000, &NOW);
-    assert_eq!(other.lastprice(&btc()), None, "Reflector has nothing");
+#[test]
+fn stale_or_unlisted_prices_are_not_counted() {
+    let (_, feed, reflector, redstone, chainlink) = setup();
+    reflector.set(&(10_000 * DOLLAR), &(NOW - 901));
+    redstone.set(&10_000, &(NOW - 93_601));
+    chainlink.set(&10_000, &NOW);
+    assert_eq!(feed.sources(&btc()).len(), 1);
+    assert_eq!(feed.lastprice(&btc()), None);
+
     redstone.set(&10_000, &NOW);
     assert!(feed.lastprice(&btc()).is_some());
-}
-
-#[test]
-fn stale_or_unlisted_prices_are_refused() {
-    let (_, feed, reflector, redstone) = setup();
-    reflector.set(&(10_000 * DOLLAR), &(NOW - 901));
-    redstone.set(&10_000, &NOW);
-    assert_eq!(feed.lastprice(&btc()), None);
-
-    reflector.set(&(10_000 * DOLLAR), &NOW);
-    redstone.set(&10_000, &(NOW - 93_601));
-    assert_eq!(feed.lastprice(&btc()), None);
-
-    redstone.set(&10_000, &NOW);
     assert_eq!(feed.lastprice(&Asset::Other(symbol_short!("SOL"))), None);
 }

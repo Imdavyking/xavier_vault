@@ -161,7 +161,7 @@ The vault needs to hold about 44 USDC before anything opens. The app warns befor
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
 | Perp market | **Noether testnet.** Its USDC is swapped from a project-funded reserve |
 | Funding rate | Read from Noether's API, posted by the publisher |
-| Asset prices | Reflector, checked on chain against RedStone. No price if either is stale or they differ by more than 2% |
+| Asset prices | Reflector, RedStone and Chainlink, read on chain. Any two that are fresh and within 2% give a price |
 | Sentinel reference | CoinGecko: bitcoin, ethereum and stellar |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
@@ -215,7 +215,7 @@ The main open risks:
 
 - The spot desk admin can withdraw the dollars the vault paid for spot, which leaves positions unable to close.
 - The publisher key sets funding rates. It cannot set prices.
-- While the two oracles disagree, or either is stale, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
+- While no two of the three oracles are fresh and agree, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
 - Neither oracle reports the liquidity behind a price, and the contracts do not check it.
 - Every role key derives from `MASTER_SECRET`.
 
@@ -321,7 +321,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 - Plain withdrawals happen only when the vault holds dollars alone.
 - Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. Resizing closes and reopens a position, which costs trading fees. Caps still apply, so deposits can sit in dollars when only one market pays enough.
 - Early withdrawal across every open market has not been measured against network transaction limits.
-- RedStone writes on a price move or a slow heartbeat, so its value may be up to 26 hours old when compared.
+- RedStone and Chainlink write on a price move or a slow heartbeat, so their values may be up to 26 hours old. With Reflector down, the price comes from those two.
 - If the Sentinel cannot reach its price source, it vetoes new risk.
 
 ## Product gaps

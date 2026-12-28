@@ -1,4 +1,4 @@
-// On-chain prices come from the price feed's two oracles; nothing here publishes one.
+// On-chain prices come from the price feed's three oracles; nothing here publishes one.
 // This is the Sentinel's own check against a source neither oracle call depends on.
 export const MARKETS = [
   { symbol: 'BTC', name: 'Bitcoin', coingecko: 'bitcoin', weightBps: 4000 },
