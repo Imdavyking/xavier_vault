@@ -1,7 +1,84 @@
-[INFO] Validating CLI arguments...
-[INFO] Getting detector names...
-[INFO] Compiling detectors...
-[ERROR] Failed to run dylint:
-     → Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-[ERROR] Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-exit 1
+elease` profile [optimized] target(s) in 13.25s
+ℹ️  Build Summary:
+    Wasm File: /home/runner/work/xavier_vault/xavier_vault/target/scout-stellar/wasm32v1-none/release/xavier_price_feed.wasm (7895 bytes)
+    Wasm Hash: 32966a9b5c163257706cadd3b9ac8e6dd2ed7ed2d795f620a45b64e8b26d2316
+    Wasm Size: 7895 bytes
+    Exported Functions: 5 found
+      • __constructor
+      • decimals
+      • lastprice
+      • set_price
+      • source
+✅ Build Complete
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Use the latest version of Soroban[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: The latest Soroban version is "30.1.0", and your version is "30.0.0"[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(soroban_version)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [MEDIUM] Unsafe usage of `unwrap`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:37:34[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m37[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        let publisher: Address = env.storage().instance().get(&Key::Publisher).unwrap();[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider pattern matching or using `if let` instead of `unwrap`[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unsafe_unwrap)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This multiplication operation could overflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:71:13[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m71[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            data.price * 10i128.pow(14 - decimals)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m             [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(integer_overflow_or_underflow)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This exponentiation operation could overflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:71:26[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m71[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            data.price * 10i128.pow(14 - decimals)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                          [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This subtraction operation could underflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:71:37[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m71[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            data.price * 10i128.pow(14 - decimals)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                     [0m[0m[1m[33m^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This exponentiation operation could overflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:73:26[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m73[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            data.price / 10i128.pow(decimals - 14)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                          [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This subtraction operation could underflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:73:37[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m73[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m            data.price / 10i128.pow(decimals - 14)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                     [0m[0m[1m[33m^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/price-feed/src/lib.rs:36:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m36[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn set_price(env: Env, asset: Asset, price: i128) {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(storage_change_events)]` on by default[0m
+
+Summary:
++-------------------+----------+----------+--------+-------+-------------+
+| [32mCrate            [39;49m | [32mStatus  [39;49m | [32mCritical[39;49m | [32mMedium[39;49m | [32mMinor[39;49m | [32mEnhancement[39;49m | 
++-------------------+----------+----------+--------+-------+-------------+
+| [mxavier_price_feed[39;49m | [mAnalyzed[39;49m | [m5       [39;49m | [m1     [39;49m | [m0    [39;49m | [m2          [39;49m | 
++-------------------+----------+----------+--------+-------+-------------+
+[32m/home/runner/work/xavier_vault/xavier_vault/docs/scout/price-feed.md successfully generated.[39;49m

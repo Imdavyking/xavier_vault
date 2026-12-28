@@ -1,8 +1,85 @@
-[INFO] Validating CLI arguments...
-[INFO] Getting detector names...
-[INFO] Compiling detectors...
-[INFO] Building detector-helper
-[ERROR] Failed to run dylint:
-     → Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-[ERROR] Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-exit 1
+>,[0m
+[0m[1m[38;5;12m763[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|[0m[0m [0m[0m    ) -> i128 {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m [0m[0m[1m[33m|_____________^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:908:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m908[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn protect(env: Env, symbol: Symbol) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:848:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m848[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn execute(env: Env, id: u64, acceptable_price: i128, att: PriceAttestation, note: BytesN<32>) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:681:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m681[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn set_funding(env: Env, symbol: Symbol, rate_bps: i128) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:935:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m935[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn pause(env: Env, caller: Address) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:643:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m643[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn fund_buffer(env: Env, from: Address, amount: i128) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:825:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m825[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn sign_off(env: Env, id: u64, note: BytesN<32>) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:703:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m703[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn set_rules(env: Env, new: Rules) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:836:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m836[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn veto(env: Env, id: u64, note: BytesN<32>) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/vault/src/lib.rs:944:5[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m944[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn unpause(env: Env) {[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m    [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+
+Summary:
++--------------+----------+----------+--------+-------+-------------+
+| [32mCrate       [39;49m | [32mStatus  [39;49m | [32mCritical[39;49m | [32mMedium[39;49m | [32mMinor[39;49m | [32mEnhancement[39;49m | 
++--------------+----------+----------+--------+-------+-------------+
+| [mxavier_vault[39;49m | [mAnalyzed[39;49m | [m52      [39;49m | [m9     [39;49m | [m0    [39;49m | [m17         [39;49m | 
++--------------+----------+----------+--------+-------+-------------+
+[32m/home/runner/work/xavier_vault/xavier_vault/docs/scout/vault.md successfully generated.[39;49m

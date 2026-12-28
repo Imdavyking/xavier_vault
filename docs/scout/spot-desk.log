@@ -1,7 +1,90 @@
-[INFO] Validating CLI arguments...
-[INFO] Getting detector names...
-[INFO] Compiling detectors...
-[ERROR] Failed to run dylint:
-     → Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-[ERROR] Soroban SDK 30 requires Stellar CLI 30.0.0 or newer on PATH. Install stellar-cli, then retry Scout.: No such file or directory (os error 2)
-exit 1
+config(&env).usd).transfer(&desk, &trader, &proceeds);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: Consider emiting an event when storage is modified
+  --> contracts/spot-desk/src/lib.rs:49:5
+   |
+49 |     pub fn list(env: Env, symbol: Symbol, token: Address) {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: 
+   = note: `#[warn(storage_change_events)]` on by default
+
+warning: `xavier-spot-desk` (lib) generated 8 warnings
+    Finished `release` profile [optimized] target(s) in 3.00s
+ℹ️  Build Summary:
+    Wasm File: /home/runner/work/xavier_vault/xavier_vault/target/scout-stellar/wasm32v1-none/release/xavier_spot_desk.wasm (8553 bytes)
+    Wasm Hash: 7985816ade0977583a13929fe80d8bda5cdb6fe853cbf3cb752159073db4ade1
+    Wasm Size: 8553 bytes
+    Exported Functions: 8 found
+      • __constructor
+      • buy
+      • list
+      • quote_buy
+      • quote_sell
+      • sell
+      • token
+      • withdraw
+✅ Build Complete
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Use the latest version of Soroban[0m
+[0m  [0m[0m[1m[38;5;12m|[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: The latest Soroban version is "30.1.0", and your version is "30.0.0"[0m
+[0m  [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(soroban_version)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [MEDIUM] Unsafe usage of `unwrap`[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:40:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m40[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    env.storage().instance().get(&Key::Config).unwrap()[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider pattern matching or using `if let` instead of `unwrap`[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(unsafe_unwrap)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This addition operation could overflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:66:33[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m66[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        mul_div_up(&env, gross, BPS + c.fee_bps as i128, BPS)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                 [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(integer_overflow_or_underflow)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [CRITICAL] This subtraction operation could underflow.[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:73:50[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m73[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        mul_div(&env, value(&env, units, price), BPS - c.fee_bps as i128, BPS)[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m                                                  [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: Consider using the checked version of this operation/s[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [MEDIUM] The transferred amount should be checked against a minimum to prevent front-running[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:86:9[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m86[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        TokenClient::new(&env, &config(&env).usd).transfer(&trader, &desk, &cost);[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(front_running)]` on by default[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [MEDIUM] The transferred amount should be checked against a minimum to prevent front-running[0m
+[0m   [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:102:9[0m
+[0m    [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m102[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m        TokenClient::new(&env, &config(&env).usd).transfer(&desk, &trader, &proceeds);[0m
+[0m    [0m[0m[1m[38;5;12m|[0m[0m         [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+
+[0m[1m[33mwarning[0m[0m[1m: [ENHANCEMENT] Consider emiting an event when storage is modified[0m
+[0m  [0m[0m[1m[38;5;12m--> [0m[0mcontracts/spot-desk/src/lib.rs:49:5[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m[1m[38;5;12m49[0m[0m [0m[0m[1m[38;5;12m|[0m[0m [0m[0m    pub fn list(env: Env, symbol: Symbol, token: Address) {[0m
+[0m   [0m[0m[1m[38;5;12m|[0m[0m     [0m[0m[1m[33m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[0m   [0m[0m[1m[38;5;12m|[0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mhelp[0m[0m: [0m
+[0m   [0m[0m[1m[38;5;12m= [0m[0m[1mnote[0m[0m: `#[warn(storage_change_events)]` on by default[0m
+
+Summary:
++------------------+----------+----------+--------+-------+-------------+
+| [32mCrate           [39;49m | [32mStatus  [39;49m | [32mCritical[39;49m | [32mMedium[39;49m | [32mMinor[39;49m | [32mEnhancement[39;49m | 
++------------------+----------+----------+--------+-------+-------------+
+| [mxavier_spot_desk[39;49m | [mAnalyzed[39;49m | [m2       [39;49m | [m3     [39;49m | [m0    [39;49m | [m2          [39;49m | 
++------------------+----------+----------+--------+-------+-------------+
+[32m/home/runner/work/xavier_vault/xavier_vault/docs/scout/spot-desk.md successfully generated.[39;49m
