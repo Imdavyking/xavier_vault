@@ -1,11 +1,15 @@
 // Turns the browser recording into a 720p MP4, fast-forwarding the long waits and adding the voice.
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { renameSync, rmSync, statSync } from 'node:fs';
 
 export type Span = [start: number, end: number];
 /** A voice clip and the moment in the recording where it starts. */
 export interface Voice { file: string; at: number }
 const SPEED = 8;
+/** Submission limit is 3 minutes; aim a little under. */
+const MAX_SECONDS = 175;
+/** At this peak bitrate, 175 seconds with sound is about 90 MB. */
+const CAP = ['-maxrate', '4M', '-bufsize', '8M'];
 
 /** The stretches to speed up: short waits play normally, long ones keep a second either side. */
 const fast = (waits: Span[]): Span[] => waits.filter(([a, b]) => b - a >= 6).map(([a, b]) => [a + 1, b - 1]);
@@ -33,7 +37,7 @@ export function encode(source: string, out: string, waits: Span[], voices: Voice
   cut(from, null, 1);
   const graph = `${parts.join(';')};${parts.map((_, i) => `[v${i}]`).join('')}concat=n=${parts.length}:v=1,fps=30,scale=1280:720,format=yuv420p[v]`;
   const silent = voices.length ? `${out}.silent.mp4` : out;
-  ffmpeg(['-i', source, '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-movflags', '+faststart', silent]);
+  ffmpeg(['-i', source, '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', ...CAP, '-movflags', '+faststart', silent]);
   if (!voices.length) return;
 
   // A second pass lays the voice over the finished picture; ffmpeg fails if one graph does both.
@@ -45,4 +49,24 @@ export function encode(source: string, out: string, waits: Span[], voices: Voice
     '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out,
   ]);
   rmSync(silent);
+}
+
+const duration = (file: string) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }));
+
+/** Speeds up the whole video, voice included, if it runs over the limit. */
+export function fit(file: string) {
+  const seconds = duration(file);
+  if (seconds > MAX_SECONDS) {
+    const speed = (seconds / MAX_SECONDS).toFixed(4);
+    const long = `${file}.long.mp4`;
+    renameSync(file, long);
+    const sound = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', long], { encoding: 'utf8' }).trim();
+    ffmpeg([
+      '-i', long, '-filter:v', `setpts=PTS/${speed},fps=30`, ...(sound ? ['-filter:a', `atempo=${speed}`, '-c:a', 'aac', '-b:a', '128k'] : []),
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', ...CAP, '-movflags', '+faststart', file,
+    ]);
+    rmSync(long);
+    console.log(`video ran ${Math.round(seconds)}s, sped up ${speed}x to fit`);
+  }
+  console.log(`video: ${Math.round(duration(file))}s, ${(statSync(file).size / 1e6).toFixed(1)} MB`);
 }
