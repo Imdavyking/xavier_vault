@@ -360,9 +360,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 Everything below is still open.
 
 - **The hedge has limits.** A short's gain reaches depositors only up to the project-funded buffer. Gains above it are recorded as owed, and someone who withdraws before they are paid gives up their share.
-- **No users or traction yet.** There are no live deposits and no published performance record.
 - **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
-- **Demand is untested.** We have not interviewed target users or run outside testers.
 - **Funding rates rest on one source.** They come from Noether's API, not from a contract call.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
