@@ -45,13 +45,12 @@ export async function evmWallet(context: BrowserContext, account: PrivateKeyAcco
         return reader.request({ method, params } as any);
     }
   });
-  await context.addInitScript(() => {
-    (window as any).ethereum = {
-      request: ({ method, params }: { method: string; params?: unknown[] }) => (window as any).__evm(method, params),
-      on() {},
-      removeListener() {},
-    };
-  });
+  // Passed as text: tsx adds a `__name` helper to functions, which the page does not have.
+  await context.addInitScript({ content: `window.ethereum = {
+    request: ({ method, params }) => window.__evm(method, params),
+    on() {},
+    removeListener() {},
+  };` });
 }
 
 /** A banner saying what is happening, so the video needs no narration. */
