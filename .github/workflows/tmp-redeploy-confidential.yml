@@ -1,0 +1,59 @@
+name: TEMP redeploy confidential
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/tmp-redeploy-confidential.yml]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: rustup show
+      - run: test -n "$MASTER_SECRET"
+      - run: bash ./scripts/build-confidential.sh
+      - run: npm ci
+        working-directory: services
+      - name: Deploy and update IDs
+        run: |
+          cat > /tmp/run.mjs <<'JS'
+          import { readFileSync as r, writeFileSync as w } from 'node:fs';
+          import { execSync } from 'node:child_process';
+          const oldJson = JSON.parse(r('deployments.json'));
+          const old = oldJson.confidential;
+          const doc = r('DEPLOYMENTS.md', 'utf8');
+          const rows = (s) => [...s.matchAll(/^\| (confidential_\w+) \| \[(C\w{55})\].*\/tx\/(\w{64})\) \|$/gm)];
+          const before = rows(doc);
+          if (before.length !== 3) throw new Error('unexpected DEPLOYMENTS.md');
+          const { confidential, ...rest } = oldJson;
+          w('deployments.json', JSON.stringify(rest, null, 2));
+          w('DEPLOYMENTS.md', doc);
+          execSync('npm run deploy:confidential', { cwd: 'services', stdio: 'inherit' });
+          const now = JSON.parse(r('deployments.json')).confidential;
+          const after = rows(r('DEPLOYMENTS.md', 'utf8').slice(doc.length));
+          const pairs = before.flatMap(([, name, id, tx]) => {
+            const n = after.find((a) => a[1] === name);
+            return [[id, n[2]], [tx, n[3]], [tx.slice(0, 12), n[3].slice(0, 12)]];
+          });
+          pairs.push([`from ledger ${old.fromLedger}`, `from ledger ${now.fromLedger}`]);
+          const swap = (s) => pairs.reduce((t, [a, b]) => t.replaceAll(a, b), s);
+          w('DEPLOYMENTS.md', swap(doc));
+          w('README.md', swap(r('README.md', 'utf8')));
+          w('deployments.json', JSON.stringify(JSON.parse(r('deployments.json')), null, 2));
+          console.log(now);
+          JS
+          cp /tmp/run.mjs ./.tmp-run.mjs && node .tmp-run.mjs && rm .tmp-run.mjs
+      - name: Commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add deployments.json DEPLOYMENTS.md README.md
+          git commit -m "Redeploy confidential contracts (soroban-sdk 30)"
+          git push
