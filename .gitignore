@@ -6,3 +6,4 @@ data/
 test_snapshots/
 confidential/target/
 web/public/vendor/
+demo/out/
