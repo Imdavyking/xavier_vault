@@ -150,7 +150,20 @@ await scene('Bring USDC from Arbitrum Sepolia', 'Circle CCTP: burn on Arbitrum, 
   await pause(3000);
   await type(bridge.getByLabel('USDC amount'), BRIDGE);
   await click(bridge.getByRole('button', { name: 'Send to Stellar' }));
-  await waiting(() => bridge.getByText('Your USDC arrived on Stellar').waitFor({ timeout: 30 * MINUTE }));
+  // The form shows the burn's hash once your wallet has sent it; without one, say why and stop.
+  const burn = bridge.getByText('Source transaction:');
+  await waiting(() => burn.waitFor({ timeout: 3 * MINUTE })).catch(async () => {
+    throw new Error(`the burn was not sent. The app said: ${await bridge.getByRole('status').innerText().catch(() => 'nothing')}`);
+  });
+  console.log(await burn.innerText());
+  const beat = setInterval(() => {
+    void bridge.getByRole('status').innerText().then((note) => console.log(`  still waiting: ${note}`), () => {});
+  }, MINUTE);
+  try {
+    await waiting(() => bridge.getByText('Your USDC arrived on Stellar').waitFor({ timeout: 40 * MINUTE }));
+  } finally {
+    clearInterval(beat);
+  }
   await show(bridge.getByText('Your USDC arrived on Stellar'));
   await pause(3000);
 });
