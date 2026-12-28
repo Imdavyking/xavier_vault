@@ -15,7 +15,7 @@ concurrency: demo-video
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
       DEMO_URL: ${{ inputs.site_url }}
