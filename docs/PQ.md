@@ -26,7 +26,7 @@ Optional, and off until the keys are created. All four role accounts (`threshold
 
 ### From the browser only
 
-No age tools are needed. In a password manager, generate two different random passwords of 32 or more characters and save them. Add them as the repository secrets `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY`, and set the agents one in Render. Then run **Turn on threshold signatures**. It creates the keys, redeploys every contract and commits the result only if all of it succeeds. Delete the admin secret afterwards.
+No age tools are needed. In a password manager, generate two different random passwords of 32 or more characters and save them. Add them as the repository secrets `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY`, and set the agents one in Render. Then run **Turn on threshold signatures** or **Redeploy everything to testnet**. Either creates the keys, redeploys every contract and commits the result only if all of it succeeds. Delete the admin secret afterwards.
 
 The encrypted files are public, so a short or guessable password would expose the shares.
 
