@@ -218,7 +218,7 @@ The main open risks:
 - Neither oracle reports the liquidity behind a price, and the contracts do not check it.
 - Every role key derives from `MASTER_SECRET`. [Threshold signatures](docs/PQ.md#threshold-signatures) remove this as a single point of failure. They are built but off until the keys are created, and the testnet contracts above do not use them.
 
-**Planned for mainnet:** the threshold key shares will be split across separate servers and providers. Key generation will run across those servers, so none ever holds all the shares, and each will check an action before signing its part. No single server or login will control the three needed to sign. Today each key's five shares sit in one encrypted file and are opened by one process.
+**Planned for mainnet:** the threshold key shares will be split across separate servers and providers. Key generation will run across those servers, so none ever holds all the shares, and each will check an action before signing its part. No single server or login will control the three needed to sign. `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY` will not be stored on GitHub: each server will hold only what opens its own share. Today, on testnet, each key's five shares sit in one encrypted file opened by one process, and GitHub holds those two secrets for deployments.
 
 The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
 
