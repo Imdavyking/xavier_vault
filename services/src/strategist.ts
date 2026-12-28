@@ -64,8 +64,8 @@ loop('strategist', env.loopSeconds, async () => {
     }
     const facts = [
       `Strategist proposes to ${change > 0n ? 'open' : 'close'} the ${m.symbol} hedge.`,
-      `Funding is ${Number(m.rate_bps) / 100}% a year (positive pays our short).`,
-      `Held ${num(m.units)} units, rules call for ${num(m.target)} units at $${price(m.price).toFixed(2)}.`,
+      `Funding is ${Number(m.rate_bps) / 100}% a year, which the vault's short position ${m.rate_bps >= 0n ? 'receives' : 'pays'}.`,
+      `Held ${num(m.units)} ${m.symbol}. The rules call for ${num(m.target)} ${m.symbol}, worth about $${(num(m.target) * price(m.price)).toFixed(2)}, at $${price(m.price).toFixed(2)} per ${m.symbol}.`,
     ].join(' ');
     const { value: id, hash } = await invoke(role.signer, d.vault, 'propose', [sym(m.symbol), await note(facts)]);
     console.log(`[strategist] proposed #${id} for ${m.symbol} in ${hash}`);
