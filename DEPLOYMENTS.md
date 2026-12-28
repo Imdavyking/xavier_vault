@@ -17,3 +17,19 @@
 | confidential_verifier | [CBBLNWKXVHJTHFHJ5AFMYU5OQC2CIRI5OIDU3XYNJPY4UMBDUCCB7KMQ](https://stellar.expert/explorer/testnet/contract/CBBLNWKXVHJTHFHJ5AFMYU5OQC2CIRI5OIDU3XYNJPY4UMBDUCCB7KMQ) | [100eff9f8383](https://stellar.expert/explorer/testnet/tx/100eff9f83832182ee17b88d58edb6baeb85dfa416775dccf3ee1cbe8f75faa4) |
 | confidential_auditor | [CADCH7MX5JI547VDYRQXK6MHKS36UYLZ26JULWCHNJEE4LV66Q4P5M2X](https://stellar.expert/explorer/testnet/contract/CADCH7MX5JI547VDYRQXK6MHKS36UYLZ26JULWCHNJEE4LV66Q4P5M2X) | [ffa1a3618144](https://stellar.expert/explorer/testnet/tx/ffa1a3618144c160bcdbe643c20b0da688ba2816ce97c066b55724383799537b) |
 | confidential_xvUSD | [CADFX3WYUBTNYB5GBADJL33D6TNTGC5Q3XHHVLNZRC2KUN7JQJOJLBDB](https://stellar.expert/explorer/testnet/contract/CADFX3WYUBTNYB5GBADJL33D6TNTGC5Q3XHHVLNZRC2KUN7JQJOJLBDB) | [6d029c4b2511](https://stellar.expert/explorer/testnet/tx/6d029c4b2511dec7f7264fb2a939cf2ec8afe30ac9ab3885ead44a43713a9c50) |
+
+## Other testnet contracts
+
+Not deployed by the deploy script, so no deploy transaction is recorded here.
+
+| Contract | ID | Source |
+| --- | --- | --- |
+| BTC test asset | [CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM](https://stellar.expert/explorer/testnet/contract/CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM) | Issued by the deploy script, transaction not recorded |
+| ETH test asset | [CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG](https://stellar.expert/explorer/testnet/contract/CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG) | Issued by the deploy script, transaction not recorded |
+| XLM test asset | [CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2](https://stellar.expert/explorer/testnet/contract/CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2) | Issued by the deploy script, transaction not recorded |
+| USDC (Circle testnet) | [CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | Circle |
+| Noether router | [CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG](https://stellar.expert/explorer/testnet/contract/CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG) | Noether |
+| Noether test USDC | [CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4](https://stellar.expert/explorer/testnet/contract/CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4) | Noether |
+| Passkey WebAuthn verifier | [CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) | Existing contract |
+
+The account contract WASM hash is `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1`. The confidential tokens are read from ledger 6485757.
