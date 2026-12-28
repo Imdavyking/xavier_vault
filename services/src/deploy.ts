@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs
 import {
   Address, Asset, Keypair, Operation, TransactionBuilder, xdr,
 } from '@stellar/stellar-sdk';
-import { addr, i128, invoke, otherAsset, read, send, server, str, struct, submit, sym, u32, u64 } from './chain.ts';
+import { addr, i128, invoke, otherAsset, read, send, server, str, struct, submit, sym, u32, u64 , bytes } from './chain.ts';
 import { CCTP, deploymentsPath, derivedSecret, env, pqSeedFor, root } from './config.ts';
 import { MARKETS } from './prices.ts';
 import { bytesPair, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
@@ -25,9 +25,14 @@ const usd = (n: number) => i128(BigInt(n) * 10_000_000n);
 /** Noether's testnet USDC (its perps take no other) and its router. */
 const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
 const NOETHER_ROUTER = 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
-/** Testnet oracles: Reflector's CEX/DEX feed and RedStone's multi-feed adapter. */
+/** Testnet oracles: Reflector's CEX/DEX feed, RedStone's multi-feed adapter and Chainlink's proxy. */
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
 const REDSTONE = 'CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3';
+const CHAINLINK = 'CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4';
+/** First 8 bytes of each Chainlink data id; the other 24 are zero. */
+const CHAINLINK_IDS: Record<string, string> = {
+  BTC: '01a0b4d920000332', ETH: '01d585327c000332', XLM: '017be2f55a000332',
+};
 /** Real testnet USDC can't be minted, so the spot desk is seeded small. */
 const SEED_TOTAL = 5;
 
@@ -137,12 +142,19 @@ const feed = await deploy(admin, 'price_feed', [
     reflector: addr(REFLECTOR), redstone: addr(REDSTONE),
     feeds: struct(Object.fromEntries(MARKETS.map((m) => [m.symbol, str(m.symbol)]))),
     reflector_max_age: u64(900), redstone_max_age: u64(93_600), max_gap_bps: u32(200),
+    chainlink: addr(CHAINLINK), chainlink_max_age: u64(93_600),
+    chainlink_feeds: struct(Object.fromEntries(MARKETS.flatMap((m) => {
+      const id = CHAINLINK_IDS[m.symbol];
+      return id ? [[m.symbol, bytes(Buffer.from(id.padEnd(64, '0'), 'hex'))]] : [];
+    }))),
   }),
 ]);
 // Stop here rather than finish a deployment that cannot price a market.
 for (const m of MARKETS) {
+  const fresh = await read<bigint[]>(feed, 'sources', [otherAsset(m.symbol)]);
+  console.log(`${m.symbol}: ${fresh.length} of 3 oracles fresh`);
   if (!(await read(feed, 'lastprice', [otherAsset(m.symbol)]))) {
-    throw new Error(`No agreed price for ${m.symbol}: an oracle is stale or missing, or the two differ by more than 2%.`);
+    throw new Error(`No agreed price for ${m.symbol}: fewer than two oracles are fresh and within 2% of each other.`);
   }
 }
 const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);

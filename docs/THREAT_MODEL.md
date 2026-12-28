@@ -28,6 +28,7 @@ flowchart LR
   SE -->|sign off, veto, pause| V
   RF[Reflector] --> F
   RS[RedStone] --> F
+  CL[Chainlink] --> F
   PB -->|funding rates| V
   EXT --> PB
   EXT --> SE
@@ -59,7 +60,7 @@ change a GitHub workflow can read the repository secret.
 | Threat | Example | Status |
 | --- | --- | --- |
 | Spoofing | Stolen role key or `MASTER_SECRET` | Open: split keys, admin multisig |
-| Tampering | One oracle reports a false price | Mitigated: no price unless Reflector and RedStone are within 2%. Liquidity is not checked |
+| Tampering | One oracle reports a false price | Mitigated: a price needs two of Reflector, RedStone and Chainlink within 2%, so one false report is outvoted. Liquidity is not checked |
 | Repudiation | A decision is denied later | Mitigated: hash chain of records |
 | Information disclosure | Auditor key reads private sends | Accepted on testnet, documented |
 | Denial of service | A stale oracle, or two that disagree, blocks deposits, early exits and position changes; empty reserve blocks opening; drained desk blocks closing | Partly tested |

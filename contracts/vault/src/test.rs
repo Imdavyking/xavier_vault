@@ -162,11 +162,11 @@ mod mock {
     }
 }
 
-/// Stands in for both oracles, so they always agree.
+/// Stands in for all three oracles, so they always agree.
 mod oracle {
-    use soroban_sdk::{contract, contractimpl, Env, String, Symbol, U256};
+    use soroban_sdk::{contract, contractimpl, BytesN, Env, String, Symbol, I256, U256};
     use xavier_common::{Asset, PriceData};
-    use xavier_price_feed::RedStonePrice;
+    use xavier_price_feed::{RedStonePrice, Round};
 
     #[contract]
     pub struct MockOracle;
@@ -177,6 +177,12 @@ mod oracle {
             let data = PriceData { price, timestamp: env.ledger().timestamp() };
             env.storage().instance().set(&asset, &data);
             env.storage().instance().set(&String::from_str(&env, name(&env, &asset)), &data);
+            env.storage().instance().set(&data_id(&env, name(&env, &asset)), &data);
+        }
+        pub fn latest_round(env: Env, id: BytesN<32>, decimals: u32) -> Round {
+            let data: PriceData = env.storage().instance().get(&id).unwrap();
+            assert_eq!(decimals, 14);
+            Round { round_id: 1, answer: I256::from_i128(&env, data.price), timestamp: data.timestamp }
         }
         pub fn decimals(_env: Env) -> u32 {
             14
@@ -191,6 +197,11 @@ mod oracle {
             let price = U256::from_u128(&env, (data.price / 1_000_000) as u128);
             RedStonePrice { price, package_timestamp: at, write_timestamp: at }
         }
+    }
+
+    pub fn data_id(env: &Env, name: &str) -> BytesN<32> {
+        let index = super::MARKETS.iter().position(|(n, ..)| *n == name).unwrap();
+        BytesN::from_array(env, &[index as u8 + 1; 32])
     }
 
     fn name(env: &Env, s: &Symbol) -> &'static str {
@@ -208,6 +219,7 @@ struct World {
     feed: PriceFeedClient<'static>,
     oracle: oracle::MockOracleClient<'static>,
     second: oracle::MockOracleClient<'static>,
+    third: oracle::MockOracleClient<'static>,
     market: MockMarketClient<'static>,
     usd: Address,
     reserve: Address,
@@ -235,9 +247,13 @@ impl World {
         let second_id = env.register(oracle::MockOracle, ());
         let oracle = oracle::MockOracleClient::new(&env, &oracle_id);
         let second = oracle::MockOracleClient::new(&env, &second_id);
+        let third_id = env.register(oracle::MockOracle, ());
+        let third = oracle::MockOracleClient::new(&env, &third_id);
         let mut feeds = Map::new(&env);
+        let mut chainlink_feeds = Map::new(&env);
         for (name, ..) in MARKETS {
             feeds.set(Symbol::new(&env, name), String::from_str(&env, name));
+            chainlink_feeds.set(Symbol::new(&env, name), oracle::data_id(&env, name));
         }
         let feed_config = FeedConfig {
             reflector: oracle_id.clone(),
@@ -246,6 +262,9 @@ impl World {
             reflector_max_age: 1_000_000,
             redstone_max_age: 1_000_000,
             max_gap_bps: 200,
+            chainlink: third_id.clone(),
+            chainlink_feeds,
+            chainlink_max_age: 1_000_000,
         };
         let feed_id = env.register(PriceFeed, (feed_config,));
         let feed = PriceFeedClient::new(&env, &feed_id);
@@ -294,12 +313,13 @@ impl World {
             SpotDeskClient::new(&env, &desk_id).list(&s, &token);
             oracle.set(&s, &(price * PRICE));
             second.set(&s, &(price * PRICE));
+            third.set(&s, &(price * PRICE));
             market.set_price(&s, &(price * U));
             vault.add_market(&s, &weight);
         }
         // The test budget adds up across calls; the network limits each transaction on its own.
         env.cost_estimate().budget().reset_unlimited();
-        World { env, vault, feed, oracle, second, market, usd, reserve, admin, user, sentinel, strategist }
+        World { env, vault, feed, oracle, second, third, market, usd, reserve, admin, user, sentinel, strategist }
     }
 
     fn note(&self, n: u8) -> BytesN<32> {
@@ -315,6 +335,7 @@ impl World {
     fn publish(&self, s: &Symbol, price: i128) {
         self.oracle.set(s, &price);
         self.second.set(s, &price);
+        self.third.set(s, &price);
     }
     fn wait(&self, secs: u64) {
         let symbols = MARKETS.map(|(n, ..)| Symbol::new(&self.env, n));
@@ -740,9 +761,9 @@ fn a_liquidated_short_does_not_trap_a_leaver() {
 
 // ---- Failure paths: stale prices, empty reserve, liquidation, early withdrawal ----
 
-/// Moves past max_price_age without refreshing the feed.
+/// Moves past every oracle's age limit without refreshing any.
 fn go_stale(w: &World) {
-    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 601);
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 1_000_001);
 }
 
 #[test]
@@ -750,9 +771,10 @@ fn stale_prices_block_deposits_and_early_exits_while_positions_are_open() {
     let w = World::new();
     w.start(1_000);
     w.open(&BTC);
+    let atts = w.atts();
     go_stale(&w);
     assert!(w.vault.try_deposit(&w.user, &(10 * U), &0).is_err());
-    assert!(w.vault.try_withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &w.atts()).is_err());
+    assert!(w.vault.try_withdraw_early(&w.user, &w.vault.balance(&w.user), &0, &atts).is_err());
     assert!(w.vault.try_protect(&BTC).is_err());
     assert!(w.vault.noether_leg(&BTC).is_some());
 }
