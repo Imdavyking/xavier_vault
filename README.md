@@ -94,7 +94,7 @@ Noether's testnet perps take their own USDC, not Circle's. The vault swaps the t
 
 Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events in [Noether's public API](https://docs.noether.exchange) and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the API separately and vetoes a rate that does not match. Both rely on that one API.
 
-A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM, SOL. An open position is not moved to a better rate until it closes.
+A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM. An open position is not moved to a better rate until it closes.
 
 ### What the Sentinel checks
 
@@ -110,7 +110,7 @@ With `OPENROUTER_API_KEY` set, a model can add a veto but cannot overturn one. T
 
 ## Post-quantum signatures
 
-The admin, strategist, Sentinel and price publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
+The admin, strategist, Sentinel and funding publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
 
 ```bash
 cargo test --manifest-path pq-account/Cargo.toml
@@ -320,7 +320,7 @@ The contract tests run against a stand-in for Noether. The interface test checks
 - Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
 - Plain withdrawals happen only when the vault holds dollars alone.
 - Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. Resizing closes and reopens a position, which costs trading fees. Caps still apply, so deposits can sit in dollars when only one market pays enough.
-- Early withdrawal across four open markets has not been measured against network transaction limits.
+- Early withdrawal across every open market has not been measured against network transaction limits.
 - RedStone writes on a price move or a slow heartbeat, so its value may be up to 26 hours old when compared.
 - If the Sentinel cannot reach its price source, it vetoes new risk.
 
