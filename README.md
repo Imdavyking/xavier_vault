@@ -108,6 +108,33 @@ It vetoes a proposal to open if any of these is true:
 
 With `OPENROUTER_API_KEY` set, a model can add a veto but cannot overturn one. The Sentinel pauses the vault if the share price falls more than 6% below the peak it has seen since it started.
 
+## How the oracle works
+
+The vault prices assets through a read-only price feed contract (`contracts/price-feed`). Nobody can publish a price to it. It reads three independent oracles on chain:
+
+- **Reflector**, a SEP-40 oracle. Its value counts only if it is no older than 15 minutes.
+- **RedStone**, through its multi-feed adapter. Its value counts only if it is no older than 26 hours, because RedStone writes on a price move or a slow heartbeat.
+- **Chainlink**, through its data feeds proxy. Its value counts only if it is no older than 26 hours, for the same reason.
+
+Each oracle's price is converted to 14 decimals, and an oracle with no value, a zero value, or a stale value is dropped.
+
+The feed then decides what price to return:
+
+- **Three prices:** the middle one is returned if any two of them are within 2% of each other.
+- **Two prices:** their average is returned if they are within 2% of each other.
+- **Fewer than two prices, or no two that agree:** no price is returned.
+
+The 2% gap is measured against the lower of the two prices. The returned price is stamped with the ledger's current time, not the time the oracles reported.
+
+When the feed returns no price, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
+
+The Sentinel's CoinGecko check is separate. It is not an input to the oracle. The Sentinel compares the on-chain price with CoinGecko's price and vetoes a proposal if they differ by more than 6%.
+
+Limits:
+
+- Neither oracle reports the liquidity behind a price, and the contracts do not check it.
+- The spot desk trades at Reflector's last price, so a late update can be traded against.
+
 ## Post-quantum signatures
 
 The admin, strategist, Sentinel and funding publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
