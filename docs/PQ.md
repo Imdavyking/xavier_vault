@@ -24,6 +24,12 @@ Optional, and off until the keys are created. All four role accounts (`threshold
 4. In Render, set `FROST_AGENTS_AGE_IDENTITY` **before** the new deployment goes live. Without it the service stops at startup.
 5. Redeploy. The deploy needs `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY`. For a GitHub Actions run, add them as secrets and delete them afterwards. Later admin actions need the admin one.
 
+### From the browser only
+
+No age tools are needed. In a password manager, generate two different random passwords of 32 or more characters and save them. Add them as the repository secrets `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY`, and set the agents one in Render. Then run **Turn on threshold signatures**. It creates the keys, redeploys every contract and commits the result only if all of it succeeds. Delete the admin secret afterwards.
+
+The encrypted files are public, so a short or guessable password would expose the shares.
+
 Limits:
 
 - Each key's five shares are in one file under one identity, and whoever signs holds all of them. Separate signers would be needed for the 3-of-5 to protect anything by itself.

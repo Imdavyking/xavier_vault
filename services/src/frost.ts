@@ -57,9 +57,24 @@ export function publicFile(key: ThresholdKey): string {
   }, null, 2)}\n`;
 }
 
-export async function encryptShares(key: ThresholdKey, recipient: string): Promise<string> {
+/** A passphrase must be a long random password: the encrypted file is public. */
+export const MIN_PASSPHRASE = 32;
+
+/**
+ * Scrypt cost for passphrase files. Kept low enough for every agent to open the shares
+ * on a small server; the protection comes from the password being long and random.
+ */
+const WORK_FACTOR = 15;
+
+/** `to` is an age public key (age1...) or a passphrase. */
+export async function encryptShares(key: ThresholdKey, to: string): Promise<string> {
   const encrypter = new age.Encrypter();
-  encrypter.addRecipient(recipient);
+  if (to.startsWith('age1')) encrypter.addRecipient(to);
+  else {
+    if (to.length < MIN_PASSPHRASE) throw new Error(`A passphrase needs at least ${MIN_PASSPHRASE} characters.`);
+    encrypter.setScryptWorkFactor(WORK_FACTOR);
+    encrypter.setPassphrase(to);
+  }
   const plain = JSON.stringify(key.shares.map((s) => ({ identifier: s.identifier, signingShare: hex(s.signingShare) })));
   return age.armor.encode(await encrypter.encrypt(plain));
 }
@@ -67,7 +82,8 @@ export async function encryptShares(key: ThresholdKey, recipient: string): Promi
 export async function openKey(publicJson: string, armored: string, identity: string): Promise<ThresholdKey> {
   const file = JSON.parse(publicJson);
   const decrypter = new age.Decrypter();
-  decrypter.addIdentity(identity);
+  if (identity.startsWith('AGE-SECRET-KEY-')) decrypter.addIdentity(identity);
+  else decrypter.addPassphrase(identity);
   const plain = await decrypter.decrypt(age.armor.decode(armored), 'text');
   const pub = {
     signers: file.signers,
@@ -136,7 +152,7 @@ export function thresholdSigner(dir: string, group: Group, expected: string) {
  * an account set to the old key could no longer be used.
  */
 export async function writeThresholdKeys(dir: string, recipients: Record<Group, string>) {
-  if (recipients.admin === recipients.agents) throw new Error('Admin and agents need different age keys.');
+  if (recipients.admin === recipients.agents) throw new Error('Admin and agents need different keys or passwords.');
   if (GROUPS.some((g) => Object.values(thresholdPaths(dir, g)).some((path) => existsSync(path)))) {
     throw new Error('A threshold key already exists. Rotate the accounts before replacing it.');
   }

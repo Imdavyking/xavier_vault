@@ -51,3 +51,13 @@ test('admin and agents have separate keys, each opened only by its own identity'
   assert.ok(verifies(publicKeys.agents, await thresholdSigner(dir, 'agents', expected)(message)));
   delete process.env.FROST_AGENTS_AGE_IDENTITY;
 });
+
+test('long passwords work in place of age keys, short ones are refused', async () => {
+  const dir = `${mkdtempSync(`${tmpdir()}/frost-`)}/`;
+  const passwords = { admin: 'a'.repeat(20) + 'Q7!kfj29dLmZ', agents: 'b'.repeat(20) + 'x9#PqR44tVwY' };
+  await assert.rejects(writeThresholdKeys(dir, { ...passwords, agents: 'too-short' }), /at least 32/);
+  const publicKeys = await writeThresholdKeys(dir, passwords);
+  const key = await loadThresholdKey(dir, 'agents', passwords.agents);
+  assert.ok(verifies(publicKeys.agents, thresholdSign(key, message)));
+  await assert.rejects(loadThresholdKey(dir, 'admin', passwords.agents));
+});

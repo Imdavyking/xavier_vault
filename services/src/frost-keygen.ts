@@ -1,17 +1,21 @@
-// Creates the two 3-of-5 threshold keys. Only age recipients (public keys) are needed:
-//   age-keygen -o identity-admin.txt     (keep both identity files out of the repository)
-//   age-keygen -o identity-agents.txt
-//   AGE_ADMIN_RECIPIENT=age1... AGE_AGENTS_RECIPIENT=age1... npm run frost:keygen
+// Creates the two 3-of-5 threshold keys. For each group, set either an age public key:
+//   AGE_ADMIN_RECIPIENT, AGE_AGENTS_RECIPIENT    (from age-keygen; keep the identities private)
+// or the password that will later open the shares, at least 32 random characters:
+//   FROST_ADMIN_AGE_IDENTITY, FROST_AGENTS_AGE_IDENTITY
 import { root } from './config.ts';
-import { GROUPS, writeThresholdKeys } from './frost.ts';
+import { GROUPS, identityVar, writeThresholdKeys, type Group } from './frost.ts';
 
-function recipient(name: string) {
-  const value = process.env[name]?.trim();
-  if (!value?.startsWith('age1')) throw new Error(`Set ${name} to an age public key (age1...).`);
-  return value;
+function target(group: Group) {
+  const recipientVar = `AGE_${group.toUpperCase()}_RECIPIENT`;
+  const recipient = process.env[recipientVar]?.trim();
+  if (recipient) {
+    if (!recipient.startsWith('age1')) throw new Error(`${recipientVar} must be an age public key (age1...).`);
+    return recipient;
+  }
+  const password = process.env[identityVar(group)]?.trim();
+  if (!password) throw new Error(`Set ${recipientVar} or ${identityVar(group)}.`);
+  if (password.startsWith('AGE-SECRET-KEY-')) throw new Error(`Set ${recipientVar} to the public key of that identity.`);
+  return password;
 }
-const publicKeys = await writeThresholdKeys(root, {
-  admin: recipient('AGE_ADMIN_RECIPIENT'),
-  agents: recipient('AGE_AGENTS_RECIPIENT'),
-});
+const publicKeys = await writeThresholdKeys(root, { admin: target('admin'), agents: target('agents') });
 for (const g of GROUPS) console.log(`threshold-${g}.json: ${Buffer.from(publicKeys[g]).toString('hex')}`);
