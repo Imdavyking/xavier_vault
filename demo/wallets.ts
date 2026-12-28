@@ -5,10 +5,10 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { Asset, Horizon, Keypair, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import { createPublicClient, formatEther, formatUnits, http, parseAbi } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { baseSepolia } from 'viem/chains';
+import { arbitrumSepolia } from 'viem/chains';
 
 export const deployments = JSON.parse(readFileSync(new URL('../deployments.json', import.meta.url), 'utf8'));
-const BASE_USDC = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
+const ARB_USDC = '0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d';
 
 export function wallets() {
   const master = process.env.MASTER_SECRET;
@@ -51,25 +51,25 @@ export async function preflight(bridgeAmount: number) {
   }
   const stellarUsdc = Number((line() as any).balance);
 
-  const base = createPublicClient({ chain: baseSepolia, transport: http() });
+  const reader = createPublicClient({ chain: arbitrumSepolia, transport: http() });
   const [evmUsdc, eth] = await Promise.all([
-    base.readContract({
-      address: BASE_USDC,
+    reader.readContract({
+      address: ARB_USDC,
       abi: parseAbi(['function balanceOf(address) view returns (uint256)']),
       functionName: 'balanceOf',
       args: [evm.address],
     }),
-    base.getBalance({ address: evm.address }),
+    reader.getBalance({ address: evm.address }),
   ]);
 
   say('### Demo wallets');
   say(`Stellar testnet \`${stellar.publicKey()}\`: ${stellarUsdc} USDC (needs 0.1)`);
-  say(`Base Sepolia \`${evm.address}\`: ${formatUnits(evmUsdc, 6)} USDC (needs ${bridgeAmount}), ${formatEther(eth)} ETH (needs 0.0005)`);
+  say(`Arbitrum Sepolia \`${evm.address}\`: ${formatUnits(evmUsdc, 6)} USDC (needs ${bridgeAmount}), ${formatEther(eth)} ETH (needs 0.0005)`);
 
   const short: string[] = [];
   if (stellarUsdc < 0.1) short.push('USDC on Stellar testnet (https://faucet.circle.com)');
-  if (Number(formatUnits(evmUsdc, 6)) < bridgeAmount) short.push('USDC on Base Sepolia (https://faucet.circle.com)');
-  if (Number(formatEther(eth)) < 0.0005) short.push('ETH on Base Sepolia (any Base Sepolia faucet)');
+  if (Number(formatUnits(evmUsdc, 6)) < bridgeAmount) short.push('USDC on Arbitrum Sepolia (https://faucet.circle.com)');
+  if (Number(formatEther(eth)) < 0.0005) short.push('ETH on Arbitrum Sepolia (any Arbitrum Sepolia faucet)');
   if (short.length) {
     say(`**Fund the addresses above, then run again.** Missing: ${short.join('; ')}.`);
     throw new Error('demo wallets need funding');

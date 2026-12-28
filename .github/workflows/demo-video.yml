@@ -7,7 +7,7 @@ on:
         description: Site to record
         default: https://xavier-rorf.onrender.com
       bridge_usdc:
-        description: USDC to bring over from Base Sepolia
+        description: USDC to bring over from Arbitrum Sepolia
         default: '3'
 permissions:
   contents: write

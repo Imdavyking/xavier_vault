@@ -2,7 +2,7 @@
 import type { BrowserContext, Page } from 'playwright';
 import { createPublicClient, createWalletClient, http } from 'viem';
 import type { PrivateKeyAccount } from 'viem/accounts';
-import { baseSepolia } from 'viem/chains';
+import { arbitrumSepolia } from 'viem/chains';
 
 /**
  * Chrome's virtual authenticator. The app's real WebAuthn code runs against it, including
@@ -19,17 +19,17 @@ export async function virtualPasskey(page: Page) {
   });
 }
 
-/** An injected EIP-1193 wallet on Base Sepolia that signs in this process; the key never enters the page. */
+/** An injected EIP-1193 wallet on Arbitrum Sepolia that signs in this process; the key never enters the page. */
 export async function evmWallet(context: BrowserContext, account: PrivateKeyAccount) {
-  const reader = createPublicClient({ chain: baseSepolia, transport: http() });
-  const signer = createWalletClient({ account, chain: baseSepolia, transport: http() });
+  const reader = createPublicClient({ chain: arbitrumSepolia, transport: http() });
+  const signer = createWalletClient({ account, chain: arbitrumSepolia, transport: http() });
   await context.exposeFunction('__evm', async (method: string, params: any[] = []) => {
     switch (method) {
       case 'eth_requestAccounts':
       case 'eth_accounts':
         return [account.address];
       case 'eth_chainId':
-        return `0x${baseSepolia.id.toString(16)}`;
+        return `0x${arbitrumSepolia.id.toString(16)}`;
       case 'wallet_switchEthereumChain':
       case 'wallet_addEthereumChain':
         return null;
