@@ -1,0 +1,65 @@
+# Records the app working on testnet and publishes the 720p video as a release.
+name: Record demo video
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Site to record
+        default: https://xavier-rorf.onrender.com
+      bridge_usdc:
+        description: USDC to bring over from Base Sepolia
+        default: '3'
+permissions:
+  contents: write
+concurrency: demo-video
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+      DEMO_URL: ${{ inputs.site_url }}
+      BRIDGE_USDC: ${{ inputs.bridge_usdc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check settings
+        run: |
+          test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
+      - run: npm ci
+        working-directory: services
+      - run: npm ci
+        working-directory: demo
+      - name: Check the demo wallets are funded
+        run: npm run preflight
+        working-directory: demo
+      - run: npx playwright install --with-deps chromium && sudo apt-get update && sudo apt-get install -y ffmpeg
+        working-directory: demo
+      # Render's free plan sleeps, so wake the site and check it serves this repo's vault.
+      - name: Wake the site
+        run: |
+          site="${DEMO_URL%/}"; site="${site%/app}"
+          live=$(curl --fail --silent --show-error --retry 20 --retry-delay 5 --retry-all-errors --max-time 90 "$site/api/config" | jq -r .vault)
+          want=$(jq -r .vault deployments.json)
+          test "$live" = "$want" || { echo "The site serves vault $live, but deployments.json has $want. Redeploy it on Render first."; exit 1; }
+      - name: Record
+        run: npm run record
+        working-directory: demo
+      - name: Keep the video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo
+          path: |
+            demo/out/xavier-demo.mp4
+            demo/out/results.md
+            demo/out/*.png
+          if-no-files-found: ignore
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "demo-${{ github.run_number }}" demo/out/xavier-demo.mp4 \
+            --title "Demo video ${{ github.run_number }} (720p)" --notes-file demo/out/results.md --target "$GITHUB_SHA"

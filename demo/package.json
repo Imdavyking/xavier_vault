@@ -1,0 +1,23 @@
+{
+  "name": "xavier-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "tsx record.ts",
+    "preflight": "tsx record.ts --preflight"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@stellar/stellar-sdk": "17.4.0",
+    "playwright": "^1.56.0",
+    "tsx": "^4.23.16",
+    "viem": "^2.58.15"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
