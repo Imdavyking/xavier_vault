@@ -253,17 +253,6 @@ Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form 
 
 All optional for a local run. See [.env.example](.env.example).
 
-| Variable | Effect |
-| --- | --- |
-| `MASTER_SECRET` | 32 characters or more. Account keys, post-quantum seeds and the auditor key come from it |
-| `FROST_ADMIN_AGE_IDENTITY`, `FROST_AGENTS_AGE_IDENTITY` | Open the threshold key shares. Needed only by deployments that require [threshold signatures](docs/PQ.md#threshold-signatures) |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Model-written explanations and free-form chat. Default model `anthropic/claude-haiku-5.5` |
-| `COINGECKO_API_KEY` | Higher rate limit for the Sentinel's price check |
-| `PINATA_JWT`, `PINATA_GATEWAY` | Pin decision notes to IPFS and read them back |
-| `NOETHER_API_URL` | Where funding rates are read |
-| `WEB_URL` | Public address of the site, used in links and paid routes |
-| `PORT`, `LOOP_SECONDS` | Defaults 8787 and 30 |
-
 ## Stellar Registry
 
 After deploying, give the contracts names:
