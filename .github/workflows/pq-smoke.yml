@@ -2,7 +2,7 @@ name: Post-quantum testnet check
 on:
   workflow_dispatch:
   push:
-    branches: [main, threshold-signing]
+    branches: [main]
     paths: ['pq-account/**', 'threshold-account/**', 'services/src/pq*.ts', 'services/src/frost.ts', 'services/src/chain.ts', '.github/workflows/pq-smoke.yml']
 jobs:
   smoke:
