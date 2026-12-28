@@ -220,16 +220,13 @@ The reserve functions run only on Stellar testnet, and `withdraw_reserve` is ref
 
 ## How to run
 
-The repository includes `deployments.json` for the hosted testnet deployment, and `./run.sh` skips deploying when that file exists. To run your own copy, delete it first:
+With the [requirements](#requirements) installed, deploy your own copy to testnet and start it:
 
 ```sh
-rm deployments.json
-./run.sh
+rm -f deployments.json && ./run.sh
 ```
 
-To run against the listed contracts instead, you need the `MASTER_SECRET` or `.env` they were deployed with.
-
-Real testnet USDC cannot be minted, so the first deploy stops and prints an address to fund with 5 USDC from https://faucet.circle.com (Stellar Testnet). Run it again afterwards.
+Delete `deployments.json` first because it points at the hosted contracts, which only the original secrets control. The first run stops and prints an address to fund with 5 testnet USDC from https://faucet.circle.com (choose Stellar Testnet). Then run `./run.sh` again, without deleting anything.
 
 `./run.sh` builds the contracts, deploys to testnet if `deployments.json` is missing, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
 
