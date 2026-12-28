@@ -12,7 +12,7 @@ A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The va
 
 **Withdrawal with the position open (28 December 2026):** 4 xvUSD returned 3.997 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/98407478d2dab59133f9806b75177356add5543d2de1f8e16ead7408aae77dc2)).
 
-**USDC from other chains over Circle CCTP (28 December 2026):** 5 USDC sent from each chain to a passkey wallet.
+**USDC from other chains over Circle CCTP (28 December 2026):** tested from Solana Devnet, Base Sepolia, Ethereum Sepolia and Arbitrum Sepolia. One EVM example and one Solana example are shown below, since the EVM chains use the same logic. Each sent 5 USDC to a passkey wallet.
 
 | From | Source transaction | Arrived on Stellar |
 | --- | --- | --- |
@@ -139,17 +139,6 @@ Limits:
 - Neither oracle reports the liquidity behind a price, and the contracts do not check it.
 - The spot desk trades at Reflector's last price, so a late update can be traded against.
 
-## Post-quantum signatures
-
-The admin, strategist, Sentinel and funding publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
-
-```bash
-cargo test --manifest-path pq-account/Cargo.toml
-./scripts/build-pq.sh && (cd services && npm run pq:smoke)   # testnet, Friendbot only
-```
-
-What this does not cover: transaction envelopes (fee payment) are still Ed25519, as are user passkey wallets and the classic account that issues the test assets. Building needs Stellar CLI 30.0.1.
-
 ## Sizing rules
 
 | Rule | Value |
@@ -201,21 +190,6 @@ The vault needs to hold about 44 USDC before anything opens. The app warns befor
 The chat is a [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) agent that streams its replies. It reads the vault and balances, and can propose a deposit, withdrawal, send, or any private xvUSD step. It cannot sign or send: the graph pauses, the site shows a confirmation card, and nothing moves until you confirm and sign with your passkey. For a private send you type the recipient and amount into the card, so the model never sees them (anything typed into the chat box does reach it).
 
 It needs `OPENROUTER_API_KEY`; without it the chat only gives fixed answers. Actions need a passkey wallet. Chats are saved in your browser, separately for each wallet, so you can reopen them, start a new one or reply to an earlier answer. When you continue a chat after a server restart, recent messages are sent back so the agent has context.
-
-## Private transfers
-
-> **Built for Stellar Protocol 30.** The confidential contracts use Soroban SDK 30.0.0 with OpenZeppelin `bb10b0a` (unreleased) and are deployed on testnet (see [DEPLOYMENTS.md](DEPLOYMENTS.md)).
-
-xvUSD can be sent with the amount hidden, through OpenZeppelin's [confidential token](https://docs.openzeppelin.com/stellar-contracts/tokens/confidential/confidential). It has a wrapper contract: you move funds in, send privately with a zero-knowledge proof made in your browser, and the recipient moves them out. The vault and public xvUSD are unchanged.
-
-Turn on **Private** under **Send to another address** in the app. To add the wrapper to an existing deployment, run the **Deploy confidential tokens** workflow, or locally `./scripts/build-confidential.sh && (cd services && npm run deploy:confidential)`, then redeploy the site.
-
-- **Hidden:** private balances and the amounts of private sends. **Public:** both addresses, the timing, and amounts moved in or out.
-- The operator's auditor key (derived from `MASTER_SECRET` or `AUDITOR_SEED`) can read every private amount.
-- Both sides must turn on the private balance first.
-- Keys come from the passkey's WebAuthn PRF output, so the browser and authenticator must support it.
-- The balance is rebuilt by the `stellar-confidential-token-sdk` package from contract events that the RPC keeps for about 7 days. A new browser, cleared site data, or a week away while receiving funds can leave the private balance unspendable until an event indexer is added.
-- Testnet only. The proofs are not fully zero-knowledge yet.
 
 ## Deposit from another chain
 
@@ -295,27 +269,6 @@ All optional for a local run. See [.env.example](.env.example).
 | `WEB_URL` | Public address of the site, used in links and paid routes |
 | `PORT`, `LOOP_SECONDS` | Defaults 8787 and 30 |
 
-## Paid access for agents (x402)
-
-Other agents can buy data with a signed token transfer, with no account or API key.
-
-| Route | Price (USDC) | Returns |
-| --- | --- | --- |
-| `GET /api/x402/report` | 0.01 | Vault state, rules and recent decisions |
-| `GET /api/x402/ask?q=` | 0.05 | An answer from Ask Xavier |
-
-An unpaid request gets `402` with the price. This service verifies and submits the payment itself, and nothing is charged if the request fails. **Fees go into the vault, so they raise the value of xvUSD.** The same vault data is also free on the routes the web app uses; the paid routes show how an agent pays for it.
-
-With the app running, try the sample buyer (it creates and funds its own testnet key):
-
-```sh
-cd services
-npm run agent
-npm run agent -- "What did the Sentinel last decide?"
-```
-
-The first deposit must happen before paid access opens.
-
 ## Stellar Registry
 
 After deploying, give the contracts names:
@@ -326,18 +279,6 @@ cargo install --locked stellar-registry-cli --version 0.3.3
 ```
 
 They are registered as `unverified/xavier-vault`, `-price-feed` and `-spot-desk`. Set `REGISTRY_PREFIX` if a name is taken.
-
-## MCP server
-
-```json
-{
-  "mcpServers": {
-    "xavier": { "command": "npm", "args": ["run", "--silent", "mcp", "--prefix", "/path/to/xavier/services"] }
-  }
-}
-```
-
-Tools: `get_vault`, `get_rules`, `get_decisions`, `get_balances`, `prepare_deposit`, `prepare_withdraw`. No tool can sign or submit. For a passkey wallet the prepare tools return a link that opens the approval screen. For a classic account they return unsigned XDR; the account needs a USDC trustline.
 
 ## Tests
 
@@ -395,3 +336,12 @@ web/            homepage, app, docs
 scripts/        builds, registry
 .github/        deploy and check workflows
 ```
+
+## Extras
+
+The vault works without understanding any of these.
+
+- **Post-quantum role accounts:** Ed25519 + ML-DSA-65 ([details](docs/PQ.md))
+- **Private transfers:** hidden xvUSD amounts that the operator's auditor key can read. A private balance can become unspendable in some cases ([details](docs/PRIVATE.md))
+- **x402:** agents pay per request ([details](docs/X402.md))
+- **MCP server:** read the vault and prepare transactions ([details](docs/MCP.md))
