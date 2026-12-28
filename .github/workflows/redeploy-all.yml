@@ -1,7 +1,7 @@
 name: Redeploy everything to testnet
 # Redeploys the vault and the confidential tokens in one run, then saves the new IDs.
-# With FROST_AGENTS_AGE_IDENTITY set, the role accounts also require a threshold signature
-# (docs/PQ.md). Set the same value in Render first.
+# The role accounts require a threshold signature (docs/PQ.md), so both FROST secrets are
+# needed. Set FROST_AGENTS_AGE_IDENTITY to the same value in Render first.
 on: workflow_dispatch
 permissions:
   contents: write
@@ -10,7 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
-      # Only needed once a threshold key is committed (docs/PQ.md).
       FROST_ADMIN_AGE_IDENTITY: ${{ secrets.FROST_ADMIN_AGE_IDENTITY }}
       FROST_AGENTS_AGE_IDENTITY: ${{ secrets.FROST_AGENTS_AGE_IDENTITY }}
     steps:
@@ -21,11 +20,12 @@ jobs:
       - uses: stellar/stellar-cli@v30.0.1
       - run: rustup show
       - name: Check settings
-        run: test -n "$MASTER_SECRET" || { echo "Add the MASTER_SECRET repository secret first."; exit 1; }
+        run: |
+          for name in MASTER_SECRET FROST_ADMIN_AGE_IDENTITY FROST_AGENTS_AGE_IDENTITY; do
+            test -n "${!name}" || { echo "Add the $name repository secret first."; exit 1; }
+          done
       - name: Create the threshold keys if missing
         run: |
-          test -n "$FROST_AGENTS_AGE_IDENTITY" || { echo "FROST_AGENTS_AGE_IDENTITY is not set: no new keys."; exit 0; }
-          test -n "$FROST_ADMIN_AGE_IDENTITY" || { echo "Add the FROST_ADMIN_AGE_IDENTITY repository secret too."; exit 1; }
           test -f threshold-admin.json && exit 0
           cd services && npm ci && npm run frost:keygen
       - name: Build contracts
@@ -43,6 +43,6 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add deployments.json DEPLOYMENTS.md
-          if test -f threshold-admin.json; then git add threshold-admin.json threshold-admin-shares.age threshold-agents.json threshold-agents-shares.age; fi
+          git add threshold-admin.json threshold-admin-shares.age threshold-agents.json threshold-agents-shares.age
           git commit -m "Redeploy testnet deployment with confidential tokens"
           git push

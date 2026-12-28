@@ -216,7 +216,7 @@ The main open risks:
 - The publisher key sets funding rates. It cannot set prices.
 - While no two of the three oracles are fresh and agree, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
 - Neither oracle reports the liquidity behind a price, and the contracts do not check it.
-- Every role key derives from `MASTER_SECRET`. [Threshold signatures](docs/PQ.md#threshold-signatures) remove this as a single point of failure. They are built but off until the keys are created, and the testnet contracts above do not use them.
+- Every role key derives from `MASTER_SECRET`. [Threshold signatures](docs/PQ.md#threshold-signatures) remove this as a single point of failure for the role accounts. Every new deployment requires them; the testnet contracts above predate this and do not use them.
 
 **Planned for mainnet:** the threshold key shares will be split across separate servers and providers. Key generation will run across those servers, so none ever holds all the shares, and each will check an action before signing its part. No single server or login will control the three needed to sign. `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY` will not be stored on GitHub: each server will hold only what opens its own share. Today, on testnet, each key's five shares sit in one encrypted file opened by one process, and GitHub holds those two secrets for deployments.
 

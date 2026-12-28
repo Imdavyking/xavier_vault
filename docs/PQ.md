@@ -11,7 +11,7 @@ What this does not cover: transaction envelopes (fee payment) are still Ed25519,
 
 ## Threshold signatures
 
-Optional, and off until the keys are created. All four role accounts (`threshold-account/`) then need a third signature from a 3-of-5 FROST(Ed25519) key made by distributed key generation. The keys are not derived from `MASTER_SECRET`, so a leaked `MASTER_SECRET` alone cannot act as any role.
+Required for every new deployment: `npm run deploy` stops without the keys. All four role accounts (`threshold-account/`) need a third signature from a 3-of-5 FROST(Ed25519) key made by distributed key generation. The keys are not derived from `MASTER_SECRET`, so a leaked `MASTER_SECRET` alone cannot act as any role.
 
 | Key | Signs for | Identity is kept |
 | --- | --- | --- |

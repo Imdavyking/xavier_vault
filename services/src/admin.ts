@@ -6,7 +6,7 @@ import { thresholdSigner } from './frost.ts';
 import type { HybridSigner } from './pq.ts';
 
 export async function withThreshold(signer: HybridSigner): Promise<HybridSigner> {
-  const { threshold } = await read<{ threshold?: Buffer }>(signer.address, 'keys');
+  const { threshold } = await read<{ threshold?: Uint8Array }>(signer.address, 'keys');
   if (!threshold) return signer;
-  return { ...signer, threshold: thresholdSigner(root, 'admin', threshold.toString('hex')) };
+  return { ...signer, threshold: thresholdSigner(root, 'admin', Buffer.from(threshold).toString('hex')) };
 }
