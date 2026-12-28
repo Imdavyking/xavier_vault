@@ -19,6 +19,8 @@ const BRIDGE = process.env.BRIDGE_USDC || '3';
 const OUT = fileURLToPath(new URL('./out/', import.meta.url));
 const services = fileURLToPath(new URL('../services/', import.meta.url));
 const MINUTE = 60_000;
+// Deposit uses 1.5 USDC and the AI agent another 1.
+if (Number(BRIDGE) < 2.5) throw new Error('BRIDGE_USDC must be at least 2.5.');
 
 await preflight(Number(BRIDGE));
 if (process.argv.includes('--preflight')) process.exit(0);
