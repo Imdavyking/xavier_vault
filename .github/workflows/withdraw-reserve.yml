@@ -1,0 +1,35 @@
+name: Withdraw Noether USDC reserve (testnet)
+on:
+  workflow_dispatch:
+    inputs:
+      vault:
+        description: Vault to withdraw from
+        default: CDZKE3MLIVWFLKJOV5ZADTJR67DQXYD5JJACLAFGKNT7YLXLVNA4UIOU
+        required: true
+      destination:
+        description: Address that receives the reserve
+        default: CDAQAD7EUXPKMX6APGEZHU4FYK7IVWVKLFMKW3FDWFSSNV3KKJIWTGUV
+        required: true
+      dry_run:
+        description: Only show balances
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  withdraw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: services
+      - run: npx tsx src/withdraw-reserve.ts
+        working-directory: services
+        env:
+          MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+          VAULT: ${{ inputs.vault }}
+          DESTINATION: ${{ inputs.destination }}
+          DRY_RUN: ${{ inputs.dry_run }}
