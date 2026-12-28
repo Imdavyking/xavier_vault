@@ -1,11 +1,12 @@
-// Publishes funding rates, and calls the safety net when a short thins.
-import { i128, invoke, sym } from "./chain.ts";
+// Publishes prices and funding rates, and calls the safety net when a short thins.
+import { i128, invoke, otherAsset, read, sym } from "./chain.ts";
 import { deployments, env } from "./config.ts";
 import { loadRole } from "./roles.ts";
 import { ensureFunded } from "./fund.ts";
 import { loop } from "./loop.ts";
 import { fundingRates } from "./funding.ts";
 import * as noether from "./noether.ts";
+import { keeperPrice, toFeed } from "./prices.ts";
 import { getRules, getState } from "./vault.ts";
 
 const publisher = loadRole("publisher");
@@ -15,16 +16,22 @@ loop("keeper", env.loopSeconds * 2, async () => {
   if ((await ensureFunded(key)) === "funded")
     console.log(`[keeper] funded publisher ${key.publicKey()} from friendbot`);
   const d = deployments();
-  // Without rates nothing new opens, but the safety net must carry on.
+  // Without rates nothing new opens, but prices and the safety net must carry on.
   const rates = await fundingRates().catch((error: Error) => {
     console.warn(`[keeper] no funding rates: ${error.message}`);
     return new Map<string, bigint>();
   });
+  // Price what the deployed vault holds, which may differ from what this code would deploy.
+  // The list comes from the deployment, not `state`: that call fails on a stale price,
+  // so relying on it would stop prices from ever being refreshed.
   for (const { symbol } of d.assets) {
-    const rate = rates.get(symbol);
-    if (rate === undefined) continue;
+    // One market failing, such as one routed to an upstream oracle, must not stop the rest.
     try {
-      await invoke(publisher.signer, d.vault, "set_funding", [sym(symbol), i128(rate)]);
+      const last = await read<{ price: bigint } | undefined>(d.priceFeed, "lastprice", [otherAsset(symbol)]);
+      const next = await keeperPrice(symbol, last ? Number(last.price) / 1e14 : null);
+      await invoke(publisher.signer, d.priceFeed, "set_price", [otherAsset(symbol), i128(toFeed(next))]);
+      const rate = rates.get(symbol);
+      if (rate !== undefined) await invoke(publisher.signer, d.vault, "set_funding", [sym(symbol), i128(rate)]);
     } catch (error) {
       console.warn(`[keeper] could not update ${symbol}: ${(error as Error).message}`);
     }

@@ -39,8 +39,6 @@ export interface VaultState {
   idle: bigint;
   supply: bigint;
   share_price: bigint;
-  /** Missing on deployments without it. */
-  deposit_price?: bigint;
   paused: boolean;
   markets: MarketState[];
 }

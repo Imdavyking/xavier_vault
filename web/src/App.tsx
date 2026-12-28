@@ -189,7 +189,9 @@ export function App() {
 
       <footer className="mx-auto max-w-6xl space-y-1 px-4 pb-10 text-sm text-soft">
         <p>
-          Testnet with test assets. Funding can turn negative and returns are not guaranteed.
+          Testnet with test assets
+          {config?.priceMode === "sim" ? " and simulated prices" : ""}
+          . Funding can turn negative and returns are not guaranteed.
         </p>
         {config && (
           <a

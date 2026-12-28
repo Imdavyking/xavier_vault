@@ -4,9 +4,9 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs
 import {
   Address, Asset, Keypair, Operation, TransactionBuilder, xdr,
 } from '@stellar/stellar-sdk';
-import { addr, i128, invoke, otherAsset, read, send, server, str, struct, submit, sym, u32, u64 } from './chain.ts';
+import { addr, i128, invoke, otherAsset, read, send, sourceMap, server, struct, submit, sym, u32, u64 } from './chain.ts';
 import { CCTP, deploymentsPath, derivedSecret, env, pqSeedFor, root } from './config.ts';
-import { MARKETS } from './prices.ts';
+import { keeperPrice, MARKETS, toFeed } from './prices.ts';
 import { bytesPair, pqKeys, ROLES, seedVar, type HybridSigner, type RoleName } from './pq.ts';
 
 /** Published stellar-accounts v0.8.0 testnet build and WebAuthn verifier. */
@@ -25,9 +25,6 @@ const usd = (n: number) => i128(BigInt(n) * 10_000_000n);
 /** Noether's testnet USDC (its perps take no other) and its router. */
 const NOETHER_USDC = 'CA63EPM4EEXUVUANF6FQUJEJ37RWRYIXCARWFXYUMPP7RLZWFNLTVNR4';
 const NOETHER_ROUTER = 'CBDVQKYEN6QMRGQZC77DFYEQXQHDMCVJ3TPBJKNERJVMIESA6GQT44LG';
-/** Testnet oracles: Reflector's CEX/DEX feed and RedStone's multi-feed adapter. */
-const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
-const REDSTONE = 'CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3';
 /** Real testnet USDC can't be minted, so the spot desk is seeded small. */
 const SEED_TOTAL = 5;
 
@@ -133,18 +130,9 @@ for (const r of ROLES) {
 
 console.log('Deploying contracts');
 const feed = await deploy(admin, 'price_feed', [
-  struct({
-    reflector: addr(REFLECTOR), redstone: addr(REDSTONE),
-    feeds: struct(Object.fromEntries(MARKETS.map((m) => [m.symbol, str(m.symbol)]))),
-    reflector_max_age: u64(900), redstone_max_age: u64(93_600), max_gap_bps: u32(200),
-  }),
+  addr(roles.publisher.address),
+  sourceMap([]),
 ]);
-// Stop here rather than finish a deployment that cannot price a market.
-for (const m of MARKETS) {
-  if (!(await read(feed, 'lastprice', [otherAsset(m.symbol)]))) {
-    throw new Error(`No agreed price for ${m.symbol}: an oracle is stale or missing, or the two differ by more than 2%.`);
-  }
-}
 const desk = await deploy(admin, 'spot_desk', [addr(roles.admin.address), addr(CCTP.usdc), addr(feed), u32(5), u64(1800)]);
 const vault = await deploy(admin, 'vault', [
   struct({
@@ -162,6 +150,9 @@ const vault = await deploy(admin, 'vault', [
 console.log('Seeding the spot desk and listing markets');
 await invoke(crowd, CCTP.usdc, 'transfer', [addr(crowd.publicKey()), addr(desk), usd(SEED_TOTAL)]);
 for (const a of assets) {
+  // Start from the live quote (the seed if there is none), so the keeper's first update is no jump.
+  const start = await keeperPrice(a.symbol, null);
+  await invoke(roles.publisher, feed, 'set_price', [otherAsset(a.symbol), i128(toFeed(start))]);
   await invoke(admin, a.id, 'mint', [addr(desk), i128(100_000n * 10_000_000n)]);
   await invoke(roles.admin, desk, 'list', [sym(a.symbol), addr(a.id)]);
   await invoke(roles.admin, vault, 'add_market', [sym(a.symbol), u32(a.weightBps)]);
