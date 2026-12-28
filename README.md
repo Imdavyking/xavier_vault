@@ -206,15 +206,6 @@ The burn names Circle's `CctpForwarder` as recipient and caller, with your Stell
 
 See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow and the app runs on Render.
 
-| Workflow | What it does |
-| --- | --- |
-| Deploy contracts to testnet | First deployment. It stops if `deployments.json` already exists |
-| Deploy confidential tokens to testnet | Adds the private xvUSD wrapper to an existing deployment |
-| Redeploy everything to testnet | Replaces the vault and confidential tokens and commits the new IDs. With both threshold passwords set, it creates any missing keys and the role accounts require three signatures |
-| Turn on threshold signatures | The same redeploy, but it stops unless both passwords are set and you confirm Render has the agents one. See [docs/PQ.md](docs/PQ.md#threshold-signatures) |
-| Post-quantum testnet check | Tests the hybrid account on testnet |
-| Read Noether contract interfaces | Prints Noether's contract functions, read-only |
-
 ## Security
 
 Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
