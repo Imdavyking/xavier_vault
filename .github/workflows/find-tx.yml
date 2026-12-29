@@ -1,0 +1,39 @@
+name: Find vault transactions
+# Temporary: prints the current vault's recent testnet events to the log.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/find-tx.yml']
+permissions:
+  contents: read
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read testnet events
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          def rpc(method, params=None):
+              body = {'jsonrpc': '2.0', 'id': 1, 'method': method, **({'params': params} if params else {})}
+              req = urllib.request.Request('https://soroban-testnet.stellar.org', json.dumps(body).encode(),
+                                           {'content-type': 'application/json', 'user-agent': 'xavier'})
+              r = json.load(urllib.request.urlopen(req, timeout=30))
+              if 'error' in r:
+                  raise SystemExit(r['error'])
+              return r['result']
+          d = json.load(open('deployments.json'))
+          latest = rpc('getLatestLedger')['sequence']
+          base = {'filters': [{'type': 'contract', 'contractIds': [d['vault']]}], 'xdrFormat': 'json'}
+          params, seen = {**base, 'startLedger': d['confidential']['fromLedger'] - 500, 'pagination': {'limit': 1000}}, None
+          for _ in range(100):
+              res = rpc('getEvents', params)
+              for e in res['events']:
+                  print('EVENT', e['ledgerClosedAt'], e['txHash'], json.dumps([e['topicJson'], e['valueJson']])[:400])
+              cursor = res.get('cursor')
+              if not cursor or cursor == seen:
+                  break
+              seen, params = cursor, {**base, 'pagination': {'cursor': cursor, 'limit': 1000}}
+          print('DONE latest ledger', latest)
+          PY
