@@ -1,0 +1,24 @@
+name: Check funding from RPC
+# Temporary: runs the new reader against testnet.
+on:
+  push:
+    branches: [rpc-funding]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm ci
+          cat > check.ts <<'TS'
+          import { latestFunding } from './src/funding.ts';
+          for (const [symbol, f] of await latestFunding()) console.log('RATE', symbol, String(f.bps), new Date(f.at * 1000).toISOString());
+          console.log('DONE', new Date().toISOString());
+          TS
+          npx tsx check.ts
+        working-directory: services

@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { latestFunding } from "./funding.ts";
 import {
   createServer,
   type IncomingMessage,
@@ -118,6 +119,24 @@ async function streamChat(res: ServerResponse, input: ChatInput) {
   res.end();
 }
 
+let funding: { at: number; rates: ReturnType<typeof latestFunding> } | undefined;
+
+/** The vault, plus each market's latest rate as read from Noether's events. */
+async function vaultWithFunding() {
+  if (!funding || Date.now() - funding.at > 60_000) {
+    // Without it the page still shows the rate the vault holds.
+    funding = { at: Date.now(), rates: latestFunding().catch(() => new Map()) };
+  }
+  const [view, rates] = await Promise.all([runTool("get_vault", {}) as Promise<any>, funding.rates]);
+  return {
+    ...view,
+    markets: view.markets.map((m: { market: string }) => {
+      const f = rates.get(m.market);
+      return f ? { ...m, noether: { percentPerYear: Number(f.bps) / 100, at: f.at } } : m;
+    }),
+  };
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
   // Behind Render's proxy the socket address is shared by every visitor.
   const forwarded = String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim();
@@ -131,7 +150,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     });
   }
   if (route === "GET /api/vault")
-    return reply(res, 200, await runTool("get_vault", {}));
+    return reply(res, 200, await vaultWithFunding());
   if (route === "GET /api/exit-prices") {
     limit(`exit:${ip}`, 60, 600_000);
     const { markets } = await getState();
