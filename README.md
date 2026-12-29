@@ -313,7 +313,7 @@ This is a proposed sequence, not a commitment. It depends first on Noether launc
 
 1. **Noether mainnet.** Confirm it takes Circle USDC, so the reserve swap can be removed.
 2. **On-chain funding.** Read the rate from Noether directly, or have the Sentinel check it independently.
-3. **Real spot and assets.** Replace the spot desk and test tokens with real markets and tokens.
+3. **Real spot and assets.** On testnet, an oracle-priced desk stands in for spot liquidity. On mainnet, the vault would trade real tokens through a Stellar DEX such as Soroswap or Aquarius. That is not built, and it needs price limits checked against the oracle: today buys pay the desk's quote, and the sell limit is measured from that quote, which would not protect against a thin or manipulated pool.
 4. **Security review.** Audit the vault, the Noether integration and the post-quantum accounts.
 5. **Key custody.** Move role keys to hardware or a managed signer and document rotation.
 6. **Capped pilot.** Launch with total and per-user deposit caps.
