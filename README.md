@@ -96,7 +96,7 @@ Noether's testnet perps take their own USDC, not Circle's. The vault swaps the t
 
 ### Funding rates
 
-Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events in [Noether's public API](https://docs.noether.exchange) and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the API separately and vetoes a rate that does not match. Both rely on that one API.
+Noether's contracts have no call that returns the funding rate. The keeper reads it from the `funding_applied` events Noether's market emits, through Stellar RPC, and posts it to the vault, which puts money in the best-funded market first. The Sentinel reads the events separately and vetoes a rate that does not match. Both rely on the RPC server and on Noether's market.
 
 A market needs at least 5% a year and a fresh rate. Each takes up to its cap, or the smallest workable position if that is more, so a small deposit goes to a single market. Equal rates are taken in the order BTC, ETH, XLM. An open position is not moved to a better rate until it closes.
 
@@ -179,7 +179,7 @@ The vault needs to hold about 44 USDC before anything opens. The app warns befor
 | BTC, ETH, XLM | **Test assets** issued by the deploy script |
 | Spot market | **Stand-in**: an oracle-priced desk selling from inventory |
 | Perp market | **Noether testnet.** Its USDC is swapped from a project-funded reserve |
-| Funding rate | Read from Noether's API, posted by the publisher |
+| Funding rate | Read from Noether's on-chain events, posted by the publisher |
 | Asset prices | Reflector, RedStone and Chainlink, read on chain. Any two that are fresh and within 2% give a price |
 | Sentinel reference | CoinGecko: bitcoin, ethereum and stellar |
 | USDC from other chains | Real Circle CCTP testnet transfers |
@@ -296,7 +296,7 @@ Everything below is still open.
 
 - **The hedge has limits.** A short's gain reaches depositors only up to the project-funded buffer. Gains above it are recorded as owed, and someone who withdraws before they are paid gives up their share.
 - **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
-- **Funding rates rest on one source.** They come from Noether's API, not from a contract call.
+- **Funding rates rest on one source.** They come from Noether's events, read off chain, not from a contract call.
 - **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
 - **Spot is a stand-in.** The spot desk quotes from inventory at an oracle price. It is not a market with depth.
 - **Test assets.** BTC, ETH and XLM are issued by the deploy script.

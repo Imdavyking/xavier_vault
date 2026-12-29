@@ -6,7 +6,7 @@ import { worthResizing } from '../src/resize.ts';
 import { validate } from '../src/sponsor.ts';
 import { parseAmount } from '../src/vault.ts';
 import { toFeed } from '../src/prices.ts';
-import { parseRates } from '../src/funding.ts';
+import { decodeEvent, parseRates } from '../src/funding.ts';
 
 const U = 10_000_000n;
 const base = (): Evidence => ({
@@ -31,6 +31,16 @@ test('each hazard produces a veto', () => {
     { noetherRate: 9000n },
   ];
   for (const change of cases) assert.ok(review({ ...base(), ...change }).length > 0, Object.keys(change).join());
+});
+
+test('a funding event from testnet is decoded', () => {
+  const value = xdr.ScVal.fromXDR(
+    'AAAAEAAAAAEAAAAEAAAADwAAAANCVEMAAAAACv//////////////////7HgAAAAFAAAAAAAAAAEAAAAK////////////////+zrmZA==',
+    'base64',
+  );
+  assert.deepEqual(decodeEvent('M', '2026-12-28T21:39:06Z', value), {
+    contractId: 'M', ledgerCloseTs: 1798493946, payload: { asset: 'BTC', fundingRate: '-5000' },
+  });
 });
 
 test('funding events become annual rates', () => {

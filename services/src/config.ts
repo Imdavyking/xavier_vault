@@ -17,8 +17,6 @@ export const env = {
   llmKey: process.env.OPENROUTER_API_KEY,
   llmModel: process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5',
   loopSeconds: Number(process.env.LOOP_SECONDS ?? 30),
-  noetherApi:
-    process.env.NOETHER_API_URL || 'https://noether-api.proudmeadow-533cf0d8.germanywestcentral.azurecontainerapps.io',
 };
 
 /** Circle CCTP on Stellar testnet, from Circle's documentation. */

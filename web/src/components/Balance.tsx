@@ -43,6 +43,11 @@ export function Balance({ vault }: { vault?: Vault }) {
                 <p className="text-right">{amount(m.spotUnits)} held, {usd(held, 0)}</p>
                 <p>{amount(m.shortUnits)} short, {usd(sold, 0)}</p>
               </div>
+              <p className="mt-1.5 text-xs text-soft">
+                {m.noether
+                  ? `Noether on chain: ${m.noether.percentPerYear.toFixed(1)}% a year, at ${new Date(m.noether.at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : 'No Noether rate on chain in the last 2 hours'}
+              </p>
             </li>
           );
         })}

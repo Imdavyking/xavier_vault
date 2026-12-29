@@ -5,6 +5,8 @@ export interface Config {
 export interface Market {
   market: string; spotUnits: number; shortUnits: number; priceUsd: number; spotValueUsd: number;
   perpEquityUsd: number; perpPnlUsd: number; fundingPercentPerYear: number; targetUnits: number;
+  /** Latest rate in Noether's on-chain events; absent if none in the last two hours. */
+  noether?: { percentPerYear: number; at: number };
 }
 export interface Vault {
   totalValueUsd: number; idleUsd: number; xvUsdSupply: number; xvUsdPrice: number; depositPrice?: number; paused: boolean; markets: Market[];
