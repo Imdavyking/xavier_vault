@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - state:/state
+      - data:/app/data
+
+volumes:
+  state:
+  data:

@@ -1,0 +1,14 @@
+.git
+.env
+identity*.txt
+**/node_modules
+**/target
+**/dist
+data
+demo/out
+web/public/vendor
+# The hosted deployment's IDs and keys. The container makes its own.
+deployments.json
+DEPLOYMENTS.md
+threshold-*.json
+threshold-*.age
