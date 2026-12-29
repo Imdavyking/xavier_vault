@@ -176,7 +176,7 @@ export function App() {
               onCopy={(value) => void copyAddress(value)}
             />
             <Ask
-              key={address}
+              key={`${config?.vault}:${address}`}
               address={address}
               config={config}
               vault={vault.data}

@@ -8,9 +8,9 @@
 
 A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The vault holds crypto test tokens (BTC, ETH, XLM), shorts the same amount on [Noether](https://noether.exchange), and keeps the funding that leveraged longs pay. Deposits are open at any time, and positions stay open while funding is worth it. You can also send your vault shares with the amount hidden.
 
-> **Tried on testnet (28 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in under two minutes. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/a101016032686a556365a3605d3b4cd2cfd97de0e7fefe52b421498c065c66db), [propose](https://stellar.expert/explorer/testnet/tx/49beed1712b3847eacf2709110f3c025a181ea96640338f0422d117644547994), [approve](https://stellar.expert/explorer/testnet/tx/0acf339209d68d51139e3634b216f3b3656a968a9934117538e979f857c43b04), [execute](https://stellar.expert/explorer/testnet/tx/78c40ec281b1096aa229f26fe5ffc8017f9ca2d88424d4f89e40b99633b92f4a).
+> **Tried on testnet (28 December 2026, on an earlier deployment):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in under two minutes. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/a101016032686a556365a3605d3b4cd2cfd97de0e7fefe52b421498c065c66db), [propose](https://stellar.expert/explorer/testnet/tx/49beed1712b3847eacf2709110f3c025a181ea96640338f0422d117644547994), [approve](https://stellar.expert/explorer/testnet/tx/0acf339209d68d51139e3634b216f3b3656a968a9934117538e979f857c43b04), [execute](https://stellar.expert/explorer/testnet/tx/78c40ec281b1096aa229f26fe5ffc8017f9ca2d88424d4f89e40b99633b92f4a).
 
-**Withdrawal with the position open (28 December 2026):** 4 xvUSD returned 3.997 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/98407478d2dab59133f9806b75177356add5543d2de1f8e16ead7408aae77dc2)).
+**Withdrawal with the position open (28 December 2026, on an earlier deployment):** 4 xvUSD returned 3.997 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/98407478d2dab59133f9806b75177356add5543d2de1f8e16ead7408aae77dc2)).
 
 **USDC from other chains over Circle CCTP (28 December 2026):** tested from Solana Devnet, Base Sepolia, Ethereum Sepolia and Arbitrum Sepolia. One EVM example and one Solana example are shown below, since the EVM chains use the same logic. Each sent 5 USDC to a passkey wallet.
 
@@ -21,20 +21,20 @@ A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The va
 
 ## Testnet contracts
 
-These match [`deployments.json`](deployments.json). Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md).
+These match [`deployments.json`](deployments.json). Transaction hashes are in [DEPLOYMENTS.md](DEPLOYMENTS.md). The four role accounts require three signatures: Ed25519, ML-DSA-65 and a threshold signature.
 
 | Contract | Address |
 | --- | --- |
-| Vault | [`CD57JIFY4PZWBR4JAOM5N2YCLJRX2NSNGYU45MGOI2APFKSAWJZ6EJHR`](https://stellar.expert/explorer/testnet/contract/CD57JIFY4PZWBR4JAOM5N2YCLJRX2NSNGYU45MGOI2APFKSAWJZ6EJHR) |
-| Price feed | [`CC44564ZYDPUZS2ZFHKAG3GCE7AM3AU6OJBZVCGSA7QDIT5L4R7BJCLJ`](https://stellar.expert/explorer/testnet/contract/CC44564ZYDPUZS2ZFHKAG3GCE7AM3AU6OJBZVCGSA7QDIT5L4R7BJCLJ) |
-| Spot desk | [`CBANZISNFPB6GJYOXWV2ARL2LLHNRIV42NXKVZEEU6JAH6WPFEMQAR3K`](https://stellar.expert/explorer/testnet/contract/CBANZISNFPB6GJYOXWV2ARL2LLHNRIV42NXKVZEEU6JAH6WPFEMQAR3K) |
-| Confidential xvUSD | [`CC6Z5QQOGDSRENPDV6STT6ZMU2SMM2EHMGX5KAKHIGPRZQLOQ4U2SRPZ`](https://stellar.expert/explorer/testnet/contract/CC6Z5QQOGDSRENPDV6STT6ZMU2SMM2EHMGX5KAKHIGPRZQLOQ4U2SRPZ) |
-| Confidential verifier | [`CDP7CBS26IEXHBLX35VMIQOU4AWEHL5SWWEESGINMY7P3YSZ4INFNP7U`](https://stellar.expert/explorer/testnet/contract/CDP7CBS26IEXHBLX35VMIQOU4AWEHL5SWWEESGINMY7P3YSZ4INFNP7U) |
-| Confidential auditor | [`CBYX6ZR4VN2HQNHY32MVZMQFKTQZIWOMAEB7K6JMKZ4J2MW5FV5ZCHDM`](https://stellar.expert/explorer/testnet/contract/CBYX6ZR4VN2HQNHY32MVZMQFKTQZIWOMAEB7K6JMKZ4J2MW5FV5ZCHDM) |
-| Admin account (post-quantum) | [`CCWVAVQZYZF4G5AM3FI3SBPNF4GJNH4CTDBMX52H7ETD75YMUJHUJI7D`](https://stellar.expert/explorer/testnet/contract/CCWVAVQZYZF4G5AM3FI3SBPNF4GJNH4CTDBMX52H7ETD75YMUJHUJI7D) |
-| Strategist account | [`CDCSRB6FDFWYDKLV7GRQNXDJQPWJDBFHAUWE5CTWEDIMVDP52IZ66B52`](https://stellar.expert/explorer/testnet/contract/CDCSRB6FDFWYDKLV7GRQNXDJQPWJDBFHAUWE5CTWEDIMVDP52IZ66B52) |
-| Sentinel account | [`CBEWQEC2VWS25GDE25QQTCL2W3PVDHZFQ7IDYGELJNNRPDSHW4ZZ3P7F`](https://stellar.expert/explorer/testnet/contract/CBEWQEC2VWS25GDE25QQTCL2W3PVDHZFQ7IDYGELJNNRPDSHW4ZZ3P7F) |
-| Publisher account | [`CAZI6C5XGG2Z2ASF5KQDKK57W7OEYIQJHAV7MF7JSRCLNM52F4NLBPOM`](https://stellar.expert/explorer/testnet/contract/CAZI6C5XGG2Z2ASF5KQDKK57W7OEYIQJHAV7MF7JSRCLNM52F4NLBPOM) |
+| Vault | [`CCJ37CWRMS6NLU6XWMDL2WKTBNVWPNNJMZ3KXBMOIOT3TV4ZZCMKTWTV`](https://stellar.expert/explorer/testnet/contract/CCJ37CWRMS6NLU6XWMDL2WKTBNVWPNNJMZ3KXBMOIOT3TV4ZZCMKTWTV) |
+| Price feed | [`CBREPWK6KFHQUF6IOF7MEY4PNTKRNMORFBOSRWJPCKZWV2NKYSZBIWJJ`](https://stellar.expert/explorer/testnet/contract/CBREPWK6KFHQUF6IOF7MEY4PNTKRNMORFBOSRWJPCKZWV2NKYSZBIWJJ) |
+| Spot desk | [`CAFWOH3SIUJRH3L5RSY36RNEOOMQS2RCHJXCFDDFZ6YDH43QZ3TWVFCT`](https://stellar.expert/explorer/testnet/contract/CAFWOH3SIUJRH3L5RSY36RNEOOMQS2RCHJXCFDDFZ6YDH43QZ3TWVFCT) |
+| Confidential xvUSD | [`CBIJVLSJ5Q4ZORRVBGTS7KNJVDBYPNW6A5SYVLG5AU7FUEICD72GJ4DQ`](https://stellar.expert/explorer/testnet/contract/CBIJVLSJ5Q4ZORRVBGTS7KNJVDBYPNW6A5SYVLG5AU7FUEICD72GJ4DQ) |
+| Confidential verifier | [`CDMC54X5AHVYWGOFRNONSKPT3VBQWE2RDFV3X4BEP5NPHSL4FS6QU6SX`](https://stellar.expert/explorer/testnet/contract/CDMC54X5AHVYWGOFRNONSKPT3VBQWE2RDFV3X4BEP5NPHSL4FS6QU6SX) |
+| Confidential auditor | [`CD2KAHACE35ZQH7YSQDY4SBL37NBGFPLOTCSI3UCDBKKHIWS376DBH6Q`](https://stellar.expert/explorer/testnet/contract/CD2KAHACE35ZQH7YSQDY4SBL37NBGFPLOTCSI3UCDBKKHIWS376DBH6Q) |
+| Admin account | [`CDYJUPKAH3FRSPSRIUYAMWE3O33W2JB76YJFVQQBECC27U3UJC3OKWSM`](https://stellar.expert/explorer/testnet/contract/CDYJUPKAH3FRSPSRIUYAMWE3O33W2JB76YJFVQQBECC27U3UJC3OKWSM) |
+| Strategist account | [`CCRSDPAUIW4IAX6ZVQJPEGISOATAAPJ6GJNUFJFPJ4K2SWAVTCW47QYK`](https://stellar.expert/explorer/testnet/contract/CCRSDPAUIW4IAX6ZVQJPEGISOATAAPJ6GJNUFJFPJ4K2SWAVTCW47QYK) |
+| Sentinel account | [`CB7LZL765UDWQIF6Z47OCPDQP4F5NODQTCCIK26L3GFMBC2LC7HZRMV7`](https://stellar.expert/explorer/testnet/contract/CB7LZL765UDWQIF6Z47OCPDQP4F5NODQTCCIK26L3GFMBC2LC7HZRMV7) |
+| Publisher account | [`CDTEQJYA73LSL6WQ3QBY25SDWQGNWPW62SYUTLR35UK4TSYYHEPQ5227`](https://stellar.expert/explorer/testnet/contract/CDTEQJYA73LSL6WQ3QBY25SDWQGNWPW62SYUTLR35UK4TSYYHEPQ5227) |
 | BTC test asset | [`CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM`](https://stellar.expert/explorer/testnet/contract/CAY4BZSO5GS4K5MAKRJLSRMYA3N2M7RZ4KEAA5IDYNWJ452UQ2X2YKOM) |
 | ETH test asset | [`CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG`](https://stellar.expert/explorer/testnet/contract/CA6ZDWT4HWBLFSZJ3JZ4QPPF7Q5RBPDLIIUM6D5HN7BI7RCOTYBK6KVG) |
 | XLM test asset | [`CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2`](https://stellar.expert/explorer/testnet/contract/CBTQPVS5HMYLPS7MNVYFV67WEVIBZ55TIRCB2PO54VWKHH4U4T6QILA2) |
@@ -214,9 +214,15 @@ The main open risks:
 - The spot desk admin can withdraw the dollars the vault paid for spot, which leaves positions unable to close.
 - The publisher key sets funding rates. It cannot set prices.
 - While no two of the three oracles are fresh and agree, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
-- Every role key derives from `MASTER_SECRET`. [Threshold signatures](docs/PQ.md#threshold-signatures) remove this as a single point of failure for the role accounts. Every new deployment requires them; the testnet contracts above predate this and do not use them.
+- `MASTER_SECRET` alone cannot act as a role, because each role also needs a [threshold signature](docs/PQ.md#threshold-signatures). It still controls the classic accounts, including the sponsor and the test asset issuer (which can mint assets and sell them to the spot desk), and the confidential auditor key unless `AUDITOR_SEED` is set.
+- Today each threshold key's five shares sit in one encrypted file opened by one process, so whoever holds its password holds the key. GitHub holds the passwords during deployments.
 
-**Planned for mainnet:** the threshold key shares will be split across separate servers and providers. Key generation will run across those servers, so none ever holds all the shares, and each will check an action before signing its part. No single server or login will control the three needed to sign. `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY` will not be stored on GitHub: each server will hold only what opens its own share. Today, on testnet, each key's five shares sit in one encrypted file opened by one process, and GitHub holds those two secrets for deployments.
+**Planned for mainnet:**
+
+- Split the shares across separate servers and providers, with no single login controlling the three needed to sign.
+- Run key generation across those servers, so none ever holds all the shares.
+- Have each server check an action before signing its part.
+- Keep the share secrets off GitHub.
 
 The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
 
@@ -229,13 +235,20 @@ The reserve functions run only on Stellar testnet, and `withdraw_reserve` is ref
 
 ## How to run
 
-With the [requirements](#requirements) installed, deploy your own copy to testnet and start it:
+With the [requirements](#requirements) installed, deploy your own copy to testnet. The committed contract IDs and `threshold-*` files belong to the hosted deployment, so remove them and create your own keys:
 
 ```sh
-rm -f deployments.json && ./run.sh
+rm -f deployments.json threshold-*.json threshold-*.age
 ```
 
-Delete `deployments.json` first because it points at the hosted contracts, which only the original secrets control. The first run stops and prints an address to fund with 5 testnet USDC from https://faucet.circle.com (choose Stellar Testnet). Then run `./run.sh` again, without deleting anything.
+In a `.env` file at the repository root, set `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY` to two different random passwords of at least 32 characters, and save them. Then:
+
+```sh
+(cd services && npm ci && npm run frost:keygen)
+./run.sh
+```
+
+The first run stops and prints an address to fund with 5 testnet USDC from https://faucet.circle.com (choose Stellar Testnet). Then run `./run.sh` again, without deleting anything.
 
 `./run.sh` builds the contracts, deploys to testnet if `deployments.json` is missing, and starts the web app at http://localhost:8787 with the keeper, Strategist and Sentinel. Deploy writes account secrets to `.env` (never commit it), and contract IDs to `deployments.json` and `DEPLOYMENTS.md`.
 
@@ -245,11 +258,7 @@ Then:
 2. Fund the reserve on `/app`.
 3. **Deposit**. The Strategist then opens a position.
 
-Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat.
-
-## Settings
-
-All optional for a local run. See [.env.example](.env.example).
+Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat. Other settings are optional; see [.env.example](.env.example).
 
 ## Stellar Registry
 
@@ -314,6 +323,7 @@ This is a proposed sequence, not a commitment. It depends first on Noether launc
 contracts/      common, price-feed, spot-desk, vault
 confidential/   confidential token, verifier, auditor
 pq-account/     Ed25519 + ML-DSA-65 role account
+threshold-account/  role account that also needs the threshold signature
 services/       deploy, keeper, strategist, sentinel, API, sponsor, x402, MCP
 web/            homepage, app, docs
 scripts/        builds, registry
@@ -324,7 +334,7 @@ scripts/        builds, registry
 
 The vault works without understanding any of these.
 
-- **Post-quantum role accounts:** Ed25519 + ML-DSA-65 ([details](docs/PQ.md))
+- **Role accounts:** Ed25519, ML-DSA-65 (post-quantum) and a threshold signature ([details](docs/PQ.md))
 - **Private transfers:** hidden xvUSD amounts that the operator's auditor key can read. A private balance can become unspendable in some cases ([details](docs/PRIVATE.md))
 - **x402:** agents pay per request ([details](docs/X402.md))
 - **MCP server:** read the vault and prepare transactions ([details](docs/MCP.md))

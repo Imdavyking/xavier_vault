@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { perform } from "../actions.ts";
 import type { Config, Vault } from "../api.ts";
 import { streamChat, type Action, type Outcome } from "../chat.ts";
-import { loadChats, removeChats, saveChat, title } from "../history.ts";
+import { chatOwner, loadChats, removeChats, saveChat, title } from "../history.ts";
 import { ActionCard } from "./ActionCard.tsx";
 import { Button, Card } from "./ui.tsx";
 
@@ -75,7 +75,8 @@ export function Ask({ address, config, vault, busy, run }: {
   run: (done: string, action: () => Promise<string | void>) => Promise<boolean>;
 }) {
   const [question, setQuestion] = useState("");
-  const [chats, setChats] = useState(() => loadChats(address));
+  const owner = chatOwner(config?.vault, address);
+  const [chats, setChats] = useState(() => loadChats(owner));
   const [id, setId] = useState<string>(() => chats[0]?.id ?? crypto.randomUUID());
   const [log, setLog] = useState(() => chats[0]?.log ?? []);
   const [quote, setQuote] = useState("");
@@ -93,7 +94,7 @@ export function Ask({ address, config, vault, busy, run }: {
   // Saved once a reply has finished, not on every streamed word.
   useEffect(() => {
     if (waiting || !log.length || chats.find((c) => c.id === id)?.log === log) return;
-    setChats(saveChat(address, { id, thread: thread.current, log }));
+    setChats(saveChat(owner, { id, thread: thread.current, log }));
   }, [log, waiting]);
 
   function open(next: string) {
@@ -108,7 +109,7 @@ export function Ask({ address, config, vault, busy, run }: {
   /** Deletes the open chat, or every chat for this wallet. */
   function remove(all: boolean) {
     if (!window.confirm(all ? "Delete all chats?" : "Delete this chat?")) return;
-    const rest = removeChats(address, all ? undefined : id);
+    const rest = removeChats(owner, all ? undefined : id);
     const next = rest[0];
     setChats(rest);
     setId(next?.id ?? crypto.randomUUID());
