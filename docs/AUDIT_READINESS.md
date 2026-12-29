@@ -49,7 +49,7 @@ The 13 Medium findings were reviewed by type against the current code (29 Decemb
 | `Vec` input | It affects only the caller's transaction, and `withdraw_early` checks every price against the oracle. |
 | Front running | User deposits and withdrawals carry minimum amounts, and desk trades take limit arguments. |
 
-The front running assessment depends on the oracle-priced desk and does not carry over to a DEX. Separately from Scout, `close` and closing through `execute` should check the signed price against the oracle before mainnet.
+The front running assessment depends on the oracle-priced desk and does not carry over to a DEX.
 
 The Enhancement findings have not been reviewed one by one.
 

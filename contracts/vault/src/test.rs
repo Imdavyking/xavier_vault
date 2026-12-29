@@ -437,6 +437,19 @@ fn a_close_cannot_overpay() {
 }
 
 #[test]
+fn a_close_needs_a_signed_price_near_the_oracle() {
+    let w = World::new();
+    w.start(1_000);
+    w.open(&BTC);
+    let fair = w.price(&BTC) / PRICE * U;
+    let mut att = w.att(&BTC);
+    att.prices = vec![&w.env, fair * 102 / 100];
+    assert!(w.vault.try_close(&w.strategist, &BTC, &fair, &att).is_err());
+    assert!(w.vault.noether_leg(&BTC).is_some());
+    w.close(&w.strategist, &BTC);
+}
+
+#[test]
 fn nothing_opens_without_fresh_funding() {
     let w = World::new();
     w.start(1_000);

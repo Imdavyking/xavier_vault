@@ -58,9 +58,21 @@ pub(crate) fn open_pair(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, add: 
     set_leg(env, &NoetherLeg { symbol: symbol.clone(), units: add, position: opened.id, aside });
 }
 
+/// The caller picks the signed round, so every price in it must agree with the oracle.
+/// Returns the oracle price.
+fn check_signed(env: &Env, c: &Config, r: &Rules, symbol: &Symbol, att: &PriceAttestation) -> i128 {
+    let oracle = price_of(env, &c.oracle, symbol, r.max_price_age);
+    let band = mul_div(env, oracle, r.price_band_bps as i128, BPS);
+    if att.prices.is_empty() || att.prices.iter().any(|p| (mul_div(env, p, 10_000_000, 1) - oracle).abs() > band) {
+        panic_with_error!(env, Error::PriceMoved);
+    }
+    oracle
+}
+
 /// Sells the spot, closes the short if Noether still has it, and settles.
 pub(crate) fn close_pair(env: &Env, c: &Config, r: &Rules, l: &NoetherLeg, acceptable: i128, att: &PriceAttestation) -> (i128, i128) {
     let me = env.current_contract_address();
+    check_signed(env, c, r, &l.symbol, att);
     // The caller picks the limit, so it is bounded by the signed price.
     let signed = att.prices.get(0).unwrap_or(0);
     let cap = mul_div(env, signed, BPS + 100, BPS);
@@ -117,12 +129,8 @@ pub(crate) fn exit_slice(
     total: i128,
     att: &PriceAttestation,
 ) -> i128 {
-    // The leaver picks the signed round, so every price in it must agree with the oracle.
-    let oracle = price_of(env, &c.oracle, &l.symbol, r.max_price_age);
-    let band = mul_div(env, oracle, r.price_band_bps as i128, BPS);
-    if att.prices.is_empty() || att.prices.iter().any(|p| (mul_div(env, p, 10_000_000, 1) - oracle).abs() > band) {
-        panic_with_error!(env, Error::PriceMoved);
-    }
+    // Checked before the slice is sized, so a bad round fails even if nothing comes off.
+    let oracle = check_signed(env, c, r, &l.symbol, att);
 
     let me = env.current_contract_address();
     let router = noether_router(env, c);
