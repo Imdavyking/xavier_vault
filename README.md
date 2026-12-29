@@ -10,6 +10,19 @@ A delta-neutral funding vault on Stellar. Deposit USDC and receive xvUSD. The va
 
 Runs on Stellar testnet: see [proof on testnet](#proof-on-testnet) and the [contract addresses](#testnet-contracts).
 
+## Proof on testnet
+
+**Tried on testnet (29 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in under two minutes. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/7da45a227f22643031db5f1a56340e3b220ef0210cb0d15a09c2f178bb821740), [propose](https://stellar.expert/explorer/testnet/tx/58e1eb47a177f7498d10d03b30f10d2298c0ce3cc227be79d56022a1952d8b6e), [approve](https://stellar.expert/explorer/testnet/tx/096802550a387a7801e14955269606a7038a79ab48b52a9abe7b896d44f288c2), [execute](https://stellar.expert/explorer/testnet/tx/06f71609bdafd6a208391776dc3cdd915d40d75f95f79b46d22f4181c314a1d4).
+
+**Withdrawal with the position open (29 December 2026):** 5 xvUSD returned 4.991 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/7678b3f724b2e2603a767c890998539672580a7e13851ae1c677cbfdbe22efcd)).
+
+**USDC from other chains over Circle CCTP (28 December 2026):** tested from Solana Devnet, Base Sepolia, Ethereum Sepolia and Arbitrum Sepolia. One EVM example and one Solana example are shown below, since the EVM chains use the same logic. Each sent 5 USDC to a passkey wallet.
+
+| From | Source transaction | Arrived on Stellar |
+| --- | --- | --- |
+| Arbitrum Sepolia | [0xada0ca9d…](https://sepolia.arbiscan.io/tx/0xada0ca9dfd0b71c319798c205fef6cd780fd5d44f1e3c99ecfbd846b206de8b1) | [4.99935 USDC](https://stellar.expert/explorer/testnet/tx/6e330c6bcee4c8612577f0fd20e2deee811301b70b6da2640f448448263d0f62) |
+| Solana Devnet | [fdz1c7nq…](https://explorer.solana.com/tx/fdz1c7nqAs6WiDVeRQ2zvi4JvZKSGvPtXui7EHRKBTSKofVPmdpQB5TEiDDnzLVxKhAXfn84GC4BxYERZz1xodn?cluster=devnet) | [4.9995 USDC](https://stellar.expert/explorer/testnet/tx/0212776c44db2a9e35102067e403a02dff43f2242d7fec6100ff8f4c29570af2) |
+
 ## The problem
 
 Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leveraged exposure to crypto assets pay funding to keep those positions open. In principle anyone can collect that payment by holding the asset and shorting the same amount. In practice it means managing two positions, watching margin, rebalancing as prices move and knowing when the trade has stopped paying. Handing that job to a bot or a fund usually means trusting decisions you cannot check.
@@ -27,7 +40,7 @@ Testnet only. Funding can turn negative and returns are not guaranteed.
 1. At any time, you deposit USDC and receive xvUSD at the current value per share.
 2. The **Strategist** watches funding rates and opens a market when the rules call for it.
 3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
-4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds.
+4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds. Its account also needs a [threshold signature](docs/PQ.md#threshold-signatures), from a key it shares with the Strategist and publisher, on the same server, so its independence does not protect against that server being compromised.
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
 6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable. With `PINATA_JWT` set, the text is also pinned to IPFS so it survives a restart.
 7. A position stays open until funding falls below the exit rate, then it is closed. If the vault outgrows it, the Strategist closes it so it reopens bigger, at most once a day per market and only when that deploys at least 20% more of the vault.
@@ -173,19 +186,6 @@ The vault works without understanding any of these.
 | Sentinel reference | CoinGecko: bitcoin, ethereum and stellar |
 | USDC from other chains | Real Circle CCTP testnet transfers |
 
-## Proof on testnet
-
-**Tried on testnet (29 December 2026):** the Strategist proposed an ETH hedge, the Sentinel approved it and the vault executed it in under two minutes. Transactions: [deposit](https://stellar.expert/explorer/testnet/tx/7da45a227f22643031db5f1a56340e3b220ef0210cb0d15a09c2f178bb821740), [propose](https://stellar.expert/explorer/testnet/tx/58e1eb47a177f7498d10d03b30f10d2298c0ce3cc227be79d56022a1952d8b6e), [approve](https://stellar.expert/explorer/testnet/tx/096802550a387a7801e14955269606a7038a79ab48b52a9abe7b896d44f288c2), [execute](https://stellar.expert/explorer/testnet/tx/06f71609bdafd6a208391776dc3cdd915d40d75f95f79b46d22f4181c314a1d4).
-
-**Withdrawal with the position open (29 December 2026):** 5 xvUSD returned 4.991 USDC ([transaction](https://stellar.expert/explorer/testnet/tx/7678b3f724b2e2603a767c890998539672580a7e13851ae1c677cbfdbe22efcd)).
-
-**USDC from other chains over Circle CCTP (28 December 2026):** tested from Solana Devnet, Base Sepolia, Ethereum Sepolia and Arbitrum Sepolia. One EVM example and one Solana example are shown below, since the EVM chains use the same logic. Each sent 5 USDC to a passkey wallet.
-
-| From | Source transaction | Arrived on Stellar |
-| --- | --- | --- |
-| Arbitrum Sepolia | [0xada0ca9d…](https://sepolia.arbiscan.io/tx/0xada0ca9dfd0b71c319798c205fef6cd780fd5d44f1e3c99ecfbd846b206de8b1) | [4.99935 USDC](https://stellar.expert/explorer/testnet/tx/6e330c6bcee4c8612577f0fd20e2deee811301b70b6da2640f448448263d0f62) |
-| Solana Devnet | [fdz1c7nq…](https://explorer.solana.com/tx/fdz1c7nqAs6WiDVeRQ2zvi4JvZKSGvPtXui7EHRKBTSKofVPmdpQB5TEiDDnzLVxKhAXfn84GC4BxYERZz1xodn?cluster=devnet) | [4.9995 USDC](https://stellar.expert/explorer/testnet/tx/0212776c44db2a9e35102067e403a02dff43f2242d7fec6100ff8f4c29570af2) |
-
 ## Requirements
 
 - Node 22.12 or later
@@ -220,6 +220,16 @@ Then:
 
 Add `OPENROUTER_API_KEY` to `.env` for model-written explanations and free-form chat. Other settings are optional; see [.env.example](.env.example).
 
+### With Docker
+
+Docker replaces the requirements above apart from the browser. It builds everything, creates its own keys and deploys your own copy to testnet:
+
+```sh
+docker compose up --build
+```
+
+The first run stops and prints an address to fund with testnet USDC from https://faucet.circle.com (choose Stellar Testnet). Then run `docker compose up` again and open http://localhost:8787. Keys and contract IDs are kept in a Docker volume.
+
 ## Deploy it online
 
 See [DEPLOY.md](DEPLOY.md): contracts are deployed by a GitHub Actions workflow and the app runs on Render.
@@ -239,6 +249,7 @@ They are registered as `unverified/xavier-vault`, `-price-feed` and `-spot-desk`
 
 ```sh
 cargo test                                                  # contracts
+cargo test --manifest-path pq-account/Cargo.toml             # post-quantum account
 cargo test --manifest-path threshold-account/Cargo.toml      # threshold account
 cd services && npm test && npm run typecheck
 ```
