@@ -290,6 +290,7 @@ Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) 
 
 ### Prices
 
+- `close`, and closing through `execute`, do not check the signed price against the oracle as `withdraw_early` does. They cap the limit against the supplied price and leave verifying it to Noether. Only privileged roles can call them. The check is planned for the next deployment.
 - RedStone and Chainlink write on a price move or a slow heartbeat, so their values may be up to 26 hours old. With Reflector down, the price comes from those two.
 - The spot desk trades at Reflector's last price, so a late update can be traded against.
 - If the Sentinel cannot reach its price source, it vetoes new risk.

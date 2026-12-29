@@ -39,6 +39,18 @@ What remains is availability: a call whose arithmetic overflows fails. The code 
 
 ### Medium and Enhancement
 
-Not yet reviewed one by one. Medium covers unwraps, map access, storage growth, `Vec` input and front running.
+The 13 Medium findings were reviewed by type against the current code (29 December 2026). This was a code read, not an audit. None was found exploitable as deployed.
+
+| Finding type | Assessment |
+| --- | --- |
+| Unsafe unwrap | The unwrapped settings are written in the constructor. |
+| Unsafe map access | Missing entries are handled. |
+| Storage growth, unexpected revert | Markets are capped at 4, and each record has its own key. |
+| `Vec` input | It affects only the caller's transaction, and `withdraw_early` checks every price against the oracle. |
+| Front running | User deposits and withdrawals carry minimum amounts, and desk trades take limit arguments. |
+
+The front running assessment depends on the oracle-priced desk and does not carry over to a DEX. Separately from Scout, `close` and closing through `execute` should check the signed price against the oracle before mainnet.
+
+The Enhancement findings have not been reviewed one by one.
 
 To run it again, use the **Scout static analysis** workflow in the Actions tab.
