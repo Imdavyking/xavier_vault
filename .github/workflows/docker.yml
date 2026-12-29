@@ -1,0 +1,24 @@
+name: Docker
+# Builds the image, runs the tests inside it and starts it once. A fresh start
+# should get as far as asking for test USDC.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [Dockerfile, docker-compose.yml, .dockerignore, docker/**, .github/workflows/docker.yml]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t xavier .
+      - name: Run the tests in the image
+        run: docker run --rm xavier test
+      - name: First start stops at the funding step
+        run: |
+          docker run --rm -v xavier-state:/state xavier 2>&1 | tee start.log || true
+          grep -q "Send test USDC" start.log
