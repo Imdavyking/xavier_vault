@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [Dockerfile, docker-compose.yml, .dockerignore, docker/**, .github/workflows/docker.yml]
+    paths: [run.sh, scripts/**, Dockerfile, docker-compose.yml, .dockerignore, docker/**, .github/workflows/docker.yml]
 permissions:
   contents: read
 jobs:
