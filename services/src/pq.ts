@@ -15,7 +15,7 @@ export interface HybridSigner {
   /** The PqAccount contract that holds the role. */
   address: string;
   pqSecret: Uint8Array;
-  /** Third signature, for accounts that hold a threshold key. */
+  /** The threshold signature. */
   threshold?: (payload: Uint8Array) => Uint8Array | Promise<Uint8Array>;
 }
 

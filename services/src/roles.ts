@@ -1,4 +1,4 @@
-// Who holds each role: a hybrid PqAccount if the deployment has one, otherwise the plain account.
+// Who holds each role: the role's contract account, signing with its threshold key.
 import { Keypair } from '@stellar/stellar-sdk';
 import { deployments, pqSeedFor, root, secret } from './config.ts';
 import { groupOf, thresholdSigner } from './frost.ts';

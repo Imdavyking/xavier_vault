@@ -1,4 +1,4 @@
-// Adds the threshold signature to the admin signer when its account asks for one.
+// Adds the threshold signature to the admin signer.
 // Reads the account itself, so it also works on vaults missing from deployments.json.
 import { read } from './chain.ts';
 import { root } from './config.ts';

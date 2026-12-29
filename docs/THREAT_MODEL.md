@@ -1,7 +1,7 @@
 # Xavier threat model
 
 Scope: the testnet deployment. Written from the vault, price feed, spot desk, role account
-contracts and role key handling. It describes a deployment with threshold signatures. The confidential token contracts and web app were not reviewed.
+contracts and role key handling. The confidential token contracts and web app were not reviewed.
 
 ## Data flow
 

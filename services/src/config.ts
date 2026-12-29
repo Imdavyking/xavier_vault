@@ -42,9 +42,9 @@ export interface Deployments {
   assets: { symbol: string; contract: string }[];
   accountWasmHash: string;
   webauthnVerifier: string;
-  /** Hybrid Ed25519 + ML-DSA accounts holding the roles. Absent on older deployments. */
+  /** Contract accounts holding the roles. */
   accounts?: Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>;
-  /** Group public keys of the roles that also need a threshold signature. */
+  /** Group public keys for the roles' threshold signatures. */
   threshold?: Partial<Record<'admin' | 'strategist' | 'sentinel' | 'publisher', string>>;
   /** Confidential wrapper for xvUSD, added by "npm run deploy:confidential". */
   confidential?: {
