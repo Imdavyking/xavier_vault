@@ -13,6 +13,8 @@ FILES=(.env deployments.json DEPLOYMENTS.md
 cd "$APP"
 
 if [ "${1:-}" = "test" ]; then
+  # One small shared build folder, so the three Rust projects fit on a modest disk.
+  export CARGO_TARGET_DIR=/tmp/test-target CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
   cargo test --locked
   cargo test --locked --manifest-path pq-account/Cargo.toml
   cargo test --locked --manifest-path threshold-account/Cargo.toml

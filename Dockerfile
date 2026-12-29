@@ -22,7 +22,8 @@ RUN curl -sSfL "https://github.com/stellar/stellar-cli/releases/download/v${STEL
 
 WORKDIR /app
 COPY . .
-RUN ./scripts/build.sh
+# Only the optimised wasm in target/ is needed afterwards.
+RUN ./scripts/build.sh && rm -rf target/wasm32v1-none target/release pq-account/target threshold-account/target
 RUN npm ci --prefix services
 RUN npm ci --prefix web && npm run build --prefix web
 
