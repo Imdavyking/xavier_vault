@@ -1,7 +1,7 @@
 # Xavier threat model
 
-Scope: the testnet deployment. Written from the vault, price feed, spot desk, post-quantum account
-contracts and role key handling. The confidential token contracts and web app were not reviewed.
+Scope: the testnet deployment. Written from the vault, price feed, spot desk, role account
+contracts and role key handling. It describes a deployment with threshold signatures. The confidential token contracts and web app were not reviewed.
 
 ## Data flow
 
@@ -10,7 +10,7 @@ flowchart LR
   subgraph user [User browser]
     U[Passkey wallet]
   end
-  subgraph server [Server, holds MASTER_SECRET]
+  subgraph server [Server, holds MASTER_SECRET and the agents key]
     API[API and sponsor]
     ST[Strategist]
     SE[Sentinel]
@@ -22,7 +22,7 @@ flowchart LR
     F[Price feed]
     N[Noether]
   end
-  EXT[CoinGecko, Noether API]
+  EXT[CoinGecko]
   U -->|signed actions| API --> V
   ST -->|propose, execute, close| V
   SE -->|sign off, veto, pause| V
@@ -30,7 +30,8 @@ flowchart LR
   RS[RedStone] --> F
   CL[Chainlink] --> F
   PB -->|funding rates| V
-  EXT --> PB
+  N -->|funding events, via RPC| PB
+  N -->|funding events, via RPC| SE
   EXT --> SE
   V <--> D
   V <--> N
@@ -51,15 +52,23 @@ Trust boundaries: browser to server, server to chain, external APIs to server, G
 | Sponsor, facilitator | Pay fees, settle x402 | Loses their XLM and can halt gasless actions. | |
 | Auditor | Decrypts private amounts | Every private amount is exposed. | |
 
-**All role keys, both signature halves and the auditor key derive from `MASTER_SECRET`.** Leaking that one
-value is every row above at once, and the post-quantum pair adds no protection against it. Anyone who can
-change a GitHub workflow can read the repository secret.
+Each role needs three signatures: Ed25519 and ML-DSA-65, which derive from `MASTER_SECRET`, and a
+[threshold signature](PQ.md#threshold-signatures), which does not. So what a leak gives depends on what leaked:
+
+| Leaked | What it gives |
+| --- | --- |
+| `MASTER_SECRET` alone | No role. It does give the classic accounts (the sponsor, and the issuer of the test assets, which can mint and sell them to the desk) and the auditor key, unless `AUDITOR_SEED` is set. |
+| `MASTER_SECRET` and the agents identity, both held by the server | Also the Strategist, Sentinel and Publisher rows. |
+| `MASTER_SECRET` and the admin identity | Also the Admin row. |
+
+Each threshold key's five shares sit in one encrypted file, so one identity holds the whole key. Anyone who
+can change a GitHub workflow can read the repository secrets, including the admin identity while it is there.
 
 ## STRIDE
 
 | Threat | Example | Status |
 | --- | --- | --- |
-| Spoofing | Stolen role key or `MASTER_SECRET` | Open: split keys, admin multisig |
+| Spoofing | Stolen role key or `MASTER_SECRET` | Partly: roles need a threshold signature. Open: shares on separate servers |
 | Tampering | One oracle reports a false price | Mitigated: a price needs two of Reflector, RedStone and Chainlink within 2%, so one false report is outvoted. Liquidity is not checked |
 | Repudiation | A decision is denied later | Mitigated: hash chain of records |
 | Information disclosure | Auditor key reads private sends | Accepted on testnet, documented |
@@ -71,4 +80,4 @@ change a GitHub workflow can read the repository secret.
 1. The spot desk holds depositor value and its admin can withdraw it.
 2. The desk trades with anyone at Reflector's last price, so a late update can be traded against.
 3. `check_rules` sets no upper bound on `max_price_age` or `proposal_ttl`.
-4. Funding rates rest on one publisher reading one source.
+4. Funding rates rest on one source, Noether's events, read through one RPC server.

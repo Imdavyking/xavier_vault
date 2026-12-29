@@ -1,6 +1,6 @@
 # Post-quantum signatures
 
-The admin, strategist, Sentinel and funding publisher are each a contract account (`pq-account/`) that accepts an authorization only with **both** an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
+The admin, strategist, Sentinel and funding publisher are each a contract account that requires both an Ed25519 signature and an ML-DSA-65 (FIPS 204) signature, verified on chain by the Protocol 30 host function. New deployments use `threshold-account/`, which also requires a [threshold signature](#threshold-signatures). Older ones use `pq-account/`, with the two signatures only. Each role has its own ML-DSA seed, derived from `MASTER_SECRET` or, without one, generated at random.
 
 ```bash
 cargo test --manifest-path pq-account/Cargo.toml
@@ -28,7 +28,7 @@ Required for every new deployment: `npm run deploy` stops without the keys. All 
 
 No age tools are needed. In a password manager, generate two different random passwords of 32 or more characters and save them. Add them as the repository secrets `FROST_ADMIN_AGE_IDENTITY` and `FROST_AGENTS_AGE_IDENTITY`, and set the agents one in Render. Then run **Turn on threshold signatures** or **Redeploy everything to testnet**. Either creates the keys, redeploys every contract and commits the result only if all of it succeeds. Delete the admin secret afterwards.
 
-The encrypted files are public, so a short or guessable password would expose the shares.
+The encrypted files are committed to the repository, so treat them as public: a short or guessable password would expose the shares.
 
 Limits:
 

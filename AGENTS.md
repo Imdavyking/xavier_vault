@@ -1,6 +1,6 @@
 # Working in this repository
 
-- Start the demo: `./run.sh` (needs node, cargo, stellar CLI and testnet access).
+- Start the demo: `./run.sh` (needs node, cargo, stellar CLI and testnet access). A new deployment first needs your own threshold keys: see README, How to run.
 - Contract tests: `cargo test`. Service tests: `cd services && npm test && npm run typecheck`.
 - Web build: `cd web && npm run build`.
 - Amounts have 7 decimals, prices 14.
