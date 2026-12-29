@@ -18,7 +18,7 @@ Dollars held as stablecoins mostly sit idle. Meanwhile, traders who want leverag
 
 Xavier does the two-sided trade inside a vault. Position sizes come from fixed on-chain rules, a separate Sentinel can veto new risk, and every decision is sealed on chain with a plain-English explanation.
 
-**Who it is for first:** Stellar businesses, such as anchors, payment firms and DAO treasuries, that hold USDC they do not need right away and want to see why every trade happened. It is not for money that must be available at a guaranteed value. We have not yet validated this with any of them.
+**Who it is for first:** Stellar businesses, such as anchors, payment firms and DAO treasuries, that hold USDC they do not need right away and want to see why every trade happened. It is not for money that must be available at a guaranteed value.
 
 Testnet only. Funding can turn negative and returns are not guaranteed.
 
