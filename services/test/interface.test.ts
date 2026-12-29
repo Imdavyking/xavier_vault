@@ -40,10 +40,12 @@ test('constructor arguments', { skip }, () => {
   const feed = {
     reflector: C, redstone: C, feeds: new Map([['BTC', 'BTC']]),
     reflector_max_age: 900n, redstone_max_age: 93600n, max_gap_bps: 200,
+    chainlink: C, chainlink_feeds: new Map([['BTC', note]]), chainlink_max_age: 93600n,
   };
   same('price_feed', '__constructor', { config: feed }, [struct({
     reflector: addr(C), redstone: addr(C), feeds: struct({ BTC: str('BTC') }),
     reflector_max_age: u64(900), redstone_max_age: u64(93600), max_gap_bps: u32(200),
+    chainlink: addr(C), chainlink_feeds: struct({ BTC: bytes(note) }), chainlink_max_age: u64(93600),
   })]);
 });
 
