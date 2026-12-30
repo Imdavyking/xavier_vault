@@ -64,17 +64,6 @@ Each role needs three signatures: Ed25519 and ML-DSA-65, which derive from `MAST
 Each threshold key's five shares sit in one encrypted file, so one identity holds the whole key. Anyone who
 can change a GitHub workflow can read the repository secrets, including the admin identity while it is there.
 
-## Testnet setup and mainnet plan
-
-These risks come from the testnet setup. The mainnet column is a plan and is not built yet.
-
-| On testnet today | Risk | Plan for mainnet |
-| --- | --- | --- |
-| An oracle-priced spot desk stands in for a DEX | Its admin can withdraw what it holds, and a late price update can be traded against | Replace the desk with a Stellar DEX such as Soroswap or Aquarius, with price limits checked against the oracle |
-| Noether uses its own test USDC, swapped from a project-funded reserve | A short's gain is paid only up to the buffer, and the rest is recorded as owed | Confirm Noether takes Circle USDC on mainnet, then remove the reserve swap |
-| BTC, ETH and XLM are test assets issued by the deploy script | The issuer key can mint them and sell them to the desk | Use real tokens |
-| Role key shares sit in one encrypted file per key, with passwords held by the server and GitHub | Whoever holds a password holds that key | Split shares across separate servers and providers, and keep the secrets off GitHub |
-
 ## STRIDE
 
 | Threat | Example | Status |

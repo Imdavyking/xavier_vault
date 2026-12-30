@@ -282,24 +282,12 @@ scripts/        builds, registry
 .github/        deploy and check workflows
 ```
 
-## Testnet setup and mainnet plan
-
-These risks come from the testnet setup. The mainnet column is a plan and is not built yet.
-
-| On testnet today | Risk | Plan for mainnet |
-| --- | --- | --- |
-| An oracle-priced spot desk stands in for a DEX | Its admin can withdraw what it holds, and a late price update can be traded against | Replace the desk with a Stellar DEX such as Soroswap or Aquarius, with price limits checked against the oracle |
-| Noether uses its own test USDC, swapped from a project-funded reserve | A short's gain is paid only up to the buffer, and the rest is recorded as owed | Confirm Noether takes Circle USDC on mainnet, then remove the reserve swap |
-| BTC, ETH and XLM are test assets issued by the deploy script | The issuer key can mint them and sell them to the desk | Use real tokens |
-| Role key shares sit in one encrypted file per key, with passwords held by the server and GitHub | Whoever holds a password holds that key | Split shares across separate servers and providers, and keep the secrets off GitHub |
-
 ## Security and limitations
 
 Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
 
 ### Keys and trust
 
-- The spot desk stands in for a DEX, so its admin stocks it and can withdraw any token it holds, including the dollars the vault paid for spot. That would leave positions unable to close. The mainnet plan replaces it with a Stellar DEX.
 - The publisher key sets funding rates. It cannot set prices.
 - `MASTER_SECRET` alone cannot act as a role, because each role also needs a [threshold signature](docs/PQ.md#threshold-signatures). It still controls the classic accounts, including the sponsor and the test asset issuer (which can mint assets and sell them to the spot desk), and the confidential auditor key unless `AUDITOR_SEED` is set.
 
@@ -313,33 +301,26 @@ Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and ris
 ### Prices
 
 - RedStone and Chainlink write on a price move or a slow heartbeat, so their values may be up to 26 hours old. With Reflector down, the price comes from those two.
-- The spot desk trades at Reflector's last price, so a late update can be traded against.
 - If the Sentinel cannot reach its price source, it vetoes new risk.
 
 ### Not built yet
 
-- **The hedge has limits.** A short's gain reaches depositors only up to the project-funded buffer. Gains above it are recorded as owed, and someone who withdraws before they are paid gives up their share.
 - **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
 - **Funding rates rest on one source.** They come from Noether's events, read off chain, not from a contract call.
 - **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
 
 ## Path to mainnet
 
-This is a proposed sequence, not a commitment. It depends first on Noether launching on mainnet.
+We are on testnet today. This is what we would do on mainnet; none of it is built yet. It depends first on Noether launching on mainnet.
 
-1. **Noether mainnet.** Confirm it takes Circle USDC, so the reserve swap can be removed.
-2. **Real spot and assets.** On testnet, an oracle-priced desk stands in for spot liquidity. On mainnet, the vault would trade real tokens through a Stellar DEX such as Soroswap or Aquarius. That is not built, and it needs price limits checked against the oracle: today buys pay the desk's quote, and the sell limit is measured from that quote, which would not protect against a thin or manipulated pool.
-3. **Security review.** Audit the vault, the Noether integration and the post-quantum accounts.
-4. **Key custody.** Move role keys to hardware or a managed signer and document rotation.
-5. **Capped pilot.** Launch with total and per-user deposit caps.
-6. **Disclosure and incident plan.** Show risks at deposit, get a jurisdiction review and name who can pause.
+| On testnet | On mainnet |
+| --- | --- |
+| Our spot desk stands in for a DEX. Its admin can withdraw what it holds, including what the vault paid for spot, and a late price can be traded against. | We would use a Stellar DEX such as Soroswap or Aquarius, with price limits checked against the oracle. |
+| We swap into Noether's test USDC from our own reserve. A short's gain is paid only up to our buffer, and the rest is recorded as owed, so anyone who withdraws first gives up their share. | We would use Circle USDC with Noether, once we confirm it takes it, and remove the reserve swap. |
+| We issue test BTC, ETH and XLM. | We would use real tokens. |
+| Each role key's shares sit in one encrypted file, and the server and GitHub hold the passwords. | We would split the shares across separate servers and providers, generate them there, have each server check an action before signing, and keep the secrets off GitHub. We would use hardware or a managed signer for role keys and document rotation. |
 
-For the threshold keys, the plan is to:
-
-- Split the shares across separate servers and providers, with no single login controlling the three needed to sign.
-- Run key generation across those servers, so none ever holds all the shares.
-- Have each server check an action before signing its part.
-- Keep the share secrets off GitHub.
+Before launch we would also audit the vault, the Noether integration and the post-quantum accounts, run a pilot with total and per-user deposit caps, show risks at deposit, get a jurisdiction review and name who can pause.
 
 ## Testnet contracts
 
