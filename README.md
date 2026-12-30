@@ -33,7 +33,7 @@ Xavier does the two-sided trade inside a vault. Position sizes come from fixed o
 
 **Who it is for first:** Stellar businesses, such as anchors, payment firms and DAO treasuries, that hold USDC they do not need right away and want to see why every trade happened. It is not for money that must be available at a guaranteed value.
 
-Funding can turn negative and returns are not guaranteed.
+Returns are not guaranteed.
 
 ## Demand: what similar products show
 
@@ -53,7 +53,7 @@ These figures show interest in this kind of product. They are not Xavier users: 
 1. At any time, you deposit USDC and receive xvUSD at the current value per share.
 2. The **Strategist** watches funding rates and opens a market when the rules call for it.
 3. It asks the vault to sync a market. The contract computes the size from fixed rules; the agent cannot choose it.
-4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds. Its account also needs a [threshold signature](docs/PQ.md#threshold-signatures), from a key it shares with the Strategist and publisher, on the same server, so its independence does not protect against that server being compromised.
+4. Opening waits for the **Sentinel**, a separate process with its own key and price source. It can approve, veto or pause. It cannot move funds. Its account also needs a [threshold signature](docs/PQ.md#threshold-signatures).
 5. Execution buys the asset on the spot desk and opens a short of the same size on Noether, in one transaction.
 6. Every proposal, approval, veto and execution is sealed into an on-chain hash chain. The explanation text is stored off chain and its sha256 is sealed, so edits are detectable. With `PINATA_JWT` set, the text is also pinned to IPFS so it survives a restart.
 7. A position stays open until funding falls below the exit rate, then it is closed. If the vault outgrows it, the Strategist closes it so it reopens bigger, at most once a day per market and only when that deploys at least 20% more of the vault.
@@ -69,7 +69,7 @@ Noether keeps at least 10 USDC of collateral in a position. If your slice would 
 
 ### Noether's USDC
 
-Noether's testnet perps take their own USDC, not Circle's. The vault swaps the two one for one with a reserve it holds, funded on `/app`. On close, a loss moves to the reserve owner's buffer, a profit is paid from it, and anything the buffer cannot cover is recorded as owed. The reserve is never counted in the share price.
+Noether's testnet perps take their own USDC, not Circle's. The vault swaps the two one for one with a reserve it holds, funded on `/app`. On close, a loss moves to the reserve owner's buffer and a profit is paid from it. The reserve is never counted in the share price.
 
 ### Funding rates
 
@@ -289,24 +289,15 @@ Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and ris
 ### Keys and trust
 
 - The publisher key sets funding rates. It cannot set prices.
-- `MASTER_SECRET` alone cannot act as a role, because each role also needs a [threshold signature](docs/PQ.md#threshold-signatures). It still controls the classic accounts, including the sponsor and the test asset issuer (which can mint assets and sell them to the spot desk), and the confidential auditor key unless `AUDITOR_SEED` is set.
 
 ### Withdrawals and availability
 
-- While no two of the three oracles are fresh and agree, deposits, early withdrawals and position changes stop. Plain withdrawals still work.
 - Plain withdrawals happen only when the vault holds dollars alone.
 - Withdrawing with positions open costs more, and depends on Noether and a fresh signed price. Resizing closes and reopens a position, which costs trading fees. Caps still apply, so deposits can sit in dollars when only one market pays enough.
 - Early withdrawal across every open market has not been measured against network transaction limits.
 
-### Prices
-
-- RedStone and Chainlink write on a price move or a slow heartbeat, so their values may be up to 26 hours old. With Reflector down, the price comes from those two.
-- If the Sentinel cannot reach its price source, it vetoes new risk.
-
 ### Not built yet
 
-- **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
-- **Funding rates rest on one source.** They come from Noether's events, read off chain, not from a contract call.
 - **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
 
 ## Path to mainnet
@@ -320,7 +311,7 @@ We are on testnet today. This is what we would do on mainnet; none of it is buil
 | We issue test BTC, ETH and XLM. | We would use real tokens. |
 | Each role key's shares sit in one encrypted file, and the server and GitHub hold the passwords. | We would split the shares across separate servers and providers, generate them there, have each server check an action before signing, and keep the secrets off GitHub. We would use hardware or a managed signer for role keys and document rotation. |
 
-Before launch we would also audit the vault, the Noether integration and the post-quantum accounts, run a pilot with total and per-user deposit caps, show risks at deposit, get a jurisdiction review and name who can pause.
+Before launch we would also audit the vault, the Noether integration and the post-quantum accounts, run a pilot with total and per-user deposit caps, get a jurisdiction review and name who can pause.
 
 ## Testnet contracts
 
