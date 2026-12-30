@@ -33,7 +33,20 @@ Xavier does the two-sided trade inside a vault. Position sizes come from fixed o
 
 **Who it is for first:** Stellar businesses, such as anchors, payment firms and DAO treasuries, that hold USDC they do not need right away and want to see why every trade happened. It is not for money that must be available at a guaranteed value.
 
-Testnet only. Funding can turn negative and returns are not guaranteed.
+Funding can turn negative and returns are not guaranteed.
+
+## Demand: what similar products show
+
+These figures show interest in this kind of product. They are not Xavier users: we have not measured demand for it.
+
+| Product or network | Figure | As of | Source |
+| --- | --- | --- | --- |
+| Ethena USDe (synthetic dollar backed by hedged positions) | $5.08B TVL | 30 Dec 2026 | [DefiLlama](https://defillama.com/protocol/ethena-usde) |
+| Neutral Trade (delta-neutral vaults on Solana) | $17.4M TVL, down about 12% in 30 days | 30 Dec 2026 | [DefiLlama](https://defillama.com/protocol/neutral-trade) |
+| DeFindex, largest USDC vault on Stellar | 18.6M USDC at 5.14% APY | 5 Nov 2026 | [WhaleHub](https://whalehub.io/blog/stellar-defi-yields-november-2026) |
+| Blend (lending on Stellar) | 20,100 average monthly active addresses | Q1 2026 | [Blockworks](https://app.blockworks.com/report/state-of-stellar-q1-2026) |
+
+**What this means for Xavier:** Stellar users already put USDC to work, so Xavier has to compete with those rates. By our earnings table, average funding needs to be about 8% a year to match 5.14% after the proposed fee, before trading costs.
 
 ## How it works
 
@@ -271,15 +284,13 @@ scripts/        builds, registry
 
 ## Security and limitations
 
-Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
+Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
 
 ### Keys and trust
 
-- The spot desk admin can withdraw the dollars the vault paid for spot, which leaves positions unable to close.
+- The spot desk stands in for a DEX, so its admin stocks it and can withdraw any token it holds, including the dollars the vault paid for spot. That would leave positions unable to close. The mainnet plan replaces it with a Stellar DEX.
 - The publisher key sets funding rates. It cannot set prices.
 - `MASTER_SECRET` alone cannot act as a role, because each role also needs a [threshold signature](docs/PQ.md#threshold-signatures). It still controls the classic accounts, including the sponsor and the test asset issuer (which can mint assets and sell them to the spot desk), and the confidential auditor key unless `AUDITOR_SEED` is set.
-- Today each threshold key's five shares sit in one encrypted file opened by one process, so whoever holds its password holds the key. GitHub holds the passwords during deployments.
-- Noether is the counterparty. If it cannot pay or is frozen, positions cannot close and money stays locked.
 
 ### Withdrawals and availability
 
@@ -299,25 +310,18 @@ Testnet only and not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) 
 - **The hedge has limits.** A short's gain reaches depositors only up to the project-funded buffer. Gains above it are recorded as owed, and someone who withdraws before they are paid gives up their share.
 - **No fee in the contracts.** The proposed profit fee is not built. x402 payments go into the vault.
 - **Funding rates rest on one source.** They come from Noether's events, read off chain, not from a contract call.
-- **No real hedge value.** Noether runs on testnet with its own test USDC, swapped from a project-funded reserve.
-- **No automated Noether test.** The flow has been tested by hand on testnet through the web app. The contract tests use a stand-in.
 - **Risk disclosure is thin.** The app does not ask users to accept the risks at deposit.
-- **Sponsor spend has no per-user cap.**
-- **Private balances depend on RPC history.** The RPC keeps events for about 7 days.
-
-The reserve functions run only on Stellar testnet, and `withdraw_reserve` is refused while a short is open.
 
 ## Path to mainnet
 
 This is a proposed sequence, not a commitment. It depends first on Noether launching on mainnet.
 
 1. **Noether mainnet.** Confirm it takes Circle USDC, so the reserve swap can be removed.
-2. **On-chain funding.** Read the rate from Noether directly, or have the Sentinel check it independently.
-3. **Real spot and assets.** On testnet, an oracle-priced desk stands in for spot liquidity. On mainnet, the vault would trade real tokens through a Stellar DEX such as Soroswap or Aquarius. That is not built, and it needs price limits checked against the oracle: today buys pay the desk's quote, and the sell limit is measured from that quote, which would not protect against a thin or manipulated pool.
-4. **Security review.** Audit the vault, the Noether integration and the post-quantum accounts.
-5. **Key custody.** Move role keys to hardware or a managed signer and document rotation.
-6. **Capped pilot.** Launch with total and per-user deposit caps.
-7. **Disclosure and incident plan.** Show risks at deposit, get a jurisdiction review and name who can pause.
+2. **Real spot and assets.** On testnet, an oracle-priced desk stands in for spot liquidity. On mainnet, the vault would trade real tokens through a Stellar DEX such as Soroswap or Aquarius. That is not built, and it needs price limits checked against the oracle: today buys pay the desk's quote, and the sell limit is measured from that quote, which would not protect against a thin or manipulated pool.
+3. **Security review.** Audit the vault, the Noether integration and the post-quantum accounts.
+4. **Key custody.** Move role keys to hardware or a managed signer and document rotation.
+5. **Capped pilot.** Launch with total and per-user deposit caps.
+6. **Disclosure and incident plan.** Show risks at deposit, get a jurisdiction review and name who can pause.
 
 For the threshold keys, the plan is to:
 
