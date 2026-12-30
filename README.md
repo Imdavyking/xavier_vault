@@ -282,6 +282,17 @@ scripts/        builds, registry
 .github/        deploy and check workflows
 ```
 
+## Testnet setup and mainnet plan
+
+These risks come from the testnet setup. The mainnet column is a plan and is not built yet.
+
+| On testnet today | Risk | Plan for mainnet |
+| --- | --- | --- |
+| An oracle-priced spot desk stands in for a DEX | Its admin can withdraw what it holds, and a late price update can be traded against | Replace the desk with a Stellar DEX such as Soroswap or Aquarius, with price limits checked against the oracle |
+| Noether uses its own test USDC, swapped from a project-funded reserve | A short's gain is paid only up to the buffer, and the rest is recorded as owed | Confirm Noether takes Circle USDC on mainnet, then remove the reserve swap |
+| BTC, ETH and XLM are test assets issued by the deploy script | The issuer key can mint them and sell them to the desk | Use real tokens |
+| Role key shares sit in one encrypted file per key, with passwords held by the server and GitHub | Whoever holds a password holds that key | Split shares across separate servers and providers, and keep the secrets off GitHub |
+
 ## Security and limitations
 
 Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
