@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The interface tests are skipped unless the wasm is built.
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: rustup show
+      - run: bash ./scripts/build.sh
       - run: npm ci && npm run typecheck && npm test
         working-directory: services
   web:
