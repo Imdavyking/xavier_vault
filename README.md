@@ -307,7 +307,7 @@ We are on testnet today. This is what we would do on mainnet; none of it is buil
 | On testnet | On mainnet |
 | --- | --- |
 | Our spot desk stands in for a DEX. Its admin can withdraw what it holds, including what the vault paid for spot, and a late price can be traded against. | We would use a Stellar DEX such as Soroswap or Aquarius, with price limits checked against the oracle. |
-| We swap into Noether's test USDC from our own reserve. A short's gain is paid only up to our buffer, and the rest is recorded as owed, so anyone who withdraws first gives up their share. | We would use Circle USDC with Noether, once we confirm it takes it, and remove the reserve swap. |
+| We swap into Noether's test USDC from our own reserve. A short's gain is paid only up to our buffer, and the rest is recorded as owed, so anyone who withdraws first gives up their share. | Noether will take Circle USDC on mainnet, so we would use it and remove the reserve swap. |
 | We issue test BTC, ETH and XLM. | We would use real tokens. |
 | Each role key's shares sit in one encrypted file, and the server and GitHub hold the passwords. | We would split the shares across separate servers and providers, generate them there, have each server check an action before signing, and keep the secrets off GitHub. We would use hardware or a managed signer for role keys and document rotation. |
 
