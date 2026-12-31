@@ -284,7 +284,7 @@ scripts/        builds, registry
 
 ## Security and limitations
 
-Not audited. Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for roles and risks, and [docs/AUDIT_READINESS.md](docs/AUDIT_READINESS.md) for audit status.
+We scanned the vault, price feed and spot desk with [Scout](docs/scout/) on 28 December 2026 and reviewed the critical and medium findings ([results](docs/AUDIT_READINESS.md)). No third-party audit yet. Roles and risks are in the [threat model](docs/THREAT_MODEL.md).
 
 ### Keys and trust
 
